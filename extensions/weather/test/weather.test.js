@@ -315,3 +315,70 @@ test('SMHI is one of the servers the settings can name; anything else is Open-Me
   await routes['/state']({}, { set() { return this }, json: (v) => Object.assign(state, v) })
   assert.equal(state.rows[0].value, 'Alle 15 Minuten')
 })
+
+// Bright Sky (the DWD): the report of the station, and the hours before and after it
+const brightSky = () => {
+  const hour = (h, extra = {}) => ({ timestamp: `2026-11-07T${String(h).padStart(2, '0')}:00:00+00:00`, temperature: 10 - (11 - h) * 0.5, precipitation: 0.1, pressure_msl: 1000 + h, relative_humidity: 70, wind_direction: 90, wind_speed: 10, wind_gust_speed: 20, ...extra })
+  const past = Array.from({ length: 30 }, (_, i) => i).map((i) => ({ ...hour(0), timestamp: new Date(Date.parse('2026-11-06T05:00:00Z') + i * 3600 * 1000).toISOString(), temperature: 5 + i * 0.1, precipitation: 0.2, pressure_msl: 1000 + i, relative_humidity: 60 + i, wind_direction: 350 }))
+  // (30 hours up to 10:00 on the 7th; then the forecast, which has no humidity)
+  const ahead = Array.from({ length: 30 }, (_, i) => ({ ...hour(0), timestamp: new Date(Date.parse('2026-11-07T11:00:00Z') + i * 3600 * 1000).toISOString(), precipitation: 0.5, relative_humidity: null }))
+  const current = { weather: { timestamp: '2026-11-07T10:30:00+00:00', temperature: 9.5, pressure_msl: 1040, relative_humidity: null, wind_speed_10: null, wind_speed_30: 12, wind_direction_10: 10, wind_gust_speed_10: 30.4, precipitation_10: 0 } }
+  return { current, hourly: { weather: [...ahead, ...past] } }
+}
+
+test('reads an answer of Bright Sky (DWD): the last report, the rain of the past and of the next 24 hours, a value that is missing from the half hour before', () => {
+  const { current, hourly } = brightSky()
+  const r = _test.parseBrightSky(current, hourly, Date.parse('2026-11-07T10:40:00Z'))
+  assert.equal(r.temperature, 9.5)
+  assert.equal(r.pressure, 1040)
+  // (the report has no humidity: the one of the last hour before it, 60 + 29)
+  assert.equal(r.humidity, 89)
+  // (no wind of the last ten minutes: the one of the last half hour)
+  assert.equal(r.windSpeed, 12)
+  assert.equal(r.windGust, 30.4)
+  assert.equal(r.windDir, 10)
+  // (350° in the hours before, 10° now: the mean of the last three hours is the north)
+  assert.equal(r.windDirAvg, 350)
+  assert.equal(r.rainPast24, 4.8)
+  assert.equal(r.rainNext24, 12)
+  // (lowest and highest of the last 24 hours and now)
+  assert.equal(r.tempMax, 9.5)
+  assert.equal(r.tempMin, 5.6)
+  // (rising: 1040 now, 1026 three hours before)
+  assert.equal(r.trend.press, 1)
+  assert.equal(r.timeText, '11:30')
+})
+
+test('Bright Sky: a report without temperature is an error; without the hours the dials still have the report, and no rain', () => {
+  assert.throws(() => _test.parseBrightSky({ weather: { timestamp: '2026-11-07T10:30:00+00:00' } }, null), /no current values/)
+  assert.throws(() => _test.parseBrightSky({}, null), /no current values/)
+  const r = _test.parseBrightSky(brightSky().current, null, Date.parse('2026-11-07T10:40:00Z'))
+  assert.equal(r.temperature, 9.5)
+  assert.equal(r.rainPast24, null)
+  assert.equal(r.rainNext24, null)
+  assert.equal(r.humidity, null)
+})
+
+test('DWD: two requests (the report and the hours), a new report is looked for in ten minutes but not within five, and the times are those of Germany', async (t) => {
+  let clockNow = Date.parse('2026-11-07T10:40:00Z')
+  t.mock.method(Date, 'now', () => clockNow)
+  const urls = []
+  const { current, hourly } = brightSky()
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    urls.push(String(url))
+    return new Response(JSON.stringify(String(url).includes('current_weather') ? current : hourly), { status: 200 })
+  })
+  const src = await _test.SOURCES.dwd(52.52, 13.4)
+  assert.equal(urls.length, 2)
+  assert.match(urls.find((u) => u.includes('current_weather')), /api\.brightsky\.dev\/current_weather\?lat=52\.5200&lon=13\.4000$/)
+  assert.match(urls.find((u) => u.includes('/weather?')), /date=2026-11-06T09:40&last_date=2026-11-08T11:40&tz=UTC/)
+  assert.equal(src.rhythm, 'tenmin')
+  assert.equal(src.zone, 'Europe/Berlin')
+  assert.equal(src.last, Date.parse('2026-11-07T10:30:00Z'))
+  // (10:40 is the next report by the clock of the station, but not before five minutes from now: it reached Bright Sky late)
+  assert.equal(src.next, Date.parse('2026-11-07T10:45:00Z'))
+  // (the hours did not come: the report alone is enough)
+  t.mock.method(globalThis, 'fetch', async (url) => (String(url).includes('current_weather') ? new Response(JSON.stringify(current), { status: 200 }) : new Response('x', { status: 500 })))
+  const alone = await _test.SOURCES.dwd(52.52, 13.4)
+  assert.equal(alone.build().temperature, 9.5)
+})

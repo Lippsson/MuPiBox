@@ -15,7 +15,7 @@ Inställningarna finns på en egen sida, **Väder**, under **Inställningar**, i
 
 | Inställning | Verkan |
 | --- | --- |
-| **Väderserver** | **Open-Meteo** levererar mätvärden för de senaste 24 timmarna och vindbyar. Hos **MET Norway (yr.no)** och **SMHI** (Sverige, gäller för platser i norra Europa) är det värden från vädermodellen; regnet är där prognosen för de närmaste 24 timmarna |
+| **Väderserver** | **Open-Meteo** och **DWD** levererar mätvärden för de senaste 24 timmarna och vindbyar; DWD (via Bright Sky) gäller för platser i Tyskland och tar närmaste väderstation. Hos **MET Norway (yr.no)** och **SMHI** (Sverige, gäller för platser i norra Europa) är det värden från vädermodellen; regnet är där prognosen för de närmaste 24 timmarna |
 | **Ort** | sök på namnet och tryck på en träff |
 | **Uppdatering** | ingen inställning, bara en visning: när boxen senast fick nya värden och när väderservern levererar nästa |
 | **Temperatur** | °C eller °F |
@@ -40,6 +40,7 @@ Väderservrarna ger nya värden bara med fasta mellanrum, därför går uppdater
 | Väderserver | Nya värden | Visad tid |
 | --- | --- | --- |
 | **MET Norway (yr.no)** | ungefär var 30:e minut. Värdena är timvärden från modellen; boxen räknar om dem till den aktuella minuten, så visarna rör sig också mellan hela timmarna | ortens tid, inte boxens |
+| **DWD (Tyskland)** | var 10:e minut. Uppmätta värden från närmaste station hos den tyska vädertjänsten, via [Bright Sky](https://brightsky.dev); de kommer några minuter försenade | ortens tid (Tyskland) |
 | **SMHI** | ungefär varje timme. Också timvärden från modellen, omräknade till den aktuella minuten | ortens tid, inte boxens |
 | **Open-Meteo** | var 15:e minut, efter hel kvart | ortens tid |
 

@@ -1,7 +1,7 @@
 {
   "id": "weather",
   "name": "Wetter",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "Das Wetter eines Ortes als Messuhren auf dem Display: Temperatur, Luftfeuchte, Wind, Luftdruck und Regen. Wetterserver und Ort wählst du in der Webapp.",
   "hostApi": 20,
   "resources": {},
@@ -15,7 +15,8 @@
       "options": [
         "openmeteo",
         "metno",
-        "smhi"
+        "smhi",
+        "dwd"
       ]
     },
     "placeName": {
@@ -195,7 +196,7 @@
       {
         "key": "provider",
         "label": "Wetterserver",
-        "help": "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) und SMHI sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden. SMHI gilt für Orte in Nordeuropa.",
+        "help": "Open-Meteo und der DWD liefern Messwerte der letzten 24 Stunden und Böen; der DWD (über Bright Sky) gilt für Orte in Deutschland und nimmt die nächste Wetterstation. Bei MET Norway (yr.no) und SMHI sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden. SMHI gilt für Orte in Nordeuropa.",
         "choices": [
           {
             "value": "openmeteo",
@@ -208,6 +209,10 @@
           {
             "value": "smhi",
             "label": "SMHI (Schweden)"
+          },
+          {
+            "value": "dwd",
+            "label": "DWD (Deutschland)"
           }
         ]
       },
@@ -227,7 +232,7 @@
         "type": "status",
         "label": "Wetterdaten",
         "state": "/api/ext/weather/state",
-        "help": "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten und SMHI etwa jede Stunde (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen."
+        "help": "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten und SMHI etwa jede Stunde (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten, der DWD alle 10 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen."
       },
       {
         "type": "heading",

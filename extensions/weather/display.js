@@ -218,7 +218,7 @@ export function viewFor(width, height, total = 6) {
   return { n, size }
 }
 
-const PROVIDERS = { openmeteo: 'Open-Meteo', metno: 'MET Norway', smhi: 'SMHI' }
+const PROVIDERS = { openmeteo: 'Open-Meteo', metno: 'MET Norway', smhi: 'SMHI', dwd: 'DWD' }
 
 // How the dials look (the settings name the library's own designs in lower case: "shiny_metal" is `FrameDesign.SHINY_METAL`).
 // A value the library does not know - an old setting, a newer library - gives the design the dials always had.

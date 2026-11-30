@@ -15,7 +15,7 @@ Die Einstellungen stehen auf einer eigenen Seite **Wetter** unter **Einstellunge
 
 | Einstellung | Wirkung |
 | --- | --- |
-| **Wetterserver** | **Open-Meteo** liefert Messwerte der letzten 24 Stunden und Böen. Bei **MET Norway (yr.no)** und **SMHI** (Schweden, gilt für Orte in Nordeuropa) sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden |
+| **Wetterserver** | **Open-Meteo** und der **DWD** liefern Messwerte der letzten 24 Stunden und Böen; der DWD (über Bright Sky) gilt für Orte in Deutschland und nimmt die nächste Wetterstation. Bei **MET Norway (yr.no)** und **SMHI** (Schweden, gilt für Orte in Nordeuropa) sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden |
 | **Ort** | nach dem Namen suchen und einen Treffer antippen |
 | **Aktualisierung** | keine Einstellung, nur die Anzeige: wann die Box zuletzt neue Werte bekommen hat und wann der Wetterserver die nächsten liefert |
 | **Temperatur** | °C oder °F |
@@ -40,6 +40,7 @@ Die Wetterserver liefern nur in festen Abständen neue Werte, deshalb lässt sic
 | Wetterserver | Neue Werte | Zeit auf der Anzeige |
 | --- | --- | --- |
 | **MET Norway (yr.no)** | etwa alle 30 Minuten. Die Werte sind stündliche Modellwerte; die Box rechnet sie auf die aktuelle Minute um, sodass sich die Zeiger auch zwischen den vollen Stunden bewegen | die Zeit des Ortes, nicht die der Box |
+| **DWD (Deutschland)** | alle 10 Minuten. Gemessene Werte der nächsten Wetterstation des Deutschen Wetterdienstes, über [Bright Sky](https://brightsky.dev); sie kommen mit einigen Minuten Verspätung | die Zeit des Ortes (Deutschland) |
 | **SMHI** | etwa jede Stunde. Auch stündliche Modellwerte, auf die aktuelle Minute umgerechnet | die Zeit des Ortes, nicht die der Box |
 | **Open-Meteo** | alle 15 Minuten, nach der vollen Viertelstunde | die Zeit des Ortes |
 

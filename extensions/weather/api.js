@@ -11,6 +11,7 @@ const MIN_CACHE_MS = 60 * 1000
 const QUARTER_HOUR_MS = 15 * 60 * 1000
 const HALF_HOUR_MS = 30 * 60 * 1000
 const HOUR_MS = 60 * 60 * 1000
+const TEN_MINUTES_MS = 10 * 60 * 1000
 const TIMEOUT_MS = 15000
 // (met.no asks every program to name itself: https://api.met.no/doc/TermsOfService)
 const USER_AGENT = 'MuPiBox-weather-extension/1.0 github.com/Lippsson/MuPiBox'
@@ -142,8 +143,8 @@ function parseMetNo(body, now = Date.now(), rainPast24 = null) {
   }
 }
 
-// The weather servers the settings can name: Open-Meteo (the default), MET Norway and SMHI (Sweden)
-const PROVIDERS = ['openmeteo', 'metno', 'smhi']
+// The weather servers the settings can name: Open-Meteo (the default), MET Norway, SMHI (Sweden) and the DWD (Germany, by Bright Sky)
+const PROVIDERS = ['openmeteo', 'metno', 'smhi', 'dwd']
 const providerOf = (settings) => (PROVIDERS.includes(settings?.provider) ? settings.provider : 'openmeteo')
 
 /**
@@ -182,6 +183,52 @@ function smhiAsMet(body) {
         }
       }),
     },
+  }
+}
+
+/**
+ * The DWD by Bright Sky (https://brightsky.dev, free): what the nearest stations of the German weather service measured. `current` is
+ * /current_weather (the last report, every ten minutes: values of the last 10, 30 and 60 minutes), `hourly` is /weather (the hours before,
+ * measured, and the forecast after them, in km/h, hPa and mm). The measured past gives the rain of the last 24 hours, the lowest and
+ * highest values and the trend; the forecast the rain of the next 24 hours.
+ */
+function parseBrightSky(current, hourly, now = Date.now()) {
+  const c = current?.weather
+  if (!c || !Number.isFinite(c.temperature)) throw new Error('no current values')
+  const list = Array.isArray(hourly?.weather) ? hourly.weather : []
+  const at = (entry) => Date.parse(entry?.timestamp)
+  const past = list.filter((e) => at(e) <= now).sort((a, b) => at(a) - at(b))
+  const ahead = list.filter((e) => at(e) > now).sort((a, b) => at(a) - at(b))
+  const day = past.slice(-24)
+  // (the value of the last ten minutes, else of the last half hour, else of the last hour: a station does not report everything every time)
+  const first = (...values) => values.find((v) => Number.isFinite(v))
+  const lastHour = (key) => first(...[...past].reverse().map((e) => e?.[key]))
+  const series = (key, now_) => [...day.map((e) => e?.[key]), now_].filter((v) => Number.isFinite(v))
+  const humidity = first(c.relative_humidity, lastHour('relative_humidity'))
+  const windDir = first(c.wind_direction_10, c.wind_direction_30, c.wind_direction_60, lastHour('wind_direction'))
+  const ago = (key) => past[Math.max(0, past.length - 4)]?.[key]
+  const sum = (entries) => entries.reduce((total, e) => total + (Number(e?.precipitation) || 0), 0)
+  const temps = series('temperature', c.temperature)
+  const hums = series('relative_humidity', humidity)
+  const press = series('pressure_msl', c.pressure_msl)
+  return {
+    timeText: clock(Date.parse(c.timestamp), 'Europe/Berlin'),
+    temperature: round(c.temperature),
+    humidity: round(humidity, 0),
+    windSpeed: round(first(c.wind_speed_10, c.wind_speed_30, c.wind_speed_60, lastHour('wind_speed'))),
+    windGust: round(first(c.wind_gust_speed_10, c.wind_gust_speed_30, c.wind_gust_speed_60, lastHour('wind_gust_speed'))),
+    windDir: round(windDir, 0),
+    windDirAvg: circularMean(past.slice(-3).map((e) => e?.wind_direction)) ?? round(windDir, 0),
+    pressure: round(c.pressure_msl),
+    rainPast24: day.length > 0 ? round(sum(day)) : null,
+    rainNext24: ahead.length > 0 ? round(sum(ahead.slice(0, 24))) : null,
+    tempMin: minOf(temps),
+    tempMax: maxOf(temps),
+    humMin: minOf(hums),
+    humMax: maxOf(hums),
+    pressMin: minOf(press),
+    pressMax: maxOf(press),
+    trend: { temp: trendOf(c.temperature, ago('temperature'), 1), hum: trendOf(humidity, ago('relative_humidity'), 5), press: trendOf(c.pressure_msl, ago('pressure_msl'), 1) },
   }
 }
 
@@ -245,6 +292,28 @@ const SOURCES = {
         rhythm: 'half',
       }
     }),
+  dwd: async (lat, lon) => {
+    const now = Date.now()
+    // (the hours of the last day and the next one; the times in UTC, as the box counts them)
+    const from = new Date(now - 25 * HOUR_MS).toISOString().slice(0, 16)
+    const to = new Date(now + 25 * HOUR_MS).toISOString().slice(0, 16)
+    const where = `lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`
+    const [current, hourly] = await Promise.all([
+      getJson(`https://api.brightsky.dev/current_weather?${where}`),
+      getJson(`https://api.brightsky.dev/weather?${where}&date=${from}&last_date=${to}&tz=UTC`).catch(() => null),
+    ])
+    const data = parseBrightSky(current, hourly, now)
+    // (the station reports every ten minutes, and the report reaches Bright Sky some time later: after this one the box waits at least five
+    // minutes, and until the next one is due)
+    const reported = Date.parse(current.weather.timestamp)
+    return {
+      build: () => data,
+      last: Number.isFinite(reported) && reported <= now ? reported : now,
+      next: Math.max((Number.isFinite(reported) ? reported : now) + TEN_MINUTES_MS, now + 5 * 60 * 1000),
+      zone: 'Europe/Berlin',
+      rhythm: 'tenmin',
+    }
+  },
   smhi: (lat, lon) =>
     modelSource(lat, lon, async () => {
       // (only what the dials use, and the first 30 hours: the answer is small. The point is the nearest one of the model's grid; a place
@@ -381,7 +450,7 @@ exports.activate = (host) => {
       res.json({ rows: [{ label: 'Ort', value: 'Kein Ort gewählt', tone: 'warn' }] })
       return
     }
-    const rows = [{ label: 'Neue Werte', value: provider === 'metno' ? 'Etwa alle 30 Minuten' : provider === 'smhi' ? 'Etwa jede Stunde' : 'Alle 15 Minuten' }]
+    const rows = [{ label: 'Neue Werte', value: provider === 'metno' ? 'Etwa alle 30 Minuten' : provider === 'smhi' ? 'Etwa jede Stunde' : provider === 'dwd' ? 'Alle 10 Minuten' : 'Alle 15 Minuten' }]
     try {
       const times = timesOf(await current(provider, s.lat, s.lon), Date.now())
       rows.push({ label: 'Letzte Aktualisierung', value: times.lastText, tone: 'ok' }, { label: 'Nächste Aktualisierung', value: times.nextText })
@@ -408,4 +477,4 @@ exports.activate = (host) => {
   })
 }
 
-exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }
+exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, parseBrightSky, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }

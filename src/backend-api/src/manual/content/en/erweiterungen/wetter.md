@@ -15,7 +15,7 @@ The settings are on a page of their own, **Weather**, under **Settings**, in fou
 
 | Setting | Effect |
 | --- | --- |
-| **Weather server** | **Open-Meteo** provides measured values of the last 24 hours and gusts. With **MET Norway (yr.no)** and **SMHI** (Sweden, valid for places in northern Europe) they are values of the weather model; the rain there is the forecast for the next 24 hours |
+| **Weather server** | **Open-Meteo** and the **DWD** provide measured values of the last 24 hours and gusts; the DWD (via Bright Sky) is valid for places in Germany and takes the nearest weather station. With **MET Norway (yr.no)** and **SMHI** (Sweden, valid for places in northern Europe) they are values of the weather model; the rain there is the forecast for the next 24 hours |
 | **Place** | search for the name and tap a result |
 | **Refresh** | not a setting, only a display: when the box last got new values and when the weather server will deliver the next ones |
 | **Temperature** | °C or °F |
@@ -40,6 +40,7 @@ The weather servers give new values only at fixed intervals, so the refresh cann
 | Weather server | New values | Time shown |
 | --- | --- | --- |
 | **MET Norway (yr.no)** | about every 30 minutes. The values are hourly model values; the box counts them over to the current minute, so the pointers move between the full hours too | the time of the place, not that of the box |
+| **DWD (Germany)** | every 10 minutes. Measured values of the nearest station of the German weather service, via [Bright Sky](https://brightsky.dev); they arrive a few minutes late | the time of the place (Germany) |
 | **SMHI** | about every hour. Also hourly model values, counted over to the current minute | the time of the place, not that of the box |
 | **Open-Meteo** | every 15 minutes, after the full quarter of an hour | the time of the place |
 
