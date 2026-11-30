@@ -3241,7 +3241,6 @@
  "Das Wetter eines Ortes als Messuhren auf dem Display: Temperatur, Luftfeuchte, Wind, Luftdruck und Regen. Wetterserver und Ort wählst du in der Webapp.": "Pogoda w wybranym miejscu jako wskaźniki na wyświetlaczu: temperatura, wilgotność, wiatr, ciśnienie i deszcz. Serwer pogodowy i miejsce wybierasz w aplikacji internetowej.",
  "Ist ein Ort gewählt, zeigt das Display oben den Reiter „Wetter“. Ein Tipp darauf öffnet die Messuhren. Die Box holt die Werte im Internet und aktualisiert sie alle zehn Minuten.": "Gdy wybrano miejsce, wyświetlacz pokazuje u góry kartę „Pogoda”. Dotknięcie jej otwiera wskaźniki. Box pobiera wartości z internetu i odświeża je co dziesięć minut.",
  "Wetterserver": "Serwer pogodowy",
- "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden.": "Open-Meteo podaje wartości zmierzone w ciągu ostatnich 24 godzin oraz porywy wiatru. W MET Norway (yr.no) są to wartości z modelu pogodowego; deszcz to tam prognoza na następne 24 godziny.",
  "Ort": "Miejsce",
  "Nach dem Namen suchen und einen Treffer antippen.": "Wyszukaj po nazwie i dotknij wyniku.",
  "Aktualisieren alle …": "Odświeżaj co …",
@@ -4763,7 +4762,6 @@
  "Einheiten": "Jednostki",
  "Aussehen der Uhren": "Wygląd zegarów",
  "Wetterdaten": "Dane pogodowe",
- "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Serwery pogody podają nowe wartości tylko w stałych odstępach: MET Norway mniej więcej co 30 minut (godzinowe wartości modelu, które skrzynka przelicza na bieżącą minutę), Open-Meteo co 15 minut. Skrzynka pyta więc ponownie dopiero wtedy, gdy powinna być nowa odpowiedź, a odstępu nie da się ustawić.",
  "Letzte Aktualisierung": "Ostatnia aktualizacja",
  "Nächste Aktualisierung": "Następna aktualizacja",
  "Neue Werte": "Nowe wartości",
@@ -4788,5 +4786,9 @@
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Wyświetlacz pokazuje wtedy klawiaturę numeryczną dla {}, a przełączenie działa dopiero z właściwym PIN-em. Bez ustawionego PIN-u przycisk przełącza od razu.",
  "Kein Ton beim automatischen Ausschalten": "Bez dźwięku przy automatycznym wyłączeniu",
  "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Gdy pudełko wyłącza się samo – przez minutnik uśpienia, po zakończeniu albumu, po czasie bezczynności lub przy rozładowanej baterii – nie odtwarza dźwięku pożegnania. Wyłączenie przyciskiem lub w aplikacji nadal się żegna.",
- "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Zmień tutaj wygląd zegarów. Wielkie podziękowania dla"
+ "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Zmień tutaj wygląd zegarów. Wielkie podziękowania dla",
+ "SMHI (Schweden)": "SMHI (Szwecja)",
+ "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) und SMHI sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden. SMHI gilt für Orte in Nordeuropa.": "Open-Meteo podaje wartości zmierzone z ostatnich 24 godzin oraz porywy. W MET Norway (yr.no) i SMHI są to wartości modelu pogodowego; deszcz jest tam prognozą na następne 24 godziny. SMHI obowiązuje dla miejsc w Europie Północnej.",
+ "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten und SMHI etwa jede Stunde (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Serwery pogodowe podają nowe wartości tylko w stałych odstępach: MET Norway mniej więcej co 30 minut, a SMHI mniej więcej co godzinę (godzinowe wartości modelu, które pudełko przelicza na bieżącą minutę), Open-Meteo co 15 minut. Dlatego pudełko pyta ponownie dopiero wtedy, gdy spodziewana jest nowa odpowiedź, a odstępu nie można ustawić.",
+ "Etwa jede Stunde": "Mniej więcej co godzinę"
 }

@@ -1,5 +1,5 @@
 // The weather, API part: fetches the values of the chosen place from the chosen weather server and gives the display one plain answer
-// (the same fields from either server), and searches places by name. Both servers are free and need no key.
+// (the same fields from every server), and searches places by name. The servers are free and need no key.
 //   GET /api/ext/weather/data           -> { configured, provider, place, timeText, lastText, nextText, rhythm, temperature, humidity, windSpeed, windGust, windDir,
 //                                            windDirAvg, pressure, rainPast24, rainNext24 (the rain of the last and of the next 24 hours; null when not known), tempMin, tempMax, humMin, humMax, pressMin,
 //                                            pressMax, trend: { temp, hum, press } (-1, 0, 1) }
@@ -10,6 +10,7 @@
 const MIN_CACHE_MS = 60 * 1000
 const QUARTER_HOUR_MS = 15 * 60 * 1000
 const HALF_HOUR_MS = 30 * 60 * 1000
+const HOUR_MS = 60 * 60 * 1000
 const TIMEOUT_MS = 15000
 // (met.no asks every program to name itself: https://api.met.no/doc/TermsOfService)
 const USER_AGENT = 'MuPiBox-weather-extension/1.0 github.com/Lippsson/MuPiBox'
@@ -141,6 +142,49 @@ function parseMetNo(body, now = Date.now(), rainPast24 = null) {
   }
 }
 
+// The weather servers the settings can name: Open-Meteo (the default), MET Norway and SMHI (Sweden)
+const PROVIDERS = ['openmeteo', 'metno', 'smhi']
+const providerOf = (settings) => (PROVIDERS.includes(settings?.provider) ? settings.provider : 'openmeteo')
+
+/**
+ * SMHI (snow1g): the forecast model of the Nordic countries, one set of values per hour, as flat `data` objects. The answer is turned into
+ * the shape of MET Norway's, so that one reading counts both over to the minute: the same fields, and the rain of the next 24 hours.
+ * What SMHI gives for the rain is the amount of the hour that ENDS at `time`; MET Norway names the amount of the hour that begins there -
+ * so each hour gets the amount of the one after it (only where that is a whole hour: further ahead the steps are longer).
+ */
+function smhiAsMet(body) {
+  const series = body?.timeSeries
+  if (!Array.isArray(series) || series.length === 0) throw new Error('no current values')
+  // (a value that is missing is 9999, or a small negative marker)
+  const value = (v) => (Number.isFinite(v) && Math.abs(v) < 9000 ? v : undefined)
+  const wholeHour = (entry) => Date.parse(entry?.time) - Date.parse(entry?.intervalParametersStartTime) === HOUR_MS
+  return {
+    properties: {
+      timeseries: series.map((entry, i) => {
+        const d = entry?.data ?? {}
+        const next = series[i + 1]
+        const rain = next && wholeHour(next) ? value(next.data?.precipitation_amount_mean) : undefined
+        return {
+          time: entry?.time,
+          data: {
+            instant: {
+              details: {
+                air_temperature: value(d.air_temperature),
+                relative_humidity: value(d.relative_humidity),
+                air_pressure_at_sea_level: value(d.air_pressure_at_mean_sea_level),
+                wind_speed: value(d.wind_speed),
+                wind_speed_of_gust: value(d.wind_speed_of_gust),
+                wind_from_direction: value(d.wind_from_direction),
+              },
+            },
+            ...(rain !== undefined ? { next_1_hours: { details: { precipitation_amount: rain } } } : {}),
+          },
+        }
+      }),
+    },
+  }
+}
+
 /** A place from the geocoding answer of Open-Meteo, as the app lists it. */
 function placeOf(r) {
   const label = [r.name, r.admin1, r.country].filter((p, i, all) => p && all.indexOf(p) === i).join(', ').slice(0, 120)
@@ -189,35 +233,61 @@ const SOURCES = {
     const last = Date.parse(`${body.current.time}Z`) - (Number(body.utc_offset_seconds) || 0) * 1000
     return { build: () => data, last: Number.isFinite(last) ? last : Date.now(), next: (Number.isFinite(last) ? last : Date.now()) + step, zone: body.timezone, rhythm: 'quarter' }
   },
-  metno: async (lat, lon) => {
-    const [{ body, modified, expires }, extras] = await Promise.all([
-      getJsonMeta(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`),
-      extrasOf(lat, lon),
-    ])
-    parseMetNo(body) // (an answer without values is an error now, not at the first look)
-    const now = Date.now()
-    const complete = () => Boolean(src.zone) && src.rainPast24 !== null
-    const src = {
-      build: (at) => parseMetNo(body, at, src.rainPast24),
-      last: Number.isFinite(modified) && modified <= now ? modified : now,
-      // (the server says when it will have a new answer; the box does not ask before)
-      // (at most two hours ahead: a clock of the box that is still behind after the start must not hold the values for days)
-      next: Number.isFinite(expires) && expires > now ? Math.min(expires, now + 4 * HALF_HOUR_MS) : now + HALF_HOUR_MS,
-      zone: extras.zone,
-      rainPast24: extras.rainPast24,
-      rhythm: 'half',
-      // (Open-Meteo did not answer: the zone and the rain of the last 24 hours are asked again soon - not the weather server)
-      retryAt: undefined,
-      retry: async () => {
-        const again = await extrasOf(lat, lon)
-        src.zone = again.zone ?? src.zone
-        src.rainPast24 = again.rainPast24 ?? src.rainPast24
-        src.retryAt = complete() ? undefined : Date.now() + 2 * MIN_CACHE_MS
-      },
-    }
-    src.retryAt = complete() ? undefined : now + 2 * MIN_CACHE_MS
-    return src
-  },
+  metno: (lat, lon) =>
+    modelSource(lat, lon, async () => {
+      const { body, modified, expires } = await getJsonMeta(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`)
+      return {
+        body,
+        last: (now) => (Number.isFinite(modified) && modified <= now ? modified : now),
+        // (the server says when it will have a new answer; the box does not ask before)
+        // (at most two hours ahead: a clock of the box that is still behind after the start must not hold the values for days)
+        next: (now) => (Number.isFinite(expires) && expires > now ? Math.min(expires, now + 4 * HALF_HOUR_MS) : now + HALF_HOUR_MS),
+        rhythm: 'half',
+      }
+    }),
+  smhi: (lat, lon) =>
+    modelSource(lat, lon, async () => {
+      // (only what the dials use, and the first 30 hours: the answer is small. The point is the nearest one of the model's grid; a place
+      // outside of its area is a 404.)
+      const parameters = 'air_temperature,relative_humidity,air_pressure_at_mean_sea_level,wind_speed,wind_speed_of_gust,wind_from_direction,precipitation_amount_mean'
+      const { body } = await getJsonMeta(`https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/${lon.toFixed(4)}/lat/${lat.toFixed(4)}/data.json?timeseries=30&parameters=${parameters}`)
+      // (the server does not say when the next answer comes: a new one every hour, made at `createdTime`)
+      const created = Date.parse(body?.createdTime ?? '')
+      return {
+        body: smhiAsMet(body),
+        last: (now) => (Number.isFinite(created) && created <= now ? created : now),
+        next: (now) => (Number.isFinite(created) && created + HOUR_MS > now ? created + HOUR_MS : now + MIN_CACHE_MS),
+        rhythm: 'hour',
+      }
+    }),
+}
+
+// A forecast model (MET Norway, SMHI): the values of the model in one answer, counted over to the minute; the zone of the place and the
+// rain of the last 24 hours come from Open-Meteo (the models have only the forecast). `answer` asks the server: `{ body (in MET Norway's
+// shape), last(now), next(now), rhythm }`.
+async function modelSource(lat, lon, answer) {
+  const [{ body, last, next, rhythm }, extras] = await Promise.all([answer(), extrasOf(lat, lon)])
+  parseMetNo(body) // (an answer without values is an error now, not at the first look)
+  const now = Date.now()
+  const complete = () => Boolean(src.zone) && src.rainPast24 !== null
+  const src = {
+    build: (at) => parseMetNo(body, at, src.rainPast24),
+    last: last(now),
+    next: next(now),
+    zone: extras.zone,
+    rainPast24: extras.rainPast24,
+    rhythm,
+    // (Open-Meteo did not answer: the zone and the rain of the last 24 hours are asked again soon - not the weather server)
+    retryAt: undefined,
+    retry: async () => {
+      const again = await extrasOf(lat, lon)
+      src.zone = again.zone ?? src.zone
+      src.rainPast24 = again.rainPast24 ?? src.rainPast24
+      src.retryAt = complete() ? undefined : Date.now() + 2 * MIN_CACHE_MS
+    },
+  }
+  src.retryAt = complete() ? undefined : now + 2 * MIN_CACHE_MS
+  return src
 }
 
 exports.activate = (host) => {
@@ -265,7 +335,7 @@ exports.activate = (host) => {
 
   host.route('get', '/data', async (_req, res) => {
     const s = await host.settings()
-    const provider = s.provider === 'metno' ? 'metno' : 'openmeteo'
+    const provider = providerOf(s)
     if (!Number.isFinite(s.lat) || !Number.isFinite(s.lon)) {
       res.set('Cache-Control', 'no-store').json({ configured: false })
       return
@@ -305,13 +375,13 @@ exports.activate = (host) => {
   // The lines of the settings page: how the server delivers and when (the status block of the page asks for them)
   host.route('get', '/state', async (_req, res) => {
     const s = await host.settings()
-    const provider = s.provider === 'metno' ? 'metno' : 'openmeteo'
+    const provider = providerOf(s)
     res.set('Cache-Control', 'no-store')
     if (!Number.isFinite(s.lat) || !Number.isFinite(s.lon)) {
       res.json({ rows: [{ label: 'Ort', value: 'Kein Ort gewählt', tone: 'warn' }] })
       return
     }
-    const rows = [{ label: 'Neue Werte', value: provider === 'metno' ? 'Etwa alle 30 Minuten' : 'Alle 15 Minuten' }]
+    const rows = [{ label: 'Neue Werte', value: provider === 'metno' ? 'Etwa alle 30 Minuten' : provider === 'smhi' ? 'Etwa jede Stunde' : 'Alle 15 Minuten' }]
     try {
       const times = timesOf(await current(provider, s.lat, s.lon), Date.now())
       rows.push({ label: 'Letzte Aktualisierung', value: times.lastText, tone: 'ok' }, { label: 'Nächste Aktualisierung', value: times.nextText })
@@ -338,4 +408,4 @@ exports.activate = (host) => {
   })
 }
 
-exports._test = { parseOpenMeteo, parseMetNo, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }
+exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }

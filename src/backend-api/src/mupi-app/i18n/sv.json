@@ -3241,7 +3241,6 @@
  "Das Wetter eines Ortes als Messuhren auf dem Display: Temperatur, Luftfeuchte, Wind, Luftdruck und Regen. Wetterserver und Ort wählst du in der Webapp.": "Vädret på en ort som mätare på displayen: temperatur, luftfuktighet, vind, lufttryck och regn. Väderserver och ort väljer du i webbappen.",
  "Ist ein Ort gewählt, zeigt das Display oben den Reiter „Wetter“. Ein Tipp darauf öffnet die Messuhren. Die Box holt die Werte im Internet und aktualisiert sie alle zehn Minuten.": "När en ort är vald visar displayen fliken ”Väder” högst upp. Ett tryck på den öppnar mätarna. Boxen hämtar värdena från internet och uppdaterar dem var tionde minut.",
  "Wetterserver": "Väderserver",
- "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden.": "Open-Meteo levererar mätvärden för de senaste 24 timmarna och vindbyar. Hos MET Norway (yr.no) är det värden från väderprognosmodellen; där är regnet prognosen för de närmaste 24 timmarna.",
  "Ort": "Ort",
  "Nach dem Namen suchen und einen Treffer antippen.": "Sök på namnet och tryck på en träff.",
  "Aktualisieren alle …": "Uppdatera var …",
@@ -4763,7 +4762,6 @@
  "Einheiten": "Enheter",
  "Aussehen der Uhren": "Mätarnas utseende",
  "Wetterdaten": "Väderdata",
- "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Väderservrarna ger bara nya värden med fasta mellanrum: MET Norway ungefär var 30:e minut (timvärden från modellen som boxen räknar om till den aktuella minuten), Open-Meteo var 15:e minut. Boxen frågar därför först igen när ett nytt svar är väntat, och intervallet går inte att ställa in.",
  "Letzte Aktualisierung": "Senaste uppdatering",
  "Nächste Aktualisierung": "Nästa uppdatering",
  "Neue Werte": "Nya värden",
@@ -4788,5 +4786,9 @@
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Skärmen visar då sifferpanelen för {}, och bytet lyckas först med rätt PIN. Utan inställd PIN byter knappen genast.",
  "Kein Ton beim automatischen Ausschalten": "Inget ljud vid automatisk avstängning",
  "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "När boxen stänger av sig själv – med insomningstimern, när albumet är slut, efter vilotiden eller när batteriet är tomt – spelar den inget avskedsljud. Avstängning med knapp eller i appen säger fortfarande hejdå.",
- "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Ändra mätarnas utseende här. Ett stort tack till"
+ "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Ändra mätarnas utseende här. Ett stort tack till",
+ "SMHI (Schweden)": "SMHI (Sverige)",
+ "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) und SMHI sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden. SMHI gilt für Orte in Nordeuropa.": "Open-Meteo levererar mätvärden för de senaste 24 timmarna och vindbyar. Hos MET Norway (yr.no) och SMHI är det värden från vädermodellen; där är regnet prognosen för de närmaste 24 timmarna. SMHI gäller för platser i norra Europa.",
+ "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten und SMHI etwa jede Stunde (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Väderservrarna ger bara nya värden med fasta mellanrum: MET Norway ungefär var 30:e minut och SMHI ungefär varje timme (timvärden från modellen som boxen räknar om till den aktuella minuten), Open-Meteo var 15:e minut. Boxen frågar därför först igen när ett nytt svar är väntat, och intervallet går inte att ställa in.",
+ "Etwa jede Stunde": "Ungefär varje timme"
 }

@@ -15,7 +15,7 @@ Die Einstellungen stehen auf einer eigenen Seite **Wetter** unter **Einstellunge
 
 | Einstellung | Wirkung |
 | --- | --- |
-| **Wetterserver** | **Open-Meteo** liefert Messwerte der letzten 24 Stunden und Böen. Bei **MET Norway (yr.no)** sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden |
+| **Wetterserver** | **Open-Meteo** liefert Messwerte der letzten 24 Stunden und Böen. Bei **MET Norway (yr.no)** und **SMHI** (Schweden, gilt für Orte in Nordeuropa) sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden |
 | **Ort** | nach dem Namen suchen und einen Treffer antippen |
 | **Aktualisierung** | keine Einstellung, nur die Anzeige: wann die Box zuletzt neue Werte bekommen hat und wann der Wetterserver die nächsten liefert |
 | **Temperatur** | °C oder °F |
@@ -27,7 +27,7 @@ Die Einstellungen stehen auf einer eigenen Seite **Wetter** unter **Einstellunge
 
 ## Die Regenuhr
 
-Die Regenuhr zeigt zwei Werte in zwei Anzeigen, wie die Windrichtung: **last 24h** (was in den letzten 24 Stunden gefallen ist) und **next 24h** (was für die nächsten 24 Stunden vorhergesagt ist). Der Zeiger zeigt die letzten 24 Stunden, die Skala reicht für den größeren der beiden Werte. Bei **MET Norway** gibt es nur die Vorhersage; die letzten 24 Stunden holt die Box dann von **Open-Meteo**. Ist das nicht erreichbar, steht dort ein Strich und der Zeiger zeigt die nächsten 24 Stunden.
+Die Regenuhr zeigt zwei Werte in zwei Anzeigen, wie die Windrichtung: **last 24h** (was in den letzten 24 Stunden gefallen ist) und **next 24h** (was für die nächsten 24 Stunden vorhergesagt ist). Der Zeiger zeigt die letzten 24 Stunden, die Skala reicht für den größeren der beiden Werte. Bei **MET Norway** und **SMHI** gibt es nur die Vorhersage; die letzten 24 Stunden holt die Box dann von **Open-Meteo**. Ist das nicht erreichbar, steht dort ein Strich und der Zeiger zeigt die nächsten 24 Stunden.
 
 ## Sprache
 
@@ -40,6 +40,7 @@ Die Wetterserver liefern nur in festen Abständen neue Werte, deshalb lässt sic
 | Wetterserver | Neue Werte | Zeit auf der Anzeige |
 | --- | --- | --- |
 | **MET Norway (yr.no)** | etwa alle 30 Minuten. Die Werte sind stündliche Modellwerte; die Box rechnet sie auf die aktuelle Minute um, sodass sich die Zeiger auch zwischen den vollen Stunden bewegen | die Zeit des Ortes, nicht die der Box |
+| **SMHI** | etwa jede Stunde. Auch stündliche Modellwerte, auf die aktuelle Minute umgerechnet | die Zeit des Ortes, nicht die der Box |
 | **Open-Meteo** | alle 15 Minuten, nach der vollen Viertelstunde | die Zeit des Ortes |
 
 Unten auf der Wetteranzeige stehen **Letzte Aktualisierung** und **Nächste**, auf der Einstellungsseite in der Karte **Aktualisierung**. Die geöffnete Anzeige fragt die Box jede Minute; die Uhren werden nur neu gezeichnet, wenn sich ein Wert geändert hat.

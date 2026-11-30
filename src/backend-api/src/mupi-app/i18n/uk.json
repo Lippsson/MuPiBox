@@ -3241,7 +3241,6 @@
  "Das Wetter eines Ortes als Messuhren auf dem Display: Temperatur, Luftfeuchte, Wind, Luftdruck und Regen. Wetterserver und Ort wählst du in der Webapp.": "Погода в обраному місці у вигляді приладів на дисплеї: температура, вологість, вітер, тиск і дощ. Сервер погоди та місце ти обираєш у вебзастосунку.",
  "Ist ein Ort gewählt, zeigt das Display oben den Reiter „Wetter“. Ein Tipp darauf öffnet die Messuhren. Die Box holt die Werte im Internet und aktualisiert sie alle zehn Minuten.": "Якщо вибрано місце, угорі дисплея з’являється вкладка «Погода». Дотик до неї відкриває прилади. Бокс бере значення з інтернету й оновлює їх кожні десять хвилин.",
  "Wetterserver": "Сервер погоди",
- "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden.": "Open-Meteo дає виміряні значення за останні 24 години та пориви вітру. У MET Norway (yr.no) це значення метеомоделі; дощ там — прогноз на найближчі 24 години.",
  "Ort": "Місце",
  "Nach dem Namen suchen und einen Treffer antippen.": "Знайди за назвою та торкнись результату.",
  "Aktualisieren alle …": "Оновлювати кожні …",
@@ -4763,7 +4762,6 @@
  "Einheiten": "Одиниці",
  "Aussehen der Uhren": "Вигляд приладів",
  "Wetterdaten": "Дані про погоду",
- "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Сервери погоди дають нові значення лише через певні проміжки: MET Norway приблизно раз на 30 хвилин (погодинні значення моделі, які бокс перераховує на поточну хвилину), Open-Meteo кожні 15 хвилин. Тому бокс запитує знову лише тоді, коли має бути нова відповідь, і цей проміжок не можна налаштувати.",
  "Letzte Aktualisierung": "Останнє оновлення",
  "Nächste Aktualisierung": "Наступне оновлення",
  "Neue Werte": "Нові значення",
@@ -4788,5 +4786,9 @@
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Тоді дисплей покаже цифрову панель для {}, і перемикання вдасться лише з правильним PIN. Якщо PIN не задано, кнопка перемикає одразу.",
  "Kein Ton beim automatischen Ausschalten": "Без звуку при автоматичному вимкненні",
  "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Коли коробка вимикається сама – за таймером сну, наприкінці альбому, після часу простою або при розрядженій батареї – вона не відтворює прощальний звук. При вимкненні кнопкою або в застосунку вона, як і раніше, прощається.",
- "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Тут можна змінити вигляд приладів. Щире дякуємо"
+ "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Тут можна змінити вигляд приладів. Щире дякуємо",
+ "SMHI (Schweden)": "SMHI (Швеція)",
+ "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) und SMHI sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden. SMHI gilt für Orte in Nordeuropa.": "Open-Meteo дає виміряні значення за останні 24 години та пориви вітру. У MET Norway (yr.no) і SMHI це значення погодної моделі; дощ там — прогноз на наступні 24 години. SMHI діє для місць у Північній Європі.",
+ "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten und SMHI etwa jede Stunde (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Погодні сервери видають нові значення лише через фіксовані проміжки: MET Norway приблизно кожні 30 хвилин, SMHI приблизно щогодини (погодинні значення моделі, які коробка перераховує на поточну хвилину), Open-Meteo кожні 15 хвилин. Тому коробка питає знову, лише коли очікується нова відповідь, і інтервал не можна налаштувати.",
+ "Etwa jede Stunde": "Приблизно щогодини"
 }

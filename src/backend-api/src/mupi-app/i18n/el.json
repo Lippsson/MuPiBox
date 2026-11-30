@@ -3241,7 +3241,6 @@
  "Das Wetter eines Ortes als Messuhren auf dem Display: Temperatur, Luftfeuchte, Wind, Luftdruck und Regen. Wetterserver und Ort wählst du in der Webapp.": "Ο καιρός ενός τόπου ως όργανα μέτρησης στην οθόνη: θερμοκρασία, υγρασία, άνεμος, ατμοσφαιρική πίεση και βροχή. Τον διακομιστή καιρού και τον τόπο τους επιλέγεις στην εφαρμογή web.",
  "Ist ein Ort gewählt, zeigt das Display oben den Reiter „Wetter“. Ein Tipp darauf öffnet die Messuhren. Die Box holt die Werte im Internet und aktualisiert sie alle zehn Minuten.": "Όταν επιλεγεί ένας τόπος, η οθόνη εμφανίζει πάνω την καρτέλα «Καιρός». Πατώντας την ανοίγουν τα όργανα. Το κουτί παίρνει τις τιμές από το internet και τις ανανεώνει κάθε δέκα λεπτά.",
  "Wetterserver": "Διακομιστής καιρού",
- "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden.": "Το Open-Meteo παρέχει μετρημένες τιμές των τελευταίων 24 ωρών και τις ριπές. Στο MET Norway (yr.no) είναι τιμές του μοντέλου καιρού· η βροχή εκεί είναι η πρόγνωση για τις επόμενες 24 ώρες.",
  "Ort": "Τόπος",
  "Nach dem Namen suchen und einen Treffer antippen.": "Αναζήτησε με το όνομα και πάτησε ένα αποτέλεσμα.",
  "Aktualisieren alle …": "Ανανέωση κάθε …",
@@ -4763,7 +4762,6 @@
  "Einheiten": "Μονάδες",
  "Aussehen der Uhren": "Εμφάνιση των οργάνων",
  "Wetterdaten": "Δεδομένα καιρού",
- "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Οι διακομιστές καιρού δίνουν νέες τιμές μόνο σε σταθερά διαστήματα: το MET Norway περίπου κάθε 30 λεπτά (ωριαίες τιμές μοντέλου, που το box μετατρέπει στο τρέχον λεπτό), το Open-Meteo κάθε 15 λεπτά. Γι’ αυτό το box ρωτά ξανά μόνο όταν είναι έτοιμη νέα απάντηση, και το διάστημα δεν ρυθμίζεται.",
  "Letzte Aktualisierung": "Τελευταία ενημέρωση",
  "Nächste Aktualisierung": "Επόμενη ενημέρωση",
  "Neue Werte": "Νέες τιμές",
@@ -4788,5 +4786,9 @@
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Η οθόνη εμφανίζει τότε το αριθμητικό πληκτρολόγιο για τον χρήστη {}, και η αλλαγή πετυχαίνει μόνο με το σωστό PIN. Χωρίς ορισμένο PIN, το κουμπί αλλάζει αμέσως.",
  "Kein Ton beim automatischen Ausschalten": "Χωρίς ήχο στον αυτόματο τερματισμό",
  "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Όταν το κουτί σβήνει μόνο του – με το χρονοδιακόπτη ύπνου, στο τέλος του άλμπουμ, μετά το χρόνο αδράνειας ή με άδεια μπαταρία – δεν παίζει ήχο αποχαιρετισμού. Ο τερματισμός με κουμπί ή από την εφαρμογή αποχαιρετά ακόμη.",
- "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Άλλαξε εδώ την εμφάνιση των οργάνων. Ένα μεγάλο ευχαριστώ στον"
+ "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Άλλαξε εδώ την εμφάνιση των οργάνων. Ένα μεγάλο ευχαριστώ στον",
+ "SMHI (Schweden)": "SMHI (Σουηδία)",
+ "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) und SMHI sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden. SMHI gilt für Orte in Nordeuropa.": "Το Open-Meteo δίνει μετρημένες τιμές των τελευταίων 24 ωρών και τις ριπές. Στο MET Norway (yr.no) και στο SMHI είναι τιμές του μοντέλου καιρού· εκεί η βροχή είναι η πρόβλεψη για τις επόμενες 24 ώρες. Το SMHI ισχύει για τοποθεσίες της βόρειας Ευρώπης.",
+ "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten und SMHI etwa jede Stunde (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Οι διακομιστές καιρού δίνουν νέες τιμές μόνο σε σταθερά διαστήματα: το MET Norway περίπου κάθε 30 λεπτά και το SMHI περίπου κάθε ώρα (ωριαίες τιμές μοντέλου που το κουτί μετατρέπει στο τρέχον λεπτό), το Open-Meteo κάθε 15 λεπτά. Γι’ αυτό το κουτί ρωτά ξανά μόνο όταν αναμένεται νέα απάντηση και το διάστημα δεν ρυθμίζεται.",
+ "Etwa jede Stunde": "Περίπου κάθε ώρα"
 }

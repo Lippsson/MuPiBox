@@ -15,7 +15,7 @@ The settings are on a page of their own, **Weather**, under **Settings**, in fou
 
 | Setting | Effect |
 | --- | --- |
-| **Weather server** | **Open-Meteo** provides measured values of the last 24 hours and gusts. With **MET Norway (yr.no)** they are values of the weather model; the rain there is the forecast for the next 24 hours |
+| **Weather server** | **Open-Meteo** provides measured values of the last 24 hours and gusts. With **MET Norway (yr.no)** and **SMHI** (Sweden, valid for places in northern Europe) they are values of the weather model; the rain there is the forecast for the next 24 hours |
 | **Place** | search for the name and tap a result |
 | **Refresh** | not a setting, only a display: when the box last got new values and when the weather server will deliver the next ones |
 | **Temperature** | °C or °F |
@@ -27,7 +27,7 @@ The settings are on a page of their own, **Weather**, under **Settings**, in fou
 
 ## The rain dial
 
-The rain dial shows two values in two displays, like the wind direction: **last 24h** (what fell in the last 24 hours) and **next 24h** (what is forecast for the next 24 hours). The pointer shows the last 24 hours, and the scale is wide enough for the larger of the two. **MET Norway** has only the forecast; the box then takes the last 24 hours from **Open-Meteo**. If that cannot be reached, a dash stands there and the pointer shows the next 24 hours.
+The rain dial shows two values in two displays, like the wind direction: **last 24h** (what fell in the last 24 hours) and **next 24h** (what is forecast for the next 24 hours). The pointer shows the last 24 hours, and the scale is wide enough for the larger of the two. **MET Norway** and **SMHI** have only the forecast; the box then takes the last 24 hours from **Open-Meteo**. If that cannot be reached, a dash stands there and the pointer shows the next 24 hours.
 
 ## Language
 
@@ -40,6 +40,7 @@ The weather servers give new values only at fixed intervals, so the refresh cann
 | Weather server | New values | Time shown |
 | --- | --- | --- |
 | **MET Norway (yr.no)** | about every 30 minutes. The values are hourly model values; the box counts them over to the current minute, so the pointers move between the full hours too | the time of the place, not that of the box |
+| **SMHI** | about every hour. Also hourly model values, counted over to the current minute | the time of the place, not that of the box |
 | **Open-Meteo** | every 15 minutes, after the full quarter of an hour | the time of the place |
 
 At the bottom of the weather view you see **Last update** and **Next**, and on the settings page in the card **Refresh**. The open view asks the box every minute; the dials are drawn again only when a value has changed.

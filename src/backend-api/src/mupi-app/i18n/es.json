@@ -3241,7 +3241,6 @@
  "Das Wetter eines Ortes als Messuhren auf dem Display: Temperatur, Luftfeuchte, Wind, Luftdruck und Regen. Wetterserver und Ort wählst du in der Webapp.": "El tiempo de un lugar como indicadores en la pantalla: temperatura, humedad, viento, presión atmosférica y lluvia. El servidor meteorológico y el lugar se eligen en la aplicación web.",
  "Ist ein Ort gewählt, zeigt das Display oben den Reiter „Wetter“. Ein Tipp darauf öffnet die Messuhren. Die Box holt die Werte im Internet und aktualisiert sie alle zehn Minuten.": "Si hay un lugar elegido, la pantalla muestra arriba la pestaña «Tiempo». Al tocarla se abren los indicadores. La caja obtiene los valores de internet y los actualiza cada diez minutos.",
  "Wetterserver": "Servidor meteorológico",
- "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden.": "Open-Meteo ofrece valores medidos de las últimas 24 horas y las rachas. En MET Norway (yr.no) son valores del modelo meteorológico; la lluvia es allí la previsión de las próximas 24 horas.",
  "Ort": "Lugar",
  "Nach dem Namen suchen und einen Treffer antippen.": "Busca por el nombre y toca un resultado.",
  "Aktualisieren alle …": "Actualizar cada …",
@@ -4763,7 +4762,6 @@
  "Einheiten": "Unidades",
  "Aussehen der Uhren": "Aspecto de los relojes",
  "Wetterdaten": "Datos del tiempo",
- "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Los servidores del tiempo solo dan valores nuevos a intervalos fijos: MET Norway cada 30 minutos aproximadamente (valores horarios del modelo que la caja convierte al minuto actual), Open-Meteo cada 15 minutos. Por eso la caja solo vuelve a preguntar cuando toca una respuesta nueva, y el intervalo no se puede ajustar.",
  "Letzte Aktualisierung": "Última actualización",
  "Nächste Aktualisierung": "Próxima actualización",
  "Neue Werte": "Valores nuevos",
@@ -4788,5 +4786,9 @@
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "La pantalla muestra entonces el teclado numérico de {}, y el cambio solo funciona con el PIN correcto. Sin un PIN configurado, el botón cambia de inmediato.",
  "Kein Ton beim automatischen Ausschalten": "Sin sonido al apagarse automáticamente",
  "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Cuando la caja se apaga sola – con el temporizador de sueño, al final del álbum, tras el tiempo de inactividad o con la batería vacía – no reproduce el sonido de despedida. Apagarla con un botón o en la app sigue diciendo adiós.",
- "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Cambia aquí el aspecto de los relojes. Un enorme agradecimiento a"
+ "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Cambia aquí el aspecto de los relojes. Un enorme agradecimiento a",
+ "SMHI (Schweden)": "SMHI (Suecia)",
+ "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) und SMHI sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden. SMHI gilt für Orte in Nordeuropa.": "Open-Meteo ofrece valores medidos de las últimas 24 horas y las rachas. En MET Norway (yr.no) y SMHI son valores del modelo meteorológico; allí la lluvia es la previsión de las próximas 24 horas. SMHI vale para lugares del norte de Europa.",
+ "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten und SMHI etwa jede Stunde (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Los servidores meteorológicos solo dan valores nuevos a intervalos fijos: MET Norway aproximadamente cada 30 minutos y SMHI aproximadamente cada hora (valores horarios del modelo que la caja convierte al minuto actual), Open-Meteo cada 15 minutos. Por eso la caja solo vuelve a preguntar cuando se espera una respuesta nueva, y el intervalo no se puede ajustar.",
+ "Etwa jede Stunde": "Aproximadamente cada hora"
 }

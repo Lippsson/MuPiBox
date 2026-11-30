@@ -15,7 +15,7 @@ Inställningarna finns på en egen sida, **Väder**, under **Inställningar**, i
 
 | Inställning | Verkan |
 | --- | --- |
-| **Väderserver** | **Open-Meteo** levererar mätvärden för de senaste 24 timmarna och vindbyar. Hos **MET Norway (yr.no)** är det värden från vädermodellen; regnet är där prognosen för de närmaste 24 timmarna |
+| **Väderserver** | **Open-Meteo** levererar mätvärden för de senaste 24 timmarna och vindbyar. Hos **MET Norway (yr.no)** och **SMHI** (Sverige, gäller för platser i norra Europa) är det värden från vädermodellen; regnet är där prognosen för de närmaste 24 timmarna |
 | **Ort** | sök på namnet och tryck på en träff |
 | **Uppdatering** | ingen inställning, bara en visning: när boxen senast fick nya värden och när väderservern levererar nästa |
 | **Temperatur** | °C eller °F |
@@ -27,7 +27,7 @@ Inställningarna finns på en egen sida, **Väder**, under **Inställningar**, i
 
 ## Regnmätaren
 
-Regnmätaren visar två värden i två displayer, som vindriktningen: **last 24h** (vad som har fallit de senaste 24 timmarna) och **next 24h** (vad som är prognosticerat för de närmaste 24 timmarna). Visaren visar de senaste 24 timmarna, och skalan räcker för det större av de två värdena. **MET Norway** har bara prognosen; boxen hämtar då de senaste 24 timmarna från **Open-Meteo**. Går det inte att nå står det ett streck där, och visaren visar de närmaste 24 timmarna.
+Regnmätaren visar två värden i två displayer, som vindriktningen: **last 24h** (vad som har fallit de senaste 24 timmarna) och **next 24h** (vad som är prognosticerat för de närmaste 24 timmarna). Visaren visar de senaste 24 timmarna, och skalan räcker för det större av de två värdena. **MET Norway** och **SMHI** har bara prognosen; boxen hämtar då de senaste 24 timmarna från **Open-Meteo**. Går det inte att nå står det ett streck där, och visaren visar de närmaste 24 timmarna.
 
 ## Språk
 
@@ -40,6 +40,7 @@ Väderservrarna ger nya värden bara med fasta mellanrum, därför går uppdater
 | Väderserver | Nya värden | Visad tid |
 | --- | --- | --- |
 | **MET Norway (yr.no)** | ungefär var 30:e minut. Värdena är timvärden från modellen; boxen räknar om dem till den aktuella minuten, så visarna rör sig också mellan hela timmarna | ortens tid, inte boxens |
+| **SMHI** | ungefär varje timme. Också timvärden från modellen, omräknade till den aktuella minuten | ortens tid, inte boxens |
 | **Open-Meteo** | var 15:e minut, efter hel kvart | ortens tid |
 
 Längst ned i väderbilden står **Senaste uppdatering** och **Nästa**, och på inställningssidan i kortet **Uppdatering**. Den öppna bilden frågar boxen varje minut; mätarna ritas bara om när ett värde har ändrats.

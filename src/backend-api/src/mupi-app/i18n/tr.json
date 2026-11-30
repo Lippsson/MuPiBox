@@ -3241,7 +3241,6 @@
  "Das Wetter eines Ortes als Messuhren auf dem Display: Temperatur, Luftfeuchte, Wind, Luftdruck und Regen. Wetterserver und Ort wählst du in der Webapp.": "Bir yerin hava durumu ekranda ölçü göstergeleri olarak: sıcaklık, nem, rüzgâr, hava basıncı ve yağmur. Hava durumu sunucusunu ve yeri web uygulamasında seçersin.",
  "Ist ein Ort gewählt, zeigt das Display oben den Reiter „Wetter“. Ein Tipp darauf öffnet die Messuhren. Die Box holt die Werte im Internet und aktualisiert sie alle zehn Minuten.": "Bir yer seçildiğinde ekranın üstünde “Hava durumu” sekmesi görünür. Ona dokunmak göstergeleri açar. Kutu değerleri internetten alır ve her on dakikada bir yeniler.",
  "Wetterserver": "Hava durumu sunucusu",
- "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden.": "Open-Meteo son 24 saatin ölçüm değerlerini ve rüzgâr hamlelerini verir. MET Norway’de (yr.no) bunlar hava modelinin değerleridir; yağmur orada önümüzdeki 24 saatin tahminidir.",
  "Ort": "Yer",
  "Nach dem Namen suchen und einen Treffer antippen.": "Ada göre arayın ve bir sonuca dokunun.",
  "Aktualisieren alle …": "Her … yenile",
@@ -4763,7 +4762,6 @@
  "Einheiten": "Birimler",
  "Aussehen der Uhren": "Saatlerin görünümü",
  "Wetterdaten": "Hava durumu verileri",
- "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Hava durumu sunucuları yeni değerleri yalnızca belirli aralıklarla verir: MET Norway yaklaşık 30 dakikada bir (kutunun geçerli dakikaya çevirdiği saatlik model değerleri), Open-Meteo 15 dakikada bir. Bu yüzden kutu, yeni bir yanıt beklendiğinde yeniden sorar ve aralık ayarlanamaz.",
  "Letzte Aktualisierung": "Son güncelleme",
  "Nächste Aktualisierung": "Sonraki güncelleme",
  "Neue Werte": "Yeni değerler",
@@ -4788,5 +4786,9 @@
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Ekran bu durumda {} için sayı tuş takımını gösterir ve geçiş yalnızca doğru PIN ile olur. PIN ayarlanmamışsa düğme hemen geçiş yapar.",
  "Kein Ton beim automatischen Ausschalten": "Otomatik kapanışta ses yok",
  "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Kutu kendini kapattığında – uyku zamanlayıcısıyla, albüm bittiğinde, boşta kalma süresinden sonra veya pil boşken – veda sesi çalmaz. Düğmeyle veya uygulamadan kapatma yine veda eder.",
- "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Göstergelerin görünümünü buradan değiştir. Büyük bir teşekkür:"
+ "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Göstergelerin görünümünü buradan değiştir. Büyük bir teşekkür:",
+ "SMHI (Schweden)": "SMHI (İsveç)",
+ "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) und SMHI sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden. SMHI gilt für Orte in Nordeuropa.": "Open-Meteo son 24 saatin ölçülmüş değerlerini ve rüzgâr hamlelerini verir. MET Norway (yr.no) ve SMHI’da bunlar hava modelinin değerleridir; yağmur orada önümüzdeki 24 saatin tahminidir. SMHI Kuzey Avrupa’daki yerler için geçerlidir.",
+ "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten und SMHI etwa jede Stunde (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Hava sunucuları yeni değerleri yalnızca belirli aralıklarla verir: MET Norway yaklaşık her 30 dakikada, SMHI yaklaşık saatte bir (kutunun geçerli dakikaya çevirdiği saatlik model değerleri), Open-Meteo her 15 dakikada. Bu yüzden kutu ancak yeni bir yanıt beklendiğinde yeniden sorar ve aralık ayarlanamaz.",
+ "Etwa jede Stunde": "Yaklaşık saatte bir"
 }

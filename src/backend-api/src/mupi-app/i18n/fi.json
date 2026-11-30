@@ -3241,7 +3241,6 @@
  "Das Wetter eines Ortes als Messuhren auf dem Display: Temperatur, Luftfeuchte, Wind, Luftdruck und Regen. Wetterserver und Ort wählst du in der Webapp.": "Paikan sää mittareina näytöllä: lämpötila, ilmankosteus, tuuli, ilmanpaine ja sade. Sääpalvelimen ja paikan valitset verkkosovelluksessa.",
  "Ist ein Ort gewählt, zeigt das Display oben den Reiter „Wetter“. Ein Tipp darauf öffnet die Messuhren. Die Box holt die Werte im Internet und aktualisiert sie alle zehn Minuten.": "Kun paikka on valittu, näyttö näyttää yläreunassa välilehden ”Sää”. Sitä napauttamalla mittarit avautuvat. Laatikko hakee arvot netistä ja päivittää ne kymmenen minuutin välein.",
  "Wetterserver": "Sääpalvelin",
- "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden.": "Open-Meteo toimittaa viimeisen 24 tunnin mittausarvot ja puuskat. MET Norwayn (yr.no) arvot ovat säämallin arvoja; sade on siellä ennuste seuraavalle 24 tunnille.",
  "Ort": "Paikka",
  "Nach dem Namen suchen und einen Treffer antippen.": "Hae nimellä ja napauta hakutulosta.",
  "Aktualisieren alle …": "Päivitä joka …",
@@ -4763,7 +4762,6 @@
  "Einheiten": "Yksiköt",
  "Aussehen der Uhren": "Mittarien ulkoasu",
  "Wetterdaten": "Säätiedot",
- "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Sääpalvelimet antavat uusia arvoja vain kiinteillä väleillä: MET Norway noin 30 minuutin välein (mallin tuntiarvot, jotka laatikko laskee nykyiselle minuutille), Open-Meteo 15 minuutin välein. Siksi laatikko kysyy uudelleen vasta, kun uusi vastaus on odotettavissa, eikä väliä voi säätää.",
  "Letzte Aktualisierung": "Viimeisin päivitys",
  "Nächste Aktualisierung": "Seuraava päivitys",
  "Neue Werte": "Uudet arvot",
@@ -4788,5 +4786,9 @@
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Näyttö näyttää silloin käyttäjän {} numeronäppäimistön, ja vaihto onnistuu vasta oikealla PIN-koodilla. Ilman asetettua PIN-koodia painike vaihtaa heti.",
  "Kein Ton beim automatischen Ausschalten": "Ei ääntä automaattisessa sammutuksessa",
  "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Kun laatikko sammuu itsestään – uniajastimella, albumin loputtua, joutoajan jälkeen tai akun tyhjentyessä – se ei soita hyvästelyääntä. Sammutus painikkeella tai sovelluksessa sanoo edelleen hyvästit.",
- "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Muuta mittarien ulkoasua täällä. Suuri kiitos henkilölle"
+ "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Muuta mittarien ulkoasua täällä. Suuri kiitos henkilölle",
+ "SMHI (Schweden)": "SMHI (Ruotsi)",
+ "Open-Meteo liefert Messwerte der letzten 24 Stunden und Böen. Bei MET Norway (yr.no) und SMHI sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden. SMHI gilt für Orte in Nordeuropa.": "Open-Meteo antaa viimeisen 24 tunnin mittausarvot ja puuskat. MET Norwayn (yr.no) ja SMHI:n kohdalla arvot ovat sääennustemallin arvoja; sade on siellä seuraavien 24 tunnin ennuste. SMHI pätee Pohjois-Euroopan paikkoihin.",
+ "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten und SMHI etwa jede Stunde (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Säepalvelimet antavat uusia arvoja vain kiintein väliajoin: MET Norway noin 30 minuutin välein ja SMHI noin tunnin välein (tuntikohtaisia mallin arvoja, jotka laatikko laskee nykyiselle minuutille), Open-Meteo 15 minuutin välein. Siksi laatikko kysyy uudelleen vasta, kun uusi vastaus on odotettavissa, eikä väliä voi asettaa.",
+ "Etwa jede Stunde": "Noin tunnin välein"
 }

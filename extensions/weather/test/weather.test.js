@@ -232,3 +232,86 @@ test('when Open-Meteo did not answer, the zone and the past rain are asked again
   await ask()
   assert.deepEqual([metCalls, openMeteoCalls], [1, 2])
 })
+
+// An answer of SMHI (snow1g) as the server sends it: the values of the hour that ENDS at `time`, flat in `data`
+const smhiAnswer = (rains, extra = {}) => ({
+  createdTime: '2026-11-07T09:46:00Z',
+  referenceTime: '2026-11-07T09:30:00Z',
+  geometry: { type: 'Point', coordinates: [14.6, 58.2] },
+  timeSeries: rains.map((rain, i) => ({
+    time: `2026-11-07T${String(10 + i).padStart(2, '0')}:00:00Z`,
+    intervalParametersStartTime: `2026-11-07T${String(9 + i).padStart(2, '0')}:00:00Z`,
+    data: { air_temperature: 4 - i, relative_humidity: 80, air_pressure_at_mean_sea_level: 1000, wind_speed: 5, wind_speed_of_gust: 10, wind_from_direction: 270, precipitation_amount_mean: rain, ...extra },
+  })),
+})
+
+test('reads an answer of SMHI: m/s become km/h, the rain of the hour that ends at a time belongs to the hour before it', () => {
+  const body = _test.smhiAsMet(smhiAnswer([0.1, 0.5, 0.2, 0]))
+  assert.equal(body.properties.timeseries.length, 4)
+  // (the hour that begins at 10:00 is the one that ends at 11:00)
+  assert.equal(body.properties.timeseries[0].data.next_1_hours.details.precipitation_amount, 0.5)
+  assert.equal(body.properties.timeseries[2].data.next_1_hours.details.precipitation_amount, 0)
+  // (nothing after the last one)
+  assert.equal(body.properties.timeseries[3].data.next_1_hours, undefined)
+  const r = _test.parseMetNo(body, Date.parse('2026-11-07T10:00:00Z'))
+  assert.equal(r.temperature, 4)
+  assert.equal(r.windSpeed, 18)
+  assert.equal(r.windGust, 36)
+  assert.equal(r.humidity, 80)
+  assert.equal(r.pressure, 1000)
+  assert.equal(r.windDir, 270)
+  // (the next hours: 0.5 + 0.2 + 0)
+  assert.equal(r.rainNext24, 0.7)
+})
+
+test('SMHI: a value that is missing (9999) is no value, and a step longer than an hour is no rain of that hour', () => {
+  const answer = smhiAnswer([0, 0, 0], { air_pressure_at_mean_sea_level: 9999 })
+  answer.timeSeries[2].intervalParametersStartTime = '2026-11-07T06:00:00Z'
+  const body = _test.smhiAsMet(answer)
+  assert.equal(body.properties.timeseries[0].data.instant.details.air_pressure_at_sea_level, undefined)
+  assert.equal(body.properties.timeseries[1].data.next_1_hours, undefined)
+  assert.throws(() => _test.smhiAsMet({ timeSeries: [] }), /no current values/)
+  assert.throws(() => _test.parseMetNo(_test.smhiAsMet({ timeSeries: [{ time: '2026-11-07T10:00:00Z', data: { air_temperature: 9999 } }] })), /no current values/)
+})
+
+test('SMHI: one request asks only for what the dials need, a new answer is due an hour after the last one was made, and the rain of the past comes from Open-Meteo', async (t) => {
+  let clockNow = Date.parse('2026-11-07T10:00:00Z')
+  t.mock.method(Date, 'now', () => clockNow)
+  const urls = []
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    urls.push(String(url))
+    if (String(url).includes('open-meteo')) return new Response(JSON.stringify({ timezone: 'Europe/Stockholm', current: { time: '2026-11-07T11:00' }, hourly: { time: ['2026-11-07T10:00', '2026-11-07T11:00'], precipitation: [1.5, 0.5] } }), { status: 200 })
+    return new Response(JSON.stringify(smhiAnswer([0, 0.2, 0.1])), { status: 200 })
+  })
+  const src = await _test.SOURCES.smhi(58.2, 14.6)
+  const smhiUrl = urls.find((u) => u.includes('smhi.se'))
+  assert.match(smhiUrl, /snow1g\/version\/1\/geotype\/point\/lon\/14\.6000\/lat\/58\.2000\/data\.json\?timeseries=30&parameters=air_temperature,/)
+  assert.equal(src.rhythm, 'hour')
+  // (made 09:46, so the next one is due at 10:46)
+  assert.equal(src.last, Date.parse('2026-11-07T09:46:00Z'))
+  assert.equal(src.next, Date.parse('2026-11-07T10:46:00Z'))
+  assert.equal(src.zone, 'Europe/Stockholm')
+  const r = src.build(Date.parse('2026-11-07T10:00:00Z'))
+  assert.equal(r.temperature, 4)
+  assert.equal(r.rainPast24, 2)
+  assert.equal(r.rainNext24, 0.3)
+  // (the answer is older than an hour and the server has no new one: asked again at the next question, at most once a minute)
+  clockNow = Date.parse('2026-11-07T11:30:00Z')
+  const late = await _test.SOURCES.smhi(58.2, 14.6)
+  assert.equal(late.next, clockNow + 60 * 1000)
+})
+
+test('SMHI is one of the servers the settings can name; anything else is Open-Meteo', async (t) => {
+  const routes = {}
+  t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(String(url).includes('smhi.se') ? smhiAnswer([0, 0, 0]) : { timezone: 'Europe/Stockholm', current: { time: '2026-11-07T10:00', temperature_2m: 1, interval: 900 }, utc_offset_seconds: 3600, hourly: { time: [] } }), { status: 200 }))
+  for (const provider of ['smhi', 'nonsense']) {
+    require('../api.js').activate({ route: (_m, path, handler) => (routes[path] = handler), settings: async () => ({ provider, lat: 58.2, lon: 14.6, placeName: 'X' }), log: { warn() {} } })
+    let out
+    await routes['/data']({}, { set() { return this }, status() { return this }, json: (v) => (out = v) })
+    assert.equal(out.provider, provider === 'smhi' ? 'smhi' : 'openmeteo')
+    assert.equal(out.rhythm, provider === 'smhi' ? 'hour' : 'quarter')
+  }
+  const state = {}
+  await routes['/state']({}, { set() { return this }, json: (v) => Object.assign(state, v) })
+  assert.equal(state.rows[0].value, 'Alle 15 Minuten')
+})
