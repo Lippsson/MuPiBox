@@ -8,6 +8,7 @@
 </ul>
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>"Wetter" 1.10: a settings page of its own; the look of the dials (frame, background, pointer, knob, colours) to choose and applied with one button, without the display loading again for every change; the rain dial shows the last and the next 24 hours; the times of the last and the next update in the time zone of the place - the box asks the weather server only when it has new values, the refresh interval is no setting any more.</li>
+<li id='linews' class='linews'>"Wetter" 1.11: every text of the weather page on the display - dial names, compass points, last and next 24 h, gusts, the status line, the decimal sign - is in the language of the box (17 languages).</li>
 <li id='linews' class='linews'>For extensions (hostApi 19): a setting can be "quiet" - saving it does not load the display again.</li>
 <li id='linews' class='linews'>The catalog can keep an older version of an extension for boxes that do not know the hostApi of the new one ("fallback"): boxes before 5.1.3 still find "Wetter" (1.5.2).</li>
 </ul>
@@ -20,6 +21,18 @@
 </ul>
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>No goodbye sound when the box switches itself off: with the sleep timer, at the end of the album, after the idle time or when the battery is empty it now shuts down silently, so that sleeping children do not wake up. A switch-off by button or in the app still says goodbye. The switch "Kein Ton beim automatischen Ausschalten" is on the Volume page (card Ausschalten) and on by default.</li>
+</ul>
+<b>Podcasts</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>A podcast's newest episode could be missing from the lists of the display for hours: a feed that is due for a refresh (copy older than 15 minutes) is now waited for up to 3 s before the list is answered, instead of answering from the old copy.</li>
+</ul>
+<b>Hardware</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>The DietPi-Dashboard (System › Experten) is no longer offered on a Raspberry Pi 5: its program is built for 4 KB memory pages and crashed at once on the Pi 5's kernel (16 KB), leaving a failed service behind. A box that had it switched on turns it off at the next start.
+<li id='linews' class='linews'>A box set up outside the app (a MAX98357A in DietPi's configuration) no longer gets "hifiberry-dac" as its sound card at the first update: the default is DietPi's card.</li>
+<li id='linews' class='linews'>The health check says "Arbeitsspeicher verfügbar" for the RAM row - the figure is the memory still available, not the memory used.</li>
 </ul>
 <h3>DEV 5.1.2 - changes compared to 5.1.1</h3>
 <b>Covers</b>
@@ -161,7 +174,6 @@
 </ul>
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>The three pins of the rotary encoder are chosen in the app; it runs on a Raspberry Pi 5, as do the fan and the power LED. Its button takes its pin only when it has a function and never an SPI or I2C pin, so GPIO 10 stays free for an NFC reader.</li>
-<li id='linews' class='linews'>The DietPi-Dashboard (System › Experten) is no longer offered on a Raspberry Pi 5: its program is built for 4 KB memory pages and crashed at once on the Pi 5's kernel (16 KB), leaving a failed service behind. A box that had it switched on turns it off at the next start.
 </ul>
 <b>WiFi</b>
 </ul>
