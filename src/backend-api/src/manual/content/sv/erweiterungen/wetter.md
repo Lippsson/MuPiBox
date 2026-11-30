@@ -40,7 +40,7 @@ Väderservrarna ger nya värden bara med fasta mellanrum, därför går uppdater
 | Väderserver | Nya värden | Visad tid |
 | --- | --- | --- |
 | **MET Norway (yr.no)** | ungefär var 30:e minut. Värdena är timvärden från modellen; boxen räknar om dem till den aktuella minuten, så visarna rör sig också mellan hela timmarna | ortens tid, inte boxens |
-| **DWD (Tyskland)** | var 10:e minut. Uppmätta värden från närmaste station hos den tyska vädertjänsten, via [Bright Sky](https://brightsky.dev); de kommer några minuter försenade | ortens tid (Tyskland) |
+| **DWD (Tyskland)** | var 10:e minut. Uppmätta värden från närmaste station hos den tyska vädertjänsten, via [Bright Sky](https://brightsky.dev); de kommer några minuter försenade. Vilken station det är och hur långt bort den ligger står på inställningssidan och längst ned på väderskärmen | ortens tid (Tyskland) |
 | **SMHI** | ungefär varje timme. Också timvärden från modellen, omräknade till den aktuella minuten | ortens tid, inte boxens |
 | **Open-Meteo** | var 15:e minut, efter hel kvart | ortens tid |
 

@@ -4792,5 +4792,6 @@
  "DWD (Deutschland)": "DWD (Saksa)",
  "Open-Meteo und der DWD liefern Messwerte der letzten 24 Stunden und Böen; der DWD (über Bright Sky) gilt für Orte in Deutschland und nimmt die nächste Wetterstation. Bei MET Norway (yr.no) und SMHI sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden. SMHI gilt für Orte in Nordeuropa.": "Open-Meteo ja DWD antavat viimeisen 24 tunnin mittausarvot ja puuskat; DWD (Bright Skyn kautta) pätee Saksan paikkoihin ja käyttää lähintä sääasemaa. MET Norwayn (yr.no) ja SMHI:n kohdalla arvot ovat sääennustemallin arvoja; sade on siellä seuraavien 24 tunnin ennuste. SMHI pätee Pohjois-Euroopan paikkoihin.",
  "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten und SMHI etwa jede Stunde (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten, der DWD alle 10 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Säepalvelimet antavat uusia arvoja vain kiintein väliajoin: MET Norway noin 30 minuutin välein ja SMHI noin tunnin välein (tuntikohtaisia mallin arvoja, jotka laatikko laskee nykyiselle minuutille), Open-Meteo 15 minuutin välein, DWD 10 minuutin välein. Siksi laatikko kysyy uudelleen vasta, kun uusi vastaus on odotettavissa, eikä väliä voi asettaa.",
- "Alle 10 Minuten": "10 minuutin välein"
+ "Alle 10 Minuten": "10 minuutin välein",
+ "Wetterstation": "Sääasema"
 }

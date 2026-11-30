@@ -40,7 +40,7 @@ Die Wetterserver liefern nur in festen Abständen neue Werte, deshalb lässt sic
 | Wetterserver | Neue Werte | Zeit auf der Anzeige |
 | --- | --- | --- |
 | **MET Norway (yr.no)** | etwa alle 30 Minuten. Die Werte sind stündliche Modellwerte; die Box rechnet sie auf die aktuelle Minute um, sodass sich die Zeiger auch zwischen den vollen Stunden bewegen | die Zeit des Ortes, nicht die der Box |
-| **DWD (Deutschland)** | alle 10 Minuten. Gemessene Werte der nächsten Wetterstation des Deutschen Wetterdienstes, über [Bright Sky](https://brightsky.dev); sie kommen mit einigen Minuten Verspätung | die Zeit des Ortes (Deutschland) |
+| **DWD (Deutschland)** | alle 10 Minuten. Gemessene Werte der nächsten Wetterstation des Deutschen Wetterdienstes, über [Bright Sky](https://brightsky.dev); sie kommen mit einigen Minuten Verspätung. Welche Station es ist und wie weit sie entfernt liegt, steht auf der Einstellungsseite und unten auf der Wetteranzeige | die Zeit des Ortes (Deutschland) |
 | **SMHI** | etwa jede Stunde. Auch stündliche Modellwerte, auf die aktuelle Minute umgerechnet | die Zeit des Ortes, nicht die der Box |
 | **Open-Meteo** | alle 15 Minuten, nach der vollen Viertelstunde | die Zeit des Ortes |
 

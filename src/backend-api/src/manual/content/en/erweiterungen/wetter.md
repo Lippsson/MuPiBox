@@ -40,7 +40,7 @@ The weather servers give new values only at fixed intervals, so the refresh cann
 | Weather server | New values | Time shown |
 | --- | --- | --- |
 | **MET Norway (yr.no)** | about every 30 minutes. The values are hourly model values; the box counts them over to the current minute, so the pointers move between the full hours too | the time of the place, not that of the box |
-| **DWD (Germany)** | every 10 minutes. Measured values of the nearest station of the German weather service, via [Bright Sky](https://brightsky.dev); they arrive a few minutes late | the time of the place (Germany) |
+| **DWD (Germany)** | every 10 minutes. Measured values of the nearest station of the German weather service, via [Bright Sky](https://brightsky.dev); they arrive a few minutes late. Which station it is and how far away it lies is shown on the settings page and at the bottom of the weather page | the time of the place (Germany) |
 | **SMHI** | about every hour. Also hourly model values, counted over to the current minute | the time of the place, not that of the box |
 | **Open-Meteo** | every 15 minutes, after the full quarter of an hour | the time of the place |
 

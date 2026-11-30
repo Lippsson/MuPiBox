@@ -4792,5 +4792,6 @@
  "DWD (Deutschland)": "DWD (Almanya)",
  "Open-Meteo und der DWD liefern Messwerte der letzten 24 Stunden und Böen; der DWD (über Bright Sky) gilt für Orte in Deutschland und nimmt die nächste Wetterstation. Bei MET Norway (yr.no) und SMHI sind es Werte des Wettermodells; der Regen ist dort die Vorhersage für die nächsten 24 Stunden. SMHI gilt für Orte in Nordeuropa.": "Open-Meteo ve DWD son 24 saatin ölçülmüş değerlerini ve rüzgâr hamlelerini verir; DWD (Bright Sky üzerinden) Almanya’daki yerler için geçerlidir ve en yakın hava istasyonunu kullanır. MET Norway (yr.no) ve SMHI’da bunlar hava modelinin değerleridir; yağmur orada önümüzdeki 24 saatin tahminidir. SMHI Kuzey Avrupa’daki yerler için geçerlidir.",
  "Die Wetterserver liefern nur in festen Abständen neue Werte: MET Norway etwa alle 30 Minuten und SMHI etwa jede Stunde (stündliche Modellwerte, die die Box auf die aktuelle Minute umrechnet), Open-Meteo alle 15 Minuten, der DWD alle 10 Minuten. Die Box fragt deshalb erst wieder, wenn eine neue Antwort fällig ist, und der Abstand lässt sich nicht einstellen.": "Hava sunucuları yeni değerleri yalnızca belirli aralıklarla verir: MET Norway yaklaşık her 30 dakikada, SMHI yaklaşık saatte bir (kutunun geçerli dakikaya çevirdiği saatlik model değerleri), Open-Meteo her 15 dakikada, DWD her 10 dakikada. Bu yüzden kutu ancak yeni bir yanıt beklendiğinde yeniden sorar ve aralık ayarlanamaz.",
- "Alle 10 Minuten": "Her 10 dakikada"
+ "Alle 10 Minuten": "Her 10 dakikada",
+ "Wetterstation": "Hava istasyonu"
 }

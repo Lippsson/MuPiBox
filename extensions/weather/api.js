@@ -186,6 +186,17 @@ function smhiAsMet(body) {
   }
 }
 
+/** The station a report of Bright Sky comes from: `{ station, stationKm }` (the name as a name, not in capitals); nothing when it is not named. */
+function stationOf(current) {
+  const id = current?.weather?.source_id
+  const source = (Array.isArray(current?.sources) ? current.sources : []).find((s) => s?.id === id)
+  if (typeof source?.station_name !== 'string' || source.station_name.trim() === '') return {}
+  let name = source.station_name.trim().slice(0, 40)
+  // (the stations of the current reports are named in capitals: BERLIN-TEMPELHOF)
+  if (name === name.toUpperCase()) name = name.toLowerCase().replace(/(^|[\s\-/(])(\p{L})/gu, (_all, before, letter) => before + letter.toUpperCase())
+  return { station: name, ...(Number.isFinite(source.distance) ? { stationKm: round(source.distance / 1000) } : {}) }
+}
+
 /**
  * The DWD by Bright Sky (https://brightsky.dev, free): what the nearest stations of the German weather service measured. `current` is
  * /current_weather (the last report, every ten minutes: values of the last 10, 30 and 60 minutes), `hourly` is /weather (the hours before,
@@ -213,6 +224,8 @@ function parseBrightSky(current, hourly, now = Date.now()) {
   const press = series('pressure_msl', c.pressure_msl)
   return {
     timeText: clock(Date.parse(c.timestamp), 'Europe/Berlin'),
+    // (where the values come from: the station of the report and how far it is from the place - not there when Bright Sky does not say)
+    ...stationOf(current),
     temperature: round(c.temperature),
     humidity: round(humidity, 0),
     windSpeed: round(first(c.wind_speed_10, c.wind_speed_30, c.wind_speed_60, lastHour('wind_speed'))),
@@ -452,7 +465,11 @@ exports.activate = (host) => {
     }
     const rows = [{ label: 'Neue Werte', value: provider === 'metno' ? 'Etwa alle 30 Minuten' : provider === 'smhi' ? 'Etwa jede Stunde' : provider === 'dwd' ? 'Alle 10 Minuten' : 'Alle 15 Minuten' }]
     try {
-      const times = timesOf(await current(provider, s.lat, s.lon), Date.now())
+      const src = await current(provider, s.lat, s.lon)
+      const times = timesOf(src, Date.now())
+      // (the DWD: the station the values come from)
+      const { station, stationKm } = provider === 'dwd' ? src.build(Date.now()) : {}
+      if (station) rows.unshift({ label: 'Wetterstation', value: Number.isFinite(stationKm) ? `${station} (${String(stationKm).replace('.', ',')} km)` : station })
       rows.push({ label: 'Letzte Aktualisierung', value: times.lastText, tone: 'ok' }, { label: 'Nächste Aktualisierung', value: times.nextText })
     } catch (error) {
       host.log.warn(`[Extension weather] ${provider}: ${error}`)

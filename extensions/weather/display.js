@@ -472,7 +472,7 @@ export function activate(api) {
           data = answer
           if (changed) draw(true)
           // (the place is in the title already: here when the values came and when the server has new ones)
-          foot.textContent = [answer.lastText ? fill(tx.lastUpdate, { t: answer.lastText }) : '', answer.nextText ? fill(tx.nextUpdate, { t: answer.nextText }) : '', PROVIDERS[answer.provider], answer.stale ? `${tx.noAnswer} – ${tx.lastValues}` : ''].filter(Boolean).join('  ·  ')
+          foot.textContent = [answer.lastText ? fill(tx.lastUpdate, { t: answer.lastText }) : '', answer.nextText ? fill(tx.nextUpdate, { t: answer.nextText }) : '', [PROVIDERS[answer.provider], answer.station ? `${answer.station}${Number.isFinite(answer.stationKm) ? ` (${fmt(answer.stationKm, 1, tx.decimal)} km)` : ''}` : ''].filter(Boolean).join(' '), answer.stale ? `${tx.noAnswer} – ${tx.lastValues}` : ''].filter(Boolean).join('  ·  ')
         }
 
         let resizeTimer = null

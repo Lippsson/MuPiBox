@@ -322,7 +322,7 @@ const brightSky = () => {
   const past = Array.from({ length: 30 }, (_, i) => i).map((i) => ({ ...hour(0), timestamp: new Date(Date.parse('2026-11-06T05:00:00Z') + i * 3600 * 1000).toISOString(), temperature: 5 + i * 0.1, precipitation: 0.2, pressure_msl: 1000 + i, relative_humidity: 60 + i, wind_direction: 350 }))
   // (30 hours up to 10:00 on the 7th; then the forecast, which has no humidity)
   const ahead = Array.from({ length: 30 }, (_, i) => ({ ...hour(0), timestamp: new Date(Date.parse('2026-11-07T11:00:00Z') + i * 3600 * 1000).toISOString(), precipitation: 0.5, relative_humidity: null }))
-  const current = { weather: { timestamp: '2026-11-07T10:30:00+00:00', temperature: 9.5, pressure_msl: 1040, relative_humidity: null, wind_speed_10: null, wind_speed_30: 12, wind_direction_10: 10, wind_gust_speed_10: 30.4, precipitation_10: 0 } }
+  const current = { sources: [{ id: 6150, station_name: 'FRANKFURT/MAIN-WESTEND', distance: 5566 }, { id: 1, station_name: 'Other', distance: 9 }], weather: { source_id: 6150, timestamp: '2026-11-07T10:30:00+00:00', temperature: 9.5, pressure_msl: 1040, relative_humidity: null, wind_speed_10: null, wind_speed_30: 12, wind_direction_10: 10, wind_gust_speed_10: 30.4, precipitation_10: 0 } }
   return { current, hourly: { weather: [...ahead, ...past] } }
 }
 
@@ -347,6 +347,12 @@ test('reads an answer of Bright Sky (DWD): the last report, the rain of the past
   // (rising: 1040 now, 1026 three hours before)
   assert.equal(r.trend.press, 1)
   assert.equal(r.timeText, '11:30')
+  // (the station of the report: its name as a name, not in capitals, and how far away it is)
+  assert.equal(r.station, 'Frankfurt/Main-Westend')
+  assert.equal(r.stationKm, 5.6)
+  // (the station of the report: its name as a name, and how far away it is)
+  assert.equal(r.station, 'Frankfurt/Main-Westend')
+  assert.equal(r.stationKm, 5.6)
 })
 
 test('Bright Sky: a report without temperature is an error; without the hours the dials still have the report, and no rain', () => {
@@ -381,4 +387,19 @@ test('DWD: two requests (the report and the hours), a new report is looked for i
   t.mock.method(globalThis, 'fetch', async (url) => (String(url).includes('current_weather') ? new Response(JSON.stringify(current), { status: 200 }) : new Response('x', { status: 500 })))
   const alone = await _test.SOURCES.dwd(52.52, 13.4)
   assert.equal(alone.build().temperature, 9.5)
+})
+
+test('the status lines of the settings page name the station of the DWD, and the footer on the display shows it', async (t) => {
+  const { current, hourly } = brightSky()
+  t.mock.method(Date, 'now', () => Date.parse('2026-11-07T10:40:00Z'))
+  t.mock.method(globalThis, 'fetch', async (url) => new Response(JSON.stringify(String(url).includes('current_weather') ? current : hourly), { status: 200 }))
+  const routes = {}
+  require('../api.js').activate({ route: (_m, path, handler) => (routes[path] = handler), settings: async () => ({ provider: 'dwd', lat: 50.1, lon: 8.6 }), log: { warn() {} } })
+  const state = {}
+  await routes['/state']({}, { set() { return this }, json: (v) => Object.assign(state, v) })
+  assert.deepEqual(state.rows.map((row) => [row.label, row.value]).slice(0, 2), [['Wetterstation', 'Frankfurt/Main-Westend (5,6 km)'], ['Neue Werte', 'Alle 10 Minuten']])
+  let out
+  await routes['/data']({}, { set() { return this }, status() { return this }, json: (v) => (out = v) })
+  assert.equal(out.station, 'Frankfurt/Main-Westend')
+  assert.equal(out.stationKm, 5.6)
 })
