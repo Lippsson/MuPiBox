@@ -213,7 +213,7 @@ describe('the weather extension of this repository', () => {
   const extDir = path.join(process.cwd(), '..', '..', 'extensions')
   const weather = JSON.parse(readFileSync(path.join(extDir, 'weather', 'manifest.json'), 'utf8')) as Manifest
   it('has a manifest the installer accepts', () => {
-    assert.strictEqual(checkManifest(weather, files('api.js', 'display.js', 'icon.svg')), null)
+    assert.strictEqual(checkManifest(weather, files('api.js', 'display.js', 'icon.svg', 'preview.html')), null)
   })
   it('takes a place only inside the globe and a server from the list', () => {
     assert.strictEqual(checkSettings(weather, { provider: 'metno', placeName: 'Wien', lat: 48.2085, lon: 16.3721 }).ok, true)

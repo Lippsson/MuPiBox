@@ -17854,6 +17854,11 @@ function extFormHtml(e, fields, cards = false) {
         // to date by extFormMount
         return `<div class="field ext-status" data-ext-dep=""><label>${esc(it.label)}</label><dl class="ext-status-rows" data-xstatus="${index}" aria-live="polite"></dl>${help}</div>`
       }
+      if (it.type === 'preview') {
+        // a picture of the fields before it (hostApi 20): the extension's own page in a frame beside them. It closes the column of those
+        // fields (opened by the first of them, see `wrapOpen`); extFormMount tells it the settings.
+        return `</div><div class="ext-beside-preview"><iframe class="ext-preview" data-xpreview="${index}" src="/api/ext-files/${esc(e.id)}/${esc(it.file)}" title="${esc(tr(it.label))}" tabindex="-1" aria-hidden="true"></iframe></div></div>`
+      }
       if (it.type === 'action') {
         // a button (hostApi 7): a tap asks a route of the extension's own API part (wired by extFormMount); nothing is saved
         return `<div class="field ext-action" data-ext-dep="${esc(it.dep ?? '')}"><button type="button" class="btn" data-xaction="${index}">${esc(it.label)}</button>${help}</div>`
@@ -17943,15 +17948,17 @@ function extFormHtml(e, fields, cards = false) {
       const pairOpen = it.type === 'action' && fields[index + 1]?.type === 'action' && fields[index + 1].beside === true
       const pairClose = it.type === 'action' && it.beside === true && fields[index - 1]?.type === 'action'
       // (hostApi 13: a setting every user has for himself - marked beside its name while there is a choice of users)
+      // (hostApi 20: the fields a preview stands beside are one column of a row, the picture the other)
+      const wrapOpen = fields.some((f, i) => f.type === 'preview' && i - f.with === index) ? '<div class="ext-beside"><div class="ext-beside-fields">' : ''
       let field = one(it, index)
       if (userBar && it.key && e.perUser.includes(it.key)) field = field.replace(/<\/(label|b)>/, (end) => ` <small class="ext-peruser">${esc(tr('je Benutzer'))}</small>${end}`)
       const html = `${pairOpen ? '<div class="ext-actions">' : ''}${field.replace('<div ', `<div data-xgroup="${g ? g.index : ''}"${showIf} `)}${pairClose ? '</div>' : ''}`
       const lastOfSeries = g && g.last === index && groups.findLast((x) => x.series === g.series) === g && groups.some((x) => x.series === g.series && x.heading.optional)
       const add = lastOfSeries ? `<div class="ext-add" data-xaddrow="${g.series}"><button type="button" class="btn" data-xadd="${g.series}"><span aria-hidden="true">+</span> <span>${esc(g.heading.label)}</span></button></div>` : ''
-      return `${begin}${html}${cardMode && add ? closeCard() : ''}${add}`
+      return `${begin}${wrapOpen}${html}${cardMode && add ? closeCard() : ''}${add}`
     })
     .join('') + closeCard()
-  const hasText = fields.some((it) => type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list')
+  const hasText = fields.some((it) => type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list' && it.type !== 'preview')
   return { form, hasText }
 }
 
@@ -18051,6 +18058,23 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     }
     if (!quiet) toast('Gespeichert')
     return r.body
+  }
+  // (hostApi 20: a preview frame gets the settings it names as they are on the page - `over`: a choice that is made but not saved yet -
+  // when it says it is there and at every change. Only the frame is drawn again; the display and the saved settings are not touched.)
+  const previews = [...sheet.querySelectorAll('iframe[data-xpreview]')].map((frame) => ({ frame, keys: fields[Number(frame.dataset.xpreview)].keys }))
+  const pushPreview = (over = {}) => {
+    for (const { frame, keys } of previews) {
+      const values = {}
+      for (const k of keys) values[k] = Object.hasOwn(over, k) ? over[k] : e.settings?.[k]
+      frame.contentWindow?.postMessage({ mupiPreview: values }, location.origin)
+    }
+  }
+  if (previews.length) {
+    const onReady = (ev) => {
+      if (!previews.some((p) => p.frame.isConnected)) return window.removeEventListener('message', onReady)
+      if (ev.origin === location.origin && ev.data?.mupiPreviewReady === true && previews.some((p) => p.frame.contentWindow === ev.source)) pushPreview()
+    }
+    window.addEventListener('message', onReady)
   }
   for (const input of sheet.querySelectorAll('input[type="checkbox"][data-xk]')) {
     input.onchange = async () => {
@@ -18152,9 +18176,13 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     const key = select.dataset.xsel
     select.onchange = async () => {
       const value = type({ key }) === 'number' ? Number(select.value) : select.value
+      pushPreview({ [key]: value })
       const ok = await save({ [key]: value }, false)
       if (ok) e.settings[key] = value
-      else select.value = String(e.settings?.[key] ?? '')
+      else {
+        select.value = String(e.settings?.[key] ?? '')
+        pushPreview()
+      }
       dep()
     }
   }
@@ -18759,8 +18787,9 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     for (const b of group.querySelectorAll('button')) {
       b.onclick = async () => {
         const value = type({ key }) === 'number' ? Number(b.dataset.v) : b.dataset.v
+        pushPreview({ [key]: value })
         const ok = await save({ [key]: value }, false)
-        if (!ok) return
+        if (!ok) return pushPreview()
         e.settings[key] = value
         for (const o of group.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b))
         dep()

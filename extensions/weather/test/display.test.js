@@ -225,3 +225,22 @@ test('every text of the page is in the language of the box: all languages have a
   assert.equal(dials.find((d) => d.id === 'wind').caption, 'Gusts up to 15.5 km/h')
   assert.equal(dialsFor(data, undefined, TEXTS.fr).find((d) => d.id === 'wind').caption, 'Rafales jusqu’à 15,5 km/h')
 })
+
+test('the preview page in the app draws with what the display exports, and the manifest sets it up beside the four choices', async () => {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const html = fs.readFileSync(path.join(__dirname, '..', 'preview.html'), 'utf8')
+  const display = await load()
+  const imported = /import\s*\{([^}]+)\}\s*from\s*'\.\/display\.js'/.exec(html)
+  assert.ok(imported, 'preview.html imports from display.js')
+  for (const name of imported[1].split(',').map((n) => n.trim())) assert.equal(typeof display[name], 'function', name)
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'))
+  const items = manifest.ui.items
+  const at = items.findIndex((i) => i.type === 'preview')
+  assert.ok(at > 0)
+  assert.equal(items[at].file, 'preview.html')
+  assert.deepEqual(items.slice(at - items[at].with, at).map((i) => i.key), ['frameDesign', 'backgroundColor', 'pointerType', 'pointerColor'])
+  // (the preview shows everything the dials' look is made of, and nothing the display does not take from the settings)
+  assert.deepEqual([...items[at].keys].sort(), Object.keys(display.LOOK_DEFAULTS).sort())
+  for (const key of items[at].keys) assert.ok(manifest.settings[key].quiet === true, key)
+})

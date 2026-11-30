@@ -1,9 +1,9 @@
 {
   "id": "weather",
   "name": "Wetter",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "Das Wetter eines Ortes als Messuhren auf dem Display: Temperatur, Luftfeuchte, Wind, Luftdruck und Regen. Wetterserver und Ort wählst du in der Webapp.",
-  "hostApi": 19,
+  "hostApi": 20,
   "resources": {},
   "api": "api.js",
   "display": "display.js",
@@ -562,6 +562,20 @@
             "value": "green_lcd",
             "label": "Green LCD"
           }
+        ]
+      },
+      {
+        "type": "preview",
+        "label": "Vorschau",
+        "file": "preview.html",
+        "with": 4,
+        "keys": [
+          "frameDesign",
+          "backgroundColor",
+          "pointerType",
+          "pointerColor",
+          "knobType",
+          "knobStyle"
         ]
       },
       {
