@@ -4786,5 +4786,7 @@
  "Änderungen übernehmen": "Ota muutokset käyttöön",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Mittarien ulkoasun ja järjestyksen muutokset tulevat voimaan vasta, kun otat ne käyttöön. Silloin näyttö latautuu uudelleen ja avaa ”Sää” uudelleen.",
  "Das Display lädt neu": "Näyttö latautuu uudelleen",
- "Das Display ist nicht erreichbar": "Näyttöön ei saada yhteyttä"
+ "Das Display ist nicht erreichbar": "Näyttöön ei saada yhteyttä",
+ "Kein Ton beim automatischen Ausschalten": "Ei ääntä automaattisessa sammutuksessa",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Kun laatikko sammuu itsestään – uniajastimella, joutoajan jälkeen tai akun tyhjentyessä – se ei soita hyvästelyääntä. Sammutus painikkeella tai sovelluksessa sanoo edelleen hyvästit."
 }

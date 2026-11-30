@@ -4786,5 +4786,7 @@
  "Änderungen übernehmen": "Použít změny",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Změny vzhledu a pořadí hodin platí, až když je použiješ. Displej se pak znovu načte a znovu otevře „Počasí“.",
  "Das Display lädt neu": "Displej se znovu načítá",
- "Das Display ist nicht erreichbar": "Displej není dostupný"
+ "Das Display ist nicht erreichbar": "Displej není dostupný",
+ "Kein Ton beim automatischen Ausschalten": "Bez zvuku při automatickém vypnutí",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Když se box vypne sám – časovačem usínání, po době nečinnosti nebo při vybité baterii – nepřehraje zvuk na rozloučenou. Vypnutí tlačítkem nebo v aplikaci se stále loučí."
 }

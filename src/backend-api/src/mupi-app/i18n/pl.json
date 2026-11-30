@@ -4786,5 +4786,7 @@
  "Änderungen übernehmen": "Zastosuj zmiany",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Zmiany wyglądu i kolejności zegarów obowiązują dopiero po ich zastosowaniu. Wyświetlacz wczyta się wtedy ponownie i znów otworzy „Pogodę”.",
  "Das Display lädt neu": "Wyświetlacz wczytuje się ponownie",
- "Das Display ist nicht erreichbar": "Wyświetlacz jest nieosiągalny"
+ "Das Display ist nicht erreichbar": "Wyświetlacz jest nieosiągalny",
+ "Kein Ton beim automatischen Ausschalten": "Bez dźwięku przy automatycznym wyłączeniu",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Gdy pudełko wyłącza się samo – przez minutnik uśpienia, po czasie bezczynności lub przy rozładowanej baterii – nie odtwarza dźwięku pożegnania. Wyłączenie przyciskiem lub w aplikacji nadal się żegna."
 }

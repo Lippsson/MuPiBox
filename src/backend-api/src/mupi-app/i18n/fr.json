@@ -4786,5 +4786,7 @@
  "Änderungen übernehmen": "Appliquer les modifications",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Les modifications de l’aspect et de l’ordre des cadrans ne s’appliquent que lorsque vous les appliquez. L’écran se recharge alors et rouvre « Météo ».",
  "Das Display lädt neu": "L’écran se recharge",
- "Das Display ist nicht erreichbar": "L’écran est inaccessible"
+ "Das Display ist nicht erreichbar": "L’écran est inaccessible",
+ "Kein Ton beim automatischen Ausschalten": "Pas de son à l’arrêt automatique",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Quand la box s’éteint toute seule – avec la minuterie de sommeil, après le temps d’inactivité ou quand la batterie est vide –, elle ne joue pas de son d’adieu. Un arrêt par bouton ou dans l’appli dit toujours au revoir."
 }

@@ -4894,5 +4894,7 @@
  "Änderungen übernehmen": "Apply changes",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "The changes to the look and the order of the dials apply only when you apply them. The display then loads again and opens “Weather” again.",
  "Das Display lädt neu": "The display is loading again",
- "Das Display ist nicht erreichbar": "The display cannot be reached"
+ "Das Display ist nicht erreichbar": "The display cannot be reached",
+ "Kein Ton beim automatischen Ausschalten": "No sound when switching off automatically",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "When the box switches itself off – with the sleep timer, after the idle time or when the battery is empty – it plays no goodbye sound. Switching off by button or in the app still says goodbye."
 }

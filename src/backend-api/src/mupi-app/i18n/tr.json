@@ -4786,5 +4786,7 @@
  "Änderungen übernehmen": "Değişiklikleri uygula",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Saatlerin görünümü ve sırasındaki değişiklikler yalnızca uyguladığınızda geçerli olur. Ekran bunun üzerine yeniden yüklenir ve “Hava durumu”nu yeniden açar.",
  "Das Display lädt neu": "Ekran yeniden yükleniyor",
- "Das Display ist nicht erreichbar": "Ekrana ulaşılamıyor"
+ "Das Display ist nicht erreichbar": "Ekrana ulaşılamıyor",
+ "Kein Ton beim automatischen Ausschalten": "Otomatik kapanışta ses yok",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Kutu kendini kapattığında – uyku zamanlayıcısıyla, boşta kalma süresinden sonra veya pil boşken – veda sesi çalmaz. Düğmeyle veya uygulamadan kapatma yine veda eder."
 }

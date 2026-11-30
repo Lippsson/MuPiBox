@@ -4786,5 +4786,7 @@
  "Änderungen übernehmen": "Застосувати зміни",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Зміни вигляду та порядку приладів діють лише після застосування. Тоді дисплей перезавантажується і знову відкриває «Погоду».",
  "Das Display lädt neu": "Дисплей перезавантажується",
- "Das Display ist nicht erreichbar": "Дисплей недоступний"
+ "Das Display ist nicht erreichbar": "Дисплей недоступний",
+ "Kein Ton beim automatischen Ausschalten": "Без звуку при автоматичному вимкненні",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Коли коробка вимикається сама – за таймером сну, після часу простою або при розрядженій батареї – вона не відтворює прощальний звук. При вимкненні кнопкою або в застосунку вона, як і раніше, прощається."
 }

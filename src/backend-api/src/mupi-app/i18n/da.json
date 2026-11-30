@@ -4786,5 +4786,7 @@
  "Änderungen übernehmen": "Anvend ændringer",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "Ændringerne af urenes udseende og rækkefølge gælder først, når du anvender dem. Så indlæses displayet igen og åbner »Vejr« igen.",
  "Das Display lädt neu": "Displayet indlæses igen",
- "Das Display ist nicht erreichbar": "Displayet kan ikke nås"
+ "Das Display ist nicht erreichbar": "Displayet kan ikke nås",
+ "Kein Ton beim automatischen Ausschalten": "Ingen lyd ved automatisk slukning",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Slukker boksen sig selv – med sovetimeren, efter hviletiden eller når batteriet er tomt – afspiller den ingen farvel-lyd. Slukker du den med en knap eller i appen, siger den stadig farvel."
 }

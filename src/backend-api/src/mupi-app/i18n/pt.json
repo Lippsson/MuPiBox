@@ -4786,5 +4786,7 @@
  "Änderungen übernehmen": "Aplicar alterações",
  "Die Änderungen an Aussehen und Reihenfolge der Uhren gelten erst, wenn du sie übernimmst. Dann lädt das Display neu und öffnet wieder „Wetter“.": "As alterações ao aspeto e à ordem dos mostradores só valem quando as aplicas. O ecrã volta então a carregar e abre de novo «Tempo».",
  "Das Display lädt neu": "O ecrã está a carregar de novo",
- "Das Display ist nicht erreichbar": "Não é possível aceder ao ecrã"
+ "Das Display ist nicht erreichbar": "Não é possível aceder ao ecrã",
+ "Kein Ton beim automatischen Ausschalten": "Sem som no desligamento automático",
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Quando a caixa se desliga sozinha – com o temporizador de sono, após o tempo de inatividade ou com a bateria vazia – não toca o som de despedida. Desligar com um botão ou na app continua a dizer adeus."
 }
