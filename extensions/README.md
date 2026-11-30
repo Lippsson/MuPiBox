@@ -98,6 +98,7 @@ settings card from what the manifest declares.
   that HTML page of your package in a frame right beside the `with` fields (with `choices`) before it. The page sends `{ mupiPreviewReady: true }` to
   `parent` and then gets `{ mupiPreview: { <key>: <value> } }` for the settings in `keys` - also what is chosen but not saved yet - at every change.
   It only draws; nothing is saved and the display is not touched. Check `origin === location.origin` on both messages.
+  With `hostApi` 20 a `help` text can hold a link: `[name](https://address)` (https only; opens in a new tab, the name is not translated).
   With `hostApi` 13 a setting can be **per user**: `"perUser": true` (not on a `secret` or a `gpio` setting - those belong to the box).
   Every user of the box (several users, 5.1) then has a value of their own, a favourite club, say; one they have not set is the value
   of the whole box, else the default. `host.settings()`, the `settings` of the player part and the display always get those of the user

@@ -4745,7 +4745,6 @@
  "1 Sekunde": "1 sekund",
  "2 Sekunden": "2 sekunder",
  "3 Sekunden": "3 sekunder",
- "Das Aussehen der Messuhren. Die Namen der Rahmen und Hintergründe stammen aus der SteelSeries-Bibliothek, die die Uhren zeichnet.": "Utseendet til måleurene. Navnene på rammer og bakgrunner kommer fra SteelSeries-biblioteket, som tegner urene.",
  "Rahmen": "Ramme",
  "Hintergrund": "Bakgrunn",
  "Zeigerform": "Viserform",
@@ -4788,5 +4787,6 @@
  "Am Display zuerst die PIN abfragen": "Spør først etter PIN på displayet",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Displayet viser da tastaturet for {}, og byttet lykkes først med riktig PIN. Uten innstilt PIN bytter knappen med en gang.",
  "Kein Ton beim automatischen Ausschalten": "Ingen lyd ved automatisk avslåing",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Slår boksen seg selv av – med sovetimeren, når albumet er ferdig, etter hviletiden eller når batteriet er tomt – spiller den ingen farvel-lyd. Å slå av med knapp eller i appen sier fortsatt farvel."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Slår boksen seg selv av – med sovetimeren, når albumet er ferdig, etter hviletiden eller når batteriet er tomt – spiller den ingen farvel-lyd. Å slå av med knapp eller i appen sier fortsatt farvel.",
+ "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Endre utseendet på målerne her. En stor takk til"
 }

@@ -4745,7 +4745,6 @@
  "1 Sekunde": "1 δευτερόλεπτο",
  "2 Sekunden": "2 δευτερόλεπτα",
  "3 Sekunden": "3 δευτερόλεπτα",
- "Das Aussehen der Messuhren. Die Namen der Rahmen und Hintergründe stammen aus der SteelSeries-Bibliothek, die die Uhren zeichnet.": "Η εμφάνιση των οργάνων μέτρησης. Τα ονόματα των πλαισίων και των φόντων προέρχονται από τη βιβλιοθήκη SteelSeries, που σχεδιάζει τα όργανα.",
  "Rahmen": "Πλαίσιο",
  "Hintergrund": "Φόντο",
  "Zeigerform": "Σχήμα βελόνας",
@@ -4788,5 +4787,6 @@
  "Am Display zuerst die PIN abfragen": "Πρώτα ζήτησε το PIN στην οθόνη",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Η οθόνη εμφανίζει τότε το αριθμητικό πληκτρολόγιο για τον χρήστη {}, και η αλλαγή πετυχαίνει μόνο με το σωστό PIN. Χωρίς ορισμένο PIN, το κουμπί αλλάζει αμέσως.",
  "Kein Ton beim automatischen Ausschalten": "Χωρίς ήχο στον αυτόματο τερματισμό",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Όταν το κουτί σβήνει μόνο του – με το χρονοδιακόπτη ύπνου, στο τέλος του άλμπουμ, μετά το χρόνο αδράνειας ή με άδεια μπαταρία – δεν παίζει ήχο αποχαιρετισμού. Ο τερματισμός με κουμπί ή από την εφαρμογή αποχαιρετά ακόμη."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Όταν το κουτί σβήνει μόνο του – με το χρονοδιακόπτη ύπνου, στο τέλος του άλμπουμ, μετά το χρόνο αδράνειας ή με άδεια μπαταρία – δεν παίζει ήχο αποχαιρετισμού. Ο τερματισμός με κουμπί ή από την εφαρμογή αποχαιρετά ακόμη.",
+ "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Άλλαξε εδώ την εμφάνιση των οργάνων. Ένα μεγάλο ευχαριστώ στον"
 }

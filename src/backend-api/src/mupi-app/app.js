@@ -17818,6 +17818,19 @@ function extGroups(fields) {
   return groups
 }
 
+// A help text of an extension's field: plain text, in which `[name](https://address)` is a link that opens in a new tab (only https;
+// the name is not translated). The text round it is translated as usual: the observer takes each piece of text by itself.
+function extHelpHtml(text) {
+  const link = /\[([^\]\n]{1,60})\]\((https:\/\/[^\s()]{1,200})\)/g
+  let out = ''
+  let at = 0
+  for (const m of String(text).matchAll(link)) {
+    out += `${esc(text.slice(at, m.index))}<a href="${esc(m[2])}" target="_blank" rel="noopener noreferrer" translate="no">${esc(m[1])}</a>`
+    at = m.index + m[0].length
+  }
+  return out + esc(String(text).slice(at))
+}
+
 function extFormHtml(e, fields, cards = false) {
   const type = (it) => e.settingTypes?.[it.key]
   const groups = extGroups(fields)
@@ -17832,7 +17845,7 @@ function extFormHtml(e, fields, cards = false) {
   const one = (it, index) => {
       const k = esc(it.key)
       // (tip: the help is a tooltip beside the label - an "i" that shows the text on hover, focus and tap - not a line under the field)
-      const help = it.help && !it.tip ? `<small class="help">${esc(it.help)}</small>` : ''
+      const help = it.help && !it.tip ? `<small class="help">${extHelpHtml(it.help)}</small>` : ''
       const tip = it.help && it.tip ? `<span class="ext-tip"><button type="button" class="ext-tip-btn" aria-label="${esc(it.help)}">i</button><span class="ext-tip-text" role="tooltip">${esc(it.help)}</span></span>` : ''
       if (it.type === 'heading') {
         // a line that starts a group of fields (button 1, button 2 ...): a name the user gives it (rename: the label stands there

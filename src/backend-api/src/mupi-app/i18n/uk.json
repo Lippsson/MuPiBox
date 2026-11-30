@@ -4745,7 +4745,6 @@
  "1 Sekunde": "1 секунда",
  "2 Sekunden": "2 секунди",
  "3 Sekunden": "3 секунди",
- "Das Aussehen der Messuhren. Die Namen der Rahmen und Hintergründe stammen aus der SteelSeries-Bibliothek, die die Uhren zeichnet.": "Вигляд вимірювальних приладів. Назви рамок і фонів походять з бібліотеки SteelSeries, яка малює прилади.",
  "Rahmen": "Рамка",
  "Hintergrund": "Тло",
  "Zeigerform": "Форма стрілки",
@@ -4788,5 +4787,6 @@
  "Am Display zuerst die PIN abfragen": "Спочатку запитувати PIN на дисплеї",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Тоді дисплей покаже цифрову панель для {}, і перемикання вдасться лише з правильним PIN. Якщо PIN не задано, кнопка перемикає одразу.",
  "Kein Ton beim automatischen Ausschalten": "Без звуку при автоматичному вимкненні",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Коли коробка вимикається сама – за таймером сну, наприкінці альбому, після часу простою або при розрядженій батареї – вона не відтворює прощальний звук. При вимкненні кнопкою або в застосунку вона, як і раніше, прощається."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Коли коробка вимикається сама – за таймером сну, наприкінці альбому, після часу простою або при розрядженій батареї – вона не відтворює прощальний звук. При вимкненні кнопкою або в застосунку вона, як і раніше, прощається.",
+ "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Тут можна змінити вигляд приладів. Щире дякуємо"
 }

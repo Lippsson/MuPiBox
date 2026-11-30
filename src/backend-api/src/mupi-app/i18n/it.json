@@ -4745,7 +4745,6 @@
  "1 Sekunde": "1 secondo",
  "2 Sekunden": "2 secondi",
  "3 Sekunden": "3 secondi",
- "Das Aussehen der Messuhren. Die Namen der Rahmen und Hintergründe stammen aus der SteelSeries-Bibliothek, die die Uhren zeichnet.": "L’aspetto degli indicatori. I nomi delle cornici e degli sfondi provengono dalla libreria SteelSeries, che disegna gli indicatori.",
  "Rahmen": "Cornice",
  "Hintergrund": "Sfondo",
  "Zeigerform": "Forma della lancetta",
@@ -4788,5 +4787,6 @@
  "Am Display zuerst die PIN abfragen": "Chiedi prima il PIN sul display",
  "Das Display zeigt dann das Zahlenfeld für {}, und der Wechsel klappt erst mit der richtigen PIN. Ohne eingestellte PIN wechselt die Taste sofort.": "Il display mostra allora il tastierino di {}, e il cambio riesce solo con il PIN giusto. Senza un PIN impostato il pulsante cambia subito.",
  "Kein Ton beim automatischen Ausschalten": "Nessun suono allo spegnimento automatico",
- "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Quando la box si spegne da sola – con il timer di spegnimento, alla fine dell’album, dopo il tempo di inattività o a batteria scarica – non riproduce il suono di saluto. Lo spegnimento con un tasto o nell’app saluta ancora."
+ "Schaltet sich die Box selbst aus – mit dem Schlaftimer, am Ende des Albums, nach der Leerlaufzeit oder bei leerem Akku –, spielt sie keinen Abschiedston. Ein Ausschalten per Taste oder in der App sagt weiter „Tschüss“.": "Quando la box si spegne da sola – con il timer di spegnimento, alla fine dell’album, dopo il tempo di inattività o a batteria scarica – non riproduce il suono di saluto. Lo spegnimento con un tasto o nell’app saluta ancora.",
+ "Ändere hier das Aussehen der Messuhren. Ein großes Dankeschön an": "Cambia qui l’aspetto degli indicatori. Un grande grazie a"
 }
