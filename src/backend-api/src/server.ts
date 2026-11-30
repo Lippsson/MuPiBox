@@ -962,6 +962,12 @@ const RSS_SLIM_VERSION = 3
 // are kept in the cache. A feed is refreshed at most every rssRefreshIntervalMs and never
 // twice at once. The full parser is only a fallback for feeds that do not look as expected.
 const rssRefreshIntervalMs = 15 * 60 * 1000
+// How long a request waits for the refresh that is due (a copy older than rssRefreshIntervalMs): the display makes the
+// list of its home page from what this answers and keeps that list for hours - answered from the old copy, a podcast's
+// newest episode was missing until the list was made again (seen on a box: an episode of 12:41 was not shown at 17:23, the
+// refresh that brought it ended five seconds after the list was made). A feed that is slower than this is served from the
+// copy as before, and its refresh goes on in the background.
+const rssDueWaitMs = 3000
 const rssLastRefresh = new Map<string, number>()
 const rssRefreshing = new Set<string>()
 
@@ -1688,20 +1694,25 @@ app.get('/api/rssfeed/cached', async (req, res) => {
   if (fs.existsSync(cacheFile)) {
     try {
       // (with each episode's state for the display: new, how far heard - see episode-state.ts)
-      const cached = await readFile(cacheFile)
-      const offlineView = await offlineFeedView(rssUrl, cached)
-      res.json(episodeState.annotateFeed(rssUrl, offlineView ?? JSON.parse(cached.toString('utf8'))))
-      // Refresh in the background for next time; don't make the caller wait for it.
+      let cached = await readFile(cacheFile)
+      // A refresh that is due: waited for a moment (rssDueWaitMs), so that what is answered is the feed as it is now.
+      // Slower than that: the copy is answered and the refresh goes on in the background for next time.
       const due = Date.now() - (rssLastRefresh.get(cacheKey) ?? 0) > rssRefreshIntervalMs
       if (due && !rssRefreshing.has(cacheKey)) {
         rssRefreshing.add(cacheKey)
         rssLastRefresh.set(cacheKey, Date.now())
-        refreshRssCache(rssUrl, cacheKey)
+        const refresh = refreshRssCache(rssUrl, cacheKey)
+        refresh
           .catch((error) => {
             console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] Background RSS refresh failed: ${error}`)
           })
           .finally(() => rssRefreshing.delete(cacheKey))
+        const fresh = await Promise.race([refresh.catch(() => null), new Promise<null>((resolve) => setTimeout(() => resolve(null), rssDueWaitMs))])
+        if (fresh) cached = Buffer.from(JSON.stringify(fresh), 'utf8')
       }
+      // (with each episode's state for the display: new, how far heard - see episode-state.ts)
+      const offlineView = await offlineFeedView(rssUrl, cached)
+      res.json(episodeState.annotateFeed(rssUrl, offlineView ?? JSON.parse(cached.toString('utf8'))))
       return
     } catch (error) {
       console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] Failed to read cached RSS feed: ${error}`)
