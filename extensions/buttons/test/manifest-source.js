@@ -6,11 +6,12 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { BUTTONS, TWINS, ACTIONS } = require('../inputs.js')
 
-const VERSION = '1.7.0'
+const VERSION = '1.8.0'
 
 const ACTION_LABELS = {
   none: 'Keine Aktion',
   toggle: 'Play/Pause',
+  album: 'Album abspielen',
   next: 'Nächster Titel',
   prev: 'Vorheriger Titel',
   replay: 'Von vorn beginnen',
@@ -53,10 +54,21 @@ function build() {
   const items = []
   const actionSetting = (def) => ({ type: 'string', default: def, options: ACTIONS })
   const actionChoices = ACTIONS.map((value) => ({ value, label: ACTION_LABELS[value] }))
-  // an action to choose - and beside it, while it is "louder" or "quieter", by how much: every action has its own step
+  // an action to choose - and beside it, while it is "louder" or "quieter", by how much (every action has its own step), or - for
+  // "Album abspielen" - which of the albums the library gave a name (the box asks the route /names for them)
   const actionItem = (key, label, dep) => {
     settings[`${key}Step`] = { type: 'number', default: STEP, options: STEPS }
-    return { key, label, dep, choices: actionChoices, extra: { key: `${key}Step`, label: 'Lautstärke-Schritt', when: ['volUp', 'volDown'], choices: STEPS.map((v) => ({ value: v, label: `${v} %` })) } }
+    settings[`${key}Album`] = { type: 'string', default: '' }
+    return {
+      key,
+      label,
+      dep,
+      choices: actionChoices,
+      extra: [
+        { key: `${key}Step`, label: 'Lautstärke-Schritt', when: ['volUp', 'volDown'], choices: STEPS.map((v) => ({ value: v, label: `${v} %` })) },
+        { key: `${key}Album`, label: 'Album', when: ['album'], from: '/api/ext/buttons/names' },
+      ],
+    }
   }
   const holdSetting = { type: 'number', default: 1, options: HOLD }
   const holdChoices = HOLD.map((v) => ({ value: v, label: `${String(v).replace('.', ',')} s` }))
@@ -134,15 +146,18 @@ function build() {
     version: VERSION,
     description:
       'Physische Taster an den GPIO-Pins steuern die Box: Play/Pause, Titel, Lautstärke und mehr. Mit Tastern für kurzes und langes Drücken (Dual Action) und Doppeltastern mit sechs Funktionen. Die Einstellungen stehen unter Einstellungen › Buttons & GPIO Input.',
-    hostApi: 5,
+    hostApi: 21,
     resources: {},
     api: 'api.js',
+    // (the display starts the album a button asked for, see display.js; none of the settings is read there, so saving one does not
+    // load the page of the display again)
+    display: 'display.js',
     icon: 'icon.svg',
-    settings,
+    settings: Object.fromEntries(Object.entries(settings).map(([key, spec]) => [key, { ...spec, quiet: true }])),
     ui: {
       title: 'Buttons & GPIO Input',
       heading: 'Buttons',
-      help: 'Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“.',
+      help: 'Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.',
       place: 'system',
       adopt: ['rotary'],
       items,

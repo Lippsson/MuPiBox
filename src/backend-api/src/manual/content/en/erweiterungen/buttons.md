@@ -85,6 +85,8 @@ A twin button needs **both** pins. As long as only one is chosen, the box does n
 | Action | Effect |
 | --- | --- |
 | **Play/Pause** | pauses playback or resumes it |
+| **Play album** | starts an album that you named in the library with **Assign button**; you choose it next to the action ([see below](#play-album)) |
+| **Play album** | starts an album that you named in the library with **Assign button**; you choose it next to the action ([see below](#play-album)) |
 | **Next track** / **Previous track** | skips one track forward or back |
 | **Start from the beginning** | restarts the album or playlist at its first track |
 | **Louder** / **Quieter** | changes the volume by the step chosen right next to it: 1, 2, 3, 5 or 10 % |
@@ -99,6 +101,17 @@ A twin button needs **both** pins. As long as only one is chosen, the box does n
 | **No action** | the press does nothing |
 
 The **volume step** appears only next to **Louder** and **Quieter** and applies to exactly that one action. So a short press can adjust finely (1 %) and a long one coarsely (10 %). The **maximum** volume ([Sound and volume](../hardware/sound.md)) applies to the buttons too.
+
+### Play album
+
+With **Play album** a button starts one particular album - an audio play for the child, say - without a display and without an NFC tag. It takes two steps:
+
+1. In the **library** open the album and tap **Assign button** next to **NFC tag** (the button only shows while this extension is installed). Enter a **name**, such as "Red" or "Good night", and tap **Assign**. An album can have several names; **Remove** next to a name detaches it again. If the name already belongs to another album, the app asks whether it should move to this one.
+2. Here, choose **Play album** as the action of the button. The list of names appears next to it; choose the name there.
+
+The button is tied to the **name**, not to the album: if you later assign the name to another album, the same button starts that one. If the name is removed, it stays in the list marked "no longer exists" and the button starts nothing.
+
+The album starts as a tap on its tile on the display does (player page, listening times, history). It can be a recording on the SD card, from the NAS, a podcast, a station or a Spotify entry; an artist cover or a folder with several albums cannot be assigned.
 
 ## If a button does not react
 

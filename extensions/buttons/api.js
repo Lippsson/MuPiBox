@@ -4,11 +4,15 @@
 //   the levels of the pins (gpiomon)                   ->  reader.js
 //   what a press means (short, long, both buttons)     ->  logic.js
 //   what an action does (the player, the output)       ->  actions.js
+//   the albums the library gave a name                 ->  albums.js (the action "Album abspielen")
 //
 // The pins are the user's choice (settings of the type "gpio": the box offers only pins nothing else holds). When the settings
 // are saved, the pins are let go and taken anew.
 'use strict'
 
+const fs = require('node:fs')
+const path = require('node:path')
+const albums = require('./albums.js')
 const { readInputs } = require('./inputs.js')
 const { createDebouncer, createButton, createTwin } = require('./logic.js')
 const { createReader } = require('./reader.js')
@@ -21,23 +25,29 @@ const { createActions } = require('./actions.js')
 function createRuntime({ inputs, actions, makeReader, timers, log = console, onEvent = () => undefined }) {
   const debouncers = new Map()
   const machines = []
-  const fire = (input, kind, action, step) => {
+  const fire = (input, kind, action, arg) => {
     onEvent({ at: Date.now(), input, kind, action })
-    if (action !== 'none') actions.do(action, step)
+    if (action !== 'none') actions.do(action, arg)
   }
+  // (what an action is given: the album's name for "Album abspielen", else the volume step)
+  const argOf = (action, steps, albums, kind) => (action === 'album' ? albums[kind] : steps[kind])
   for (const b of inputs.buttons) {
     const machine = createButton({
       holdMs: b.holdMs,
       repeat: b.repeat,
       hasLong: b.long !== 'none',
       timers,
-      fire: (kind) => fire(b.name, kind, kind === 'long' ? b.long : b.short, b.steps[kind === 'long' ? 'long' : 'short']),
+      fire: (kind) => {
+        const which = kind === 'long' ? 'long' : 'short'
+        const action = b[which]
+        fire(b.name, kind, action, argOf(action, b.steps, b.albums, which))
+      },
     })
     machines.push(machine)
     debouncers.set(b.pin, createDebouncer({ timers, onChange: (pressed) => (pressed ? machine.press() : machine.release()) }))
   }
   for (const t of inputs.twins) {
-    const machine = createTwin({ holdMs: t.holdMs, repeat: t.repeat, timers, fire: (kind) => fire(t.name, kind, t.actions[kind], t.steps[kind]) })
+    const machine = createTwin({ holdMs: t.holdMs, repeat: t.repeat, timers, fire: (kind) => fire(t.name, kind, t.actions[kind], argOf(t.actions[kind], t.steps, t.albums, kind)) })
     machines.push(machine)
     for (const which of ['a', 'b']) {
       debouncers.set(t[which], createDebouncer({ timers, onChange: (pressed) => (pressed ? machine.press(which) : machine.release(which)) }))
@@ -62,9 +72,62 @@ function createRuntime({ inputs, actions, makeReader, timers, log = console, onE
   }
 }
 
+// (a start the display has not taken within this time is not wanted any more: the display was away)
+const PENDING_MS = 20000
+
 exports.activate = (host) => {
   const log = host.log ?? console
   let runtime = null
+  // ---- the albums of the library that have a name ----
+  const albumsFile = path.join(host.dataDir ?? __dirname, 'albums.json')
+  const readJson = () => {
+    try {
+      return JSON.parse(fs.readFileSync(albumsFile, 'utf8'))
+    } catch {
+      return null
+    }
+  }
+  let store = albums.readData(readJson())
+  const saveStore = () => {
+    try {
+      fs.mkdirSync(path.dirname(albumsFile), { recursive: true })
+      const temp = `${albumsFile}.${process.pid}.tmp`
+      fs.writeFileSync(temp, JSON.stringify(store), { mode: 0o600 })
+      fs.renameSync(temp, albumsFile)
+      return true
+    } catch (error) {
+      log.warn(`[buttons] albums not saved: ${error?.message ?? error}`)
+      return false
+    }
+  }
+  // A start the display has to make: { seq, media, at }. The display asks for it every second (GET /pending, once) and starts the medium
+  // as a tap on a tile does; a box without the DSI display has no page that asks - the server starts it.
+  let pending = null
+  let seq = 0
+  const headless = () => host.config?.()?.mupibox?.headless === true
+  const takePending = () => {
+    const command = pending && Date.now() - pending.at < PENDING_MS ? pending : null
+    pending = null
+    return command
+  }
+  const deliver = async () => {
+    const command = takePending()
+    if (!command) return
+    const target = albums.playerPathOf(command.media)
+    if (!target) return log.warn('[buttons] the album cannot be started')
+    try {
+      const response = await fetch(`${host.playerUrl}/current/${target}${target.includes('?') ? '&' : '?'}src=buttons`, { signal: AbortSignal.timeout(4000) })
+      if (!response.ok) log.warn(`[buttons] the player did not take the start: HTTP ${response.status}`)
+    } catch (error) {
+      log.warn(`[buttons] the player did not take the start: ${error?.message ?? error}`)
+    }
+  }
+  const startAlbum = async (name) => {
+    const entry = albums.find(store, name)
+    if (!entry) return log.warn(`[buttons] album "${name}" has no medium (any more)`)
+    pending = { seq: ++seq, media: entry.media, at: Date.now() }
+    if (headless()) await deliver()
+  }
   let problems = []
   const events = []
   // (one change after the other: the pins of the settings before are free before the new ones are taken)
@@ -80,7 +143,7 @@ exports.activate = (host) => {
         if (inputs.pins.length === 0) return
         runtime = createRuntime({
           inputs,
-          actions: createActions({ playerUrl: host.playerUrl, apiUrl: host.apiUrl, log }),
+          actions: createActions({ playerUrl: host.playerUrl, apiUrl: host.apiUrl, log, startAlbum }),
           makeReader: createReader,
           log,
           onEvent: (event) => {
@@ -108,6 +171,59 @@ exports.activate = (host) => {
     },
     { session: true },
   )
+
+  // The names the library gave albums, as the choices of "Album abspielen" in the settings
+  host.route('get', '/names', (_req, res) => res.json({ items: albums.choices(store) }), { session: true })
+
+  // The library: "Button zuordnen" gives an album a name; the names an album has; taking a name away
+  host.route(
+    'post',
+    '/assign',
+    (req, res) => {
+      const result = albums.assign(store, { name: req.body?.name, media: req.body?.media, cover: req.body?.cover, replace: req.body?.replace === true })
+      if (!result.ok) {
+        const message = {
+          bad_name: 'Gib dem Button einen Namen.',
+          not_startable: 'Dieses Medium lässt sich keinem Button zuordnen.',
+          full: 'Es gibt schon zu viele Buttons – nimm einen weg.',
+          exists: 'Dieser Name gehört schon zu einem anderen Album.',
+        }[result.error]
+        return res.status(result.error === 'exists' ? 409 : 400).json({ ok: false, error: result.error, previous: result.previous ?? '', message })
+      }
+      if (!saveStore()) return res.status(500).json({ ok: false, error: 'not_saved', message: 'Das konnte nicht gespeichert werden.' })
+      res.json({ ok: true, previous: result.previous })
+    },
+    { session: true },
+  )
+  host.route(
+    'post',
+    '/assignedfor',
+    (req, res) => {
+      const media = albums.sanitizeMedia(req.body?.media)
+      if (!media) return res.json({ items: [] })
+      res.json({ items: albums.forMedium(store, media).map((item) => ({ name: item.name })) })
+    },
+    { session: true },
+  )
+  host.route(
+    'post',
+    '/unassign',
+    (req, res) => {
+      if (!albums.remove(store, req.body?.name)) return res.status(404).json({ ok: false, error: 'no_name', message: 'Diesen Button gibt es nicht mehr.' })
+      if (!saveStore()) return res.status(500).json({ ok: false, error: 'not_saved', message: 'Das konnte nicht gespeichert werden.' })
+      res.json({ ok: true })
+    },
+    { session: true },
+  )
+
+  // What the display asks for every second: the album to start (once)
+  host.route('get', '/pending', (_req, res) => {
+    const command = takePending()
+    res.json(command ? { seq: command.seq, media: command.media } : {})
+  })
+
+  // (handed in directly: for the tests)
+  return { startAlbum }
 }
 
 exports._test = { createRuntime }

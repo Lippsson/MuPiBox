@@ -1431,6 +1431,7 @@ textarea[hidden] { display: none; }
 .ext-with > select.input:first-child { flex: 1 1 220px; min-width: 0; }
 .ext-with > .seg { flex: 1 1 auto; min-width: 0; }
 .ext-with > select.ext-extra { flex: 0 0 auto; width: auto; min-width: 96px; }
+.ext-with > select.ext-extra[data-xfrom] { min-width: 160px; max-width: 100%; }
 /* a picture beside fields (hostApi 20): the fields in one column, the picture in the other; on a narrow page it stands under them */
 /* the fields as wide as their lists get (420px, see .ext-page select.input), the picture centred in what is left to the edge of the card;
    on a narrow card the picture stands under the fields */

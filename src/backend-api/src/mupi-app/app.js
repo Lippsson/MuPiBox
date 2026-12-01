@@ -3886,7 +3886,7 @@ function openEntrySheet(item, back = null) {
      ${tidalArtist ? tidalRangeFields(item) : ''}
      ${jellyfinArtist ? jellyfinArtistFields(item) : ''}
      ${audibleSeries ? audibleSeriesFields(item) : ''}
-     ${wholeArtist || tidalArtist || jellyfinArtist || audibleSeries || item.isResume || !item.type ? '' : `<div class="btns">${nfcButtonHtml()}</div>`}
+     ${wholeArtist || tidalArtist || jellyfinArtist || audibleSeries || item.isResume || !item.type ? '' : `<div class="btns">${nfcButtonHtml()}${buttonAssignHtml()}</div>`}
      <div class="btns">${!isSync || syncRemovable(item) ? `<button class="btn danger" data-del>${isSync ? 'Entfernen' : 'Löschen'}</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" data-ok>Speichern</button></div>`,
     (sheet, close) => {
       sheet.querySelector('[data-close]').onclick = back ? back.open : close
@@ -3897,6 +3897,7 @@ function openEntrySheet(item, back = null) {
       if (placer) sheet.querySelector('#e-cat').addEventListener('change', () => void placer.reload())
       if (wholeArtist) loadArtistAlbums(item, sheet.querySelector('#e-albums'))
       wireNfc(sheet, close, nfcMediaOfEntry(item), () => openEntrySheet(item, back))
+      wireButtonAssign(sheet, close, nfcMediaOfEntry(item), () => openEntrySheet(item, back))
       if (tidalArtist) wireTidalRange(item, sheet)
       if (jellyfinArtist) wireJellyfinArtist(item, sheet)
       if (audibleSeries) wireAudibleSeries(item, sheet)
@@ -4272,7 +4273,7 @@ function openNasAlbumSheet(album, parent) {
      ${parent ? '' : nasPlaceLine(album)}
      ${parent ? '' : tileLimitField()}
      <button class="btn primary block" data-play>${icon('phones', 18)}Abspielen</button>
-     <div class="btns"><button class="btn" data-cover>${icon('image', 18)}${album.cover ? 'Cover ändern' : 'Cover wählen'}</button>${nfcButtonHtml()}<button class="btn" data-admin>NAS-Verwaltung</button><button class="btn" data-close>${parent ? 'Zurück' : 'Schließen'}</button></div>`,
+     <div class="btns"><button class="btn" data-cover>${icon('image', 18)}${album.cover ? 'Cover ändern' : 'Cover wählen'}</button>${nfcButtonHtml()}${buttonAssignHtml()}<button class="btn" data-admin>NAS-Verwaltung</button><button class="btn" data-close>${parent ? 'Zurück' : 'Schließen'}</button></div>`,
     (sheet, close) => {
       for (const img of sheet.querySelectorAll('img')) img.addEventListener('error', () => img.remove(), { once: true })
       const back = () => (parent ? openNasSheet(parent) : close())
@@ -4290,6 +4291,7 @@ function openNasAlbumSheet(album, parent) {
       if (!parent) void mountTileLimit(sheet, [`nas:${album.nasPath}`], String(album.title ?? ''))
       wireHeard(sheet, [], () => openNasAlbumSheet(album, parent))
       wireNfc(sheet, close, album, () => openNasAlbumSheet(album, parent))
+      wireButtonAssign(sheet, close, album, () => openNasAlbumSheet(album, parent))
       sheet.querySelector('[data-place]')?.addEventListener('click', () => changeNasPlace(album, (f) => openNasAlbumSheet(f, null)))
     },
   )
@@ -4369,7 +4371,7 @@ function openLocalAlbumSheet(album, parent) {
      ${heardLine(`lib:${album.libraryPath}`)}
      <button class="btn primary block" data-cover>${icon('image', 18)}${album.cover ? 'Cover ändern' : 'Cover wählen'}</button>
      ${parent ? '' : tileLimitField()}
-     ${nfcButtonHtml() ? `<div class="btns">${nfcButtonHtml()}</div>` : ''}
+     ${nfcButtonHtml() || buttonAssignHtml() ? `<div class="btns">${nfcButtonHtml()}${buttonAssignHtml()}</div>` : ''}
      <div id="dl-album"></div><div class="section-label dl-head" id="dl-head" hidden><span>Titel</span><span></span></div><div class="rows" id="dl-tracks"></div>
      <div class="btns"><button class="btn danger" data-del>Album löschen</button><button class="btn" data-close>${parent ? 'Zurück' : 'Schließen'}</button></div>`,
     (sheet, close) => {
@@ -4381,6 +4383,7 @@ function openLocalAlbumSheet(album, parent) {
       if (!parent) void mountTileLimit(sheet, [`lib:${album.libraryPath}`], String(album.title ?? ''))
       wireHeard(sheet, [], () => openLocalAlbumSheet(album, parent))
       wireNfc(sheet, close, album, () => openLocalAlbumSheet(album, parent))
+      wireButtonAssign(sheet, close, album, () => openLocalAlbumSheet(album, parent))
       fillAlbumDownloads(sheet, album)
       sheet.querySelector('[data-del]').onclick = () => {
         close()
@@ -4402,6 +4405,127 @@ function nfcButtonHtml() {
   if (!ext) return ''
   // ("change tag" waits for the album: its button sits right under "NFC-Tag")
   return `<button type="button" class="btn" data-nfc>${icon(ext.icon || 'plug', 18)}NFC-Tag</button>${nfcChange ? `<button type="button" class="btn nfc-change-here" data-nfc-change>${icon('check', 18)}Weise den NFC-Tag diesem Album zu</button>` : ''}`
+}
+
+/* Buttons extension (hostApi 21): "Button zuordnen" on the sheet of an album, beside "NFC-Tag". The extension's API part keeps the names
+   (extensions/buttons/albums.js): the sheet gives this album a name; the settings of the extension offer the names for the action
+   "Album abspielen" of a button. */
+const BUTTONS_ROUTE = '/api/ext/buttons'
+const buttonsExt = () => extPages.list.find((e) => e.id === 'buttons') ?? null
+
+// the button, when the extension is on (the sheets put it among their buttons and wire it with wireButtonAssign)
+function buttonAssignHtml() {
+  const ext = buttonsExt()
+  if (!ext) return ''
+  return `<button type="button" class="btn" data-btnassign>${icon(ext.icon || 'plug', 18)}Button zuordnen</button>`
+}
+
+// media: what the display starts (the same the NFC sheet gets); back: reopens the sheet this came from
+function wireButtonAssign(sheet, close, media, back) {
+  sheet.querySelector('[data-btnassign]')?.addEventListener('click', () => {
+    close()
+    openButtonAssignSheet(media, back)
+  })
+}
+
+// "Button zuordnen": the names this album has (each can be taken away) and a field to give it another
+function openButtonAssignSheet(media, back = null, typed = '') {
+  const title = String(media.title_override ?? media.title ?? media.artist ?? '')
+  const cover = nfcCover(media)
+  const post = (route, body) => api(`${BUTTONS_ROUTE}/${route}`, { method: 'POST', body, timeoutMs: 15000 })
+  const said = (r, fallback) => (typeof r.body?.message === 'string' ? tr(r.body.message.slice(0, 160)) : tr(fallback))
+  openSheet(
+    `<div class="nfc-head"><span class="album-cover" id="ba-pic">${cover ? `<img src="${esc(cover)}" alt="">` : icon('image', 40)}</span>
+       <div class="album-title"><h2 translate="no">${esc(title)}</h2><p class="help" style="margin:0">Diesem Album zugeordnete Buttons</p></div></div>
+     <ul class="ext-tags" id="ba-list" aria-live="polite"><li class="help">Lade …</li></ul>
+     <div class="field"><label for="ba-name">Name des Buttons</label><input class="input" id="ba-name" type="text" maxlength="40" autocomplete="off" value="${esc(typed)}" ${NO_PW_MANAGER}>
+       <small class="help">Mit diesem Namen wählst du das Album unter Einstellungen › Buttons &amp; GPIO Input bei „Album abspielen“ aus.</small></div>
+     <div class="btns"><button type="button" class="btn primary" id="ba-add">${icon('plus', 18)}<span>Zuordnen</span></button><button type="button" class="btn" data-close>${back ? 'Zurück' : 'Schließen'}</button></div>`,
+    (sheet, close) => {
+      for (const img of sheet.querySelectorAll('#ba-pic img')) img.addEventListener('error', () => img.remove(), { once: true })
+      sheet.querySelector('[data-close]').onclick = back ? back : close
+      const list = sheet.querySelector('#ba-list')
+      const note = (text) => {
+        list.textContent = ''
+        const li = document.createElement('li')
+        li.className = 'help'
+        li.textContent = tr(text)
+        list.append(li)
+      }
+      const draw = async () => {
+        const r = await post('assignedfor', { media })
+        if (!list.isConnected) return
+        if (!r.ok || !Array.isArray(r.body?.items)) {
+          // (an extension before 1.8 has no such route)
+          return note(r.status === 404 ? 'Dafür braucht es die Buttons-Erweiterung ab Version 1.8 – bitte unter Erweiterungen aktualisieren.' : 'Die Liste konnte nicht geladen werden.')
+        }
+        if (r.body.items.length === 0) return note('Diesem Album ist noch kein Button zugeordnet.')
+        list.textContent = ''
+        for (const item of r.body.items.slice(0, 50)) {
+          const li = document.createElement('li')
+          li.className = 'ext-tag'
+          const main = document.createElement('div')
+          main.className = 'ext-tag-main'
+          const name = document.createElement('b')
+          name.translate = false
+          name.textContent = String(item.name ?? '')
+          main.append(name)
+          const buttons = document.createElement('div')
+          buttons.className = 'ext-tag-btns'
+          const del = document.createElement('button')
+          del.type = 'button'
+          del.className = 'btn sm danger'
+          del.textContent = tr('Entfernen')
+          del.onclick = async () => {
+            // (the question is a sheet of its own and takes the place of this one: whatever the answer, this one comes back)
+            const typedNow = nameField.value
+            if (await ask('Button entfernen', 'Der Button wird von diesem Album gelöst. Ein Taster, der ihn nutzt, startet danach nichts mehr.', 'Entfernen')) {
+              const gone = await post('unassign', { name: item.name })
+              toast(said(gone, gone.ok ? 'Button entfernt' : 'Hat nicht geklappt'), gone.ok ? 'ok' : 'info')
+            }
+            openButtonAssignSheet(media, back, typedNow)
+          }
+          buttons.append(del)
+          li.append(main, buttons)
+          list.append(li)
+        }
+      }
+      void draw()
+      const nameField = sheet.querySelector('#ba-name')
+      const add = sheet.querySelector('#ba-add')
+      const assign = async (replace) => {
+        const name = nameField.value.trim()
+        if (!name) {
+          toast(tr('Gib dem Button einen Namen.'), 'info')
+          nameField.focus()
+          return
+        }
+        add.disabled = true
+        const r = await post('assign', { name, media, cover: nfcCover(media), replace })
+        if (!r.ok && r.body?.error === 'exists' && !replace) {
+          // (the question takes the place of this sheet; it comes back after the answer, with the name still in the field if nothing was done)
+          if (await ask('Name schon vergeben', 'Dieser Name gehört schon zu einem anderen Album. Soll er stattdessen zu diesem Album gehören?', 'Ersetzen')) {
+            const again = await post('assign', { name, media, cover: nfcCover(media), replace: true })
+            toast(said(again, again.ok ? 'Button zugeordnet' : 'Hat nicht geklappt'), again.ok ? 'ok' : 'info')
+            return openButtonAssignSheet(media, back, again.ok ? '' : name)
+          }
+          return openButtonAssignSheet(media, back, name)
+        }
+        toast(said(r, r.ok ? 'Button zugeordnet' : 'Hat nicht geklappt'), r.ok ? 'ok' : 'info')
+        add.disabled = false
+        if (!r.ok) return
+        nameField.value = ''
+        void draw()
+      }
+      add.onclick = () => assign(false)
+      nameField.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault()
+          void assign(false)
+        }
+      })
+    },
+  )
 }
 
 // "Tag ändern" on the page of tags: the app goes to the library and waits for the album the tag is to get - { id, title, from }, or null.
@@ -17836,12 +17960,18 @@ function extFormHtml(e, fields, cards = false) {
   const groups = extGroups(fields)
   // (a second choice beside a field with choices - by how much, beside "louder": a list, shown while the field has one of the
   // values of `when`, see dep() in extFormMount)
-  const extra = (it) => {
-    const x = it.extra
-    if (!x) return ''
-    const now = e.settings?.[x.key]
-    return `<select class="input ext-extra" data-xsel="${esc(x.key)}" data-xof="${esc(it.key)}" data-xwhen="${esc(JSON.stringify(x.when.map(String)))}" aria-label="${esc(x.label ?? it.label)}" title="${esc(x.label ?? '')}">${x.choices.map((c) => `<option value="${esc(c.value)}"${c.value === now ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`
-  }
+  // (hostApi 21: a list of them - by how much beside "louder", which album beside "Album abspielen" - and `from`: the choices are asked of a route
+  // of the extension, see extFormMount)
+  const extra = (it) =>
+    [it.extra ?? []]
+      .flat()
+      .map((x) => {
+        const now = e.settings?.[x.key]
+        const head = `<select class="input ext-extra" data-xsel="${esc(x.key)}" data-xof="${esc(it.key)}" data-xwhen="${esc(JSON.stringify(x.when.map(String)))}" aria-label="${esc(x.label ?? it.label)}" title="${esc(x.label ?? '')}"`
+        if (x.from) return `${head} data-xfrom="${esc(x.from)}" translate="no"><option value="">–</option>${now ? `<option value="${esc(now)}" selected>${esc(now)}</option>` : ''}</select>`
+        return `${head}>${x.choices.map((c) => `<option value="${esc(c.value)}"${c.value === now ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`
+      })
+      .join('')
   const one = (it, index) => {
       const k = esc(it.key)
       // (tip: the help is a tooltip beside the label - an "i" that shows the text on hover, focus and tap - not a line under the field)
@@ -18198,6 +18328,41 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       }
       dep()
     }
+  }
+  // (a second choice that takes its choices from a route of the extension, `from`: the albums the library gave a name. The route answers
+  // { items: [{ value, label }] }; it is asked again when the list is opened, so a name given meanwhile is there. A value that is not in the
+  // list any more - the name was taken away - stays, said so, and does nothing.)
+  // (all the lists of a page ask one route: one answer is shared, and a list that is opened asks again)
+  const fromAnswers = new Map()
+  const fromAsk = (route, fresh) => {
+    // (a click focuses and presses: one new question for both)
+    const known = fromAnswers.get(route)
+    if (!known || (fresh && Date.now() - known.at > 500)) fromAnswers.set(route, { at: Date.now(), answer: api(route, { timeoutMs: 8000 }) })
+    return fromAnswers.get(route).answer
+  }
+  for (const select of sheet.querySelectorAll('select[data-xfrom]')) {
+    const route = select.dataset.xfrom
+    const draw = async (fresh = false) => {
+      if (!select.isConnected) return
+      const r = await fromAsk(route, fresh)
+      if (!select.isConnected || !r.ok || !Array.isArray(r.body?.items)) return
+      const now = String(e.settings?.[select.dataset.xsel] ?? '')
+      const items = r.body.items.slice(0, 200).filter((c) => typeof c?.value === 'string' && c.value !== '')
+      select.textContent = ''
+      const add = (value, text) => {
+        const option = document.createElement('option')
+        option.value = value
+        option.textContent = text
+        select.append(option)
+      }
+      add('', tr(items.length > 0 ? 'Album wählen' : 'Noch kein Album zugeordnet'))
+      for (const c of items) add(c.value, String(c.label ?? c.value).slice(0, 120))
+      if (now !== '' && !items.some((c) => c.value === now)) add(now, `${now} (${tr('nicht mehr vorhanden')})`)
+      select.value = now
+    }
+    select.addEventListener('focus', () => draw(true))
+    select.addEventListener('mousedown', () => draw(true))
+    draw()
   }
   // (a choice that follows what the box finds, `live`: its route says which choices are there now and what they are called - a USB
   // reader that is not plugged in is greyed out, one that is has the name of the device. The choice that is made stays.)

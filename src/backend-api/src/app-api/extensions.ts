@@ -46,8 +46,11 @@ if (!process.env.MUPIBOX_EXT_DIR && process.env.NODE_ENV !== 'test' && process.e
 // `host.paths.media`: the USB CD drive 1.1.0 rips a CD into a folder of the media, asking for the album's data first;
 // 18: `api.player.controls` on the display - the buttons of the player page, in place of the normal ones: Media-Control 1.0.0;
 // 19: a setting with `quiet: true` - saving it does not load the display again, the extension does it when it wants: Weather 1.10.0, whose
-//     look is changed in several steps and then applied with a button)
-export const HOST_API = 20
+//     look is changed in several steps and then applied with a button);
+// 20: a `preview` item - a page of the extension drawn in a frame beside the design fields, Weather 1.12.0;
+// 21: the second choice beside a field (`extra`) may be a list of them, and one may take its choices from a route of the extension
+//     (`from`): Buttons 1.8.0 has "Album" beside the action "Album abspielen", the albums the library gave a name)
+export const HOST_API = 21
 // (the catalog of the MuPiBox, in its repository: what is in it is trusted - an extension can do everything on the box; while 5.1
 // is not with splitti yet, the 5.1 branch of the fork that builds it)
 const DEFAULT_CATALOG = 'https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/catalog.json'
@@ -85,6 +88,10 @@ const MAX_GPIO_SETTINGS = 16
 // settings on the page of the extension and no longer where they were
 const ADOPTABLE = new Set(['rotary'])
 
+/** A second choice beside a field with choices (hostApi 5): `choices` are all the options of its setting; from hostApi 21 `from` is a route
+ *  of the extension that answers { items: [{ value, label }] } instead - for a setting that is a plain text. */
+type ExtraChoice = { key: string; label?: string; when: (string | number)[]; choices?: { value: string | number; label: string }[]; from?: string }
+
 export interface Manifest {
   id: string
   name: string
@@ -97,7 +104,7 @@ export interface Manifest {
   icon?: string
   // the settings page of the extension in the app, declared (no code of the extension runs in the app): a card with these fields
   // (place, adopt - hostApi 5: the settings as a page of their own under Einstellungen > System, and pages of the core shown there)
-  ui?: { title: string; heading?: string; help?: string; place?: 'system'; adopt?: string[]; items: { key: string; label: string; help?: string; dep?: string; showIf?: { key: string; is: string[] }; hideIf?: { key: string; is: string[] }; live?: string; choices?: { value: string | number; label: string; image?: string }[]; tip?: boolean; core?: string; type?: 'lookup' | 'order' | 'roster' | 'heading' | 'status' | 'action' | 'list' | 'form' | 'preview'; state?: string; post?: string; form?: string; inline?: boolean; confirm?: string; empty?: string; page?: boolean; card?: boolean; rename?: string; optional?: string; extra?: { key: string; label?: string; when: (string | number)[]; choices: { value: string | number; label: string }[] }; search?: string; list?: string; add?: string; remove?: string; select?: string; color?: string; restore?: string; addFrom?: boolean; slider?: boolean; adopt?: string[]; download?: string; upload?: string; file?: string; ext?: string; accept?: string; beside?: boolean; holder?: string; with?: number; keys?: string[] }[] }
+  ui?: { title: string; heading?: string; help?: string; place?: 'system'; adopt?: string[]; items: { key: string; label: string; help?: string; dep?: string; showIf?: { key: string; is: string[] }; hideIf?: { key: string; is: string[] }; live?: string; choices?: { value: string | number; label: string; image?: string }[]; tip?: boolean; core?: string; type?: 'lookup' | 'order' | 'roster' | 'heading' | 'status' | 'action' | 'list' | 'form' | 'preview'; state?: string; post?: string; form?: string; inline?: boolean; confirm?: string; empty?: string; page?: boolean; card?: boolean; rename?: string; optional?: string; extra?: ExtraChoice | ExtraChoice[]; search?: string; list?: string; add?: string; remove?: string; select?: string; color?: string; restore?: string; addFrom?: boolean; slider?: boolean; adopt?: string[]; download?: string; upload?: string; file?: string; ext?: string; accept?: string; beside?: boolean; holder?: string; with?: number; keys?: string[] }[] }
   settings?: Record<string, { type: 'boolean' | 'string' | 'number' | 'secret' | 'gpio'; default?: unknown; pattern?: string; options?: (string | number)[]; min?: number; max?: number; legacy?: string; perUser?: boolean; quiet?: boolean }>
   system?: { udev?: { name: string; file: string }[]; units?: { name: string; file: string }[]; groups?: string[]; packages?: string[] }
   /** what it needs from the box: ports, GPIO pins, services (required; {} for nothing) - tested against the box before it is installed */
@@ -800,13 +807,23 @@ export function checkManifest(m: unknown, files: Set<string>): string | null {
       if (item.extra !== undefined) {
         // (hostApi 5) a second choice beside a field with choices, shown while the field has one of the values of `when`:
         // by how much, beside "louder". It is a setting with options of its own, and its choices name every one of them.
-        const extra = item.extra
+        // (hostApi 21: a list of them, one for each of the values - Buttons: "by how much" beside "louder", "which album" beside "Album abspielen" -
+        // and `from`: its choices are asked of a route of the extension, the setting is a plain text)
         const options = settings[item.key].options
         if (x.hostApi < 5 || item.type !== undefined || !Array.isArray(item.choices) || !options) return `ui: extra needs hostApi 5 and a field with choices: ${item.key}`
-        const spec = typeof extra?.key === 'string' && extra.key !== item.key && Object.hasOwn(settings, extra.key) ? settings[extra.key] : undefined
-        if (!spec?.options || spec.type === 'secret' || (extra.label !== undefined && (typeof extra.label !== 'string' || extra.label.length > 100))) return `ui: bad extra: ${item.key}`
-        if (!Array.isArray(extra.when) || extra.when.length < 1 || extra.when.some((v) => !options.includes(v as never))) return `ui: extra is shown for values of the field (when): ${item.key}`
-        if (!Array.isArray(extra.choices) || extra.choices.length !== spec.options.length || extra.choices.some((c) => !spec.options?.includes(c?.value as never) || typeof c.label !== 'string' || c.label.length > 60)) return `ui: bad extra choices: ${item.key}`
+        if (Array.isArray(item.extra) && (x.hostApi < 21 || item.extra.length < 1 || item.extra.length > 3)) return `ui: several extras need hostApi 21, one to three: ${item.key}`
+        const seen = new Set<string>()
+        for (const extra of Array.isArray(item.extra) ? item.extra : [item.extra]) {
+          const spec = typeof extra?.key === 'string' && extra.key !== item.key && !seen.has(extra.key) && Object.hasOwn(settings, extra.key) ? settings[extra.key] : undefined
+          if (typeof extra?.key === 'string') seen.add(extra.key)
+          if (!spec || spec.type === 'secret' || (extra.label !== undefined && (typeof extra.label !== 'string' || extra.label.length > 100))) return `ui: bad extra: ${item.key}`
+          if (!Array.isArray(extra.when) || extra.when.length < 1 || extra.when.some((v) => !options.includes(v as never))) return `ui: extra is shown for values of the field (when): ${item.key}`
+          if (extra.from !== undefined) {
+            if (x.hostApi < 21 || typeof extra.from !== 'string' || !new RegExp(`^/api/ext/${x.id}/[a-z]{1,30}$`).test(extra.from) || spec.type !== 'string' || spec.options !== undefined || extra.choices !== undefined) return `ui: bad extra list: ${item.key}`
+            continue
+          }
+          if (!spec.options || !Array.isArray(extra.choices) || extra.choices.length !== spec.options.length || extra.choices.some((c) => !spec.options?.includes(c?.value as never) || typeof c.label !== 'string' || c.label.length > 60)) return `ui: bad extra choices: ${item.key}`
+        }
       }
     }
   }

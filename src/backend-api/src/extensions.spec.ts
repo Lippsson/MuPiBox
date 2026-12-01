@@ -579,7 +579,7 @@ describe('the buttons extension of this repository', () => {
   const extDir = path.join(process.cwd(), '..', '..', 'extensions')
   const buttons = JSON.parse(readFileSync(path.join(extDir, 'buttons', 'manifest.json'), 'utf8')) as Manifest
   it('has a manifest the installer accepts: pins to choose, a page under System, the rotary encoder on it', () => {
-    assert.strictEqual(checkManifest(buttons, files('api.js', 'icon.svg')), null)
+    assert.strictEqual(checkManifest(buttons, files('api.js', 'display.js', 'icon.svg')), null)
     assert.strictEqual(buttons.ui?.place, 'system')
     assert.deepStrictEqual(buttons.ui?.adopt, ['rotary'])
     assert.deepStrictEqual(buttons.resources, {}, 'no pin of its own: the user chooses them')

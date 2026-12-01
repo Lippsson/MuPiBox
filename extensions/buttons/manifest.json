@@ -1,20 +1,23 @@
 {
   "id": "buttons",
   "name": "Buttons & GPIO Input",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Physische Taster an den GPIO-Pins steuern die Box: Play/Pause, Titel, Lautstärke und mehr. Mit Tastern für kurzes und langes Drücken (Dual Action) und Doppeltastern mit sechs Funktionen. Die Einstellungen stehen unter Einstellungen › Buttons & GPIO Input.",
-  "hostApi": 5,
+  "hostApi": 21,
   "resources": {},
   "api": "api.js",
+  "display": "display.js",
   "icon": "icon.svg",
   "settings": {
     "b1Name": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "quiet": true
     },
     "b1Pin": {
       "type": "gpio",
-      "default": 0
+      "default": 0,
+      "quiet": true
     },
     "b1Short": {
       "type": "string",
@@ -22,6 +25,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -36,7 +40,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b1Long": {
       "type": "string",
@@ -44,6 +49,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -58,7 +64,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b1Hold": {
       "type": "number",
@@ -69,15 +76,18 @@
         1.5,
         2,
         3
-      ]
+      ],
+      "quiet": true
     },
     "b1Repeat": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b1High": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b1ShortStep": {
       "type": "number",
@@ -88,7 +98,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b1ShortAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "b1LongStep": {
       "type": "number",
@@ -99,19 +115,28 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b1LongAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "b2Name": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "quiet": true
     },
     "b2On": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b2Pin": {
       "type": "gpio",
-      "default": 0
+      "default": 0,
+      "quiet": true
     },
     "b2Short": {
       "type": "string",
@@ -119,6 +144,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -133,7 +159,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b2Long": {
       "type": "string",
@@ -141,6 +168,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -155,7 +183,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b2Hold": {
       "type": "number",
@@ -166,15 +195,18 @@
         1.5,
         2,
         3
-      ]
+      ],
+      "quiet": true
     },
     "b2Repeat": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b2High": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b2ShortStep": {
       "type": "number",
@@ -185,7 +217,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b2ShortAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "b2LongStep": {
       "type": "number",
@@ -196,19 +234,28 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b2LongAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "b3Name": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "quiet": true
     },
     "b3On": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b3Pin": {
       "type": "gpio",
-      "default": 0
+      "default": 0,
+      "quiet": true
     },
     "b3Short": {
       "type": "string",
@@ -216,6 +263,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -230,7 +278,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b3Long": {
       "type": "string",
@@ -238,6 +287,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -252,7 +302,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b3Hold": {
       "type": "number",
@@ -263,15 +314,18 @@
         1.5,
         2,
         3
-      ]
+      ],
+      "quiet": true
     },
     "b3Repeat": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b3High": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b3ShortStep": {
       "type": "number",
@@ -282,7 +336,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b3ShortAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "b3LongStep": {
       "type": "number",
@@ -293,19 +353,28 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b3LongAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "b4Name": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "quiet": true
     },
     "b4On": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b4Pin": {
       "type": "gpio",
-      "default": 0
+      "default": 0,
+      "quiet": true
     },
     "b4Short": {
       "type": "string",
@@ -313,6 +382,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -327,7 +397,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b4Long": {
       "type": "string",
@@ -335,6 +406,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -349,7 +421,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b4Hold": {
       "type": "number",
@@ -360,15 +433,18 @@
         1.5,
         2,
         3
-      ]
+      ],
+      "quiet": true
     },
     "b4Repeat": {
       "type": "boolean",
-      "default": true
+      "default": true,
+      "quiet": true
     },
     "b4High": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b4ShortStep": {
       "type": "number",
@@ -379,7 +455,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b4ShortAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "b4LongStep": {
       "type": "number",
@@ -390,19 +472,28 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b4LongAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "b5Name": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "quiet": true
     },
     "b5On": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b5Pin": {
       "type": "gpio",
-      "default": 0
+      "default": 0,
+      "quiet": true
     },
     "b5Short": {
       "type": "string",
@@ -410,6 +501,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -424,7 +516,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b5Long": {
       "type": "string",
@@ -432,6 +525,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -446,7 +540,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b5Hold": {
       "type": "number",
@@ -457,15 +552,18 @@
         1.5,
         2,
         3
-      ]
+      ],
+      "quiet": true
     },
     "b5Repeat": {
       "type": "boolean",
-      "default": true
+      "default": true,
+      "quiet": true
     },
     "b5High": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b5ShortStep": {
       "type": "number",
@@ -476,7 +574,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b5ShortAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "b5LongStep": {
       "type": "number",
@@ -487,19 +591,28 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b5LongAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "b6Name": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "quiet": true
     },
     "b6On": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b6Pin": {
       "type": "gpio",
-      "default": 0
+      "default": 0,
+      "quiet": true
     },
     "b6Short": {
       "type": "string",
@@ -507,6 +620,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -521,7 +635,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b6Long": {
       "type": "string",
@@ -529,6 +644,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -543,7 +659,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "b6Hold": {
       "type": "number",
@@ -554,15 +671,18 @@
         1.5,
         2,
         3
-      ]
+      ],
+      "quiet": true
     },
     "b6Repeat": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b6High": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "b6ShortStep": {
       "type": "number",
@@ -573,7 +693,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b6ShortAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "b6LongStep": {
       "type": "number",
@@ -584,23 +710,33 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "b6LongAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t1Name": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "quiet": true
     },
     "t1On": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "t1PinA": {
       "type": "gpio",
-      "default": 0
+      "default": 0,
+      "quiet": true
     },
     "t1PinB": {
       "type": "gpio",
-      "default": 0
+      "default": 0,
+      "quiet": true
     },
     "t1ShortA": {
       "type": "string",
@@ -608,6 +744,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -622,7 +759,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t1ShortB": {
       "type": "string",
@@ -630,6 +768,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -644,7 +783,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t1ShortAB": {
       "type": "string",
@@ -652,6 +792,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -666,7 +807,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t1LongA": {
       "type": "string",
@@ -674,6 +816,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -688,7 +831,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t1LongB": {
       "type": "string",
@@ -696,6 +840,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -710,7 +855,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t1LongAB": {
       "type": "string",
@@ -718,6 +864,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -732,7 +879,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t1Hold": {
       "type": "number",
@@ -743,15 +891,18 @@
         1.5,
         2,
         3
-      ]
+      ],
+      "quiet": true
     },
     "t1Repeat": {
       "type": "boolean",
-      "default": true
+      "default": true,
+      "quiet": true
     },
     "t1High": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "t1ShortAStep": {
       "type": "number",
@@ -762,7 +913,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t1ShortAAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t1ShortBStep": {
       "type": "number",
@@ -773,7 +930,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t1ShortBAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t1ShortABStep": {
       "type": "number",
@@ -784,7 +947,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t1ShortABAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t1LongAStep": {
       "type": "number",
@@ -795,7 +964,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t1LongAAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t1LongBStep": {
       "type": "number",
@@ -806,7 +981,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t1LongBAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t1LongABStep": {
       "type": "number",
@@ -817,23 +998,33 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t1LongABAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t2Name": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "quiet": true
     },
     "t2On": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "t2PinA": {
       "type": "gpio",
-      "default": 0
+      "default": 0,
+      "quiet": true
     },
     "t2PinB": {
       "type": "gpio",
-      "default": 0
+      "default": 0,
+      "quiet": true
     },
     "t2ShortA": {
       "type": "string",
@@ -841,6 +1032,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -855,7 +1047,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t2ShortB": {
       "type": "string",
@@ -863,6 +1056,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -877,7 +1071,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t2ShortAB": {
       "type": "string",
@@ -885,6 +1080,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -899,7 +1095,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t2LongA": {
       "type": "string",
@@ -907,6 +1104,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -921,7 +1119,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t2LongB": {
       "type": "string",
@@ -929,6 +1128,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -943,7 +1143,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t2LongAB": {
       "type": "string",
@@ -951,6 +1152,7 @@
       "options": [
         "none",
         "toggle",
+        "album",
         "next",
         "prev",
         "replay",
@@ -965,7 +1167,8 @@
         "screen",
         "stop",
         "shutdown"
-      ]
+      ],
+      "quiet": true
     },
     "t2Hold": {
       "type": "number",
@@ -976,15 +1179,18 @@
         1.5,
         2,
         3
-      ]
+      ],
+      "quiet": true
     },
     "t2Repeat": {
       "type": "boolean",
-      "default": true
+      "default": true,
+      "quiet": true
     },
     "t2High": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "quiet": true
     },
     "t2ShortAStep": {
       "type": "number",
@@ -995,7 +1201,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t2ShortAAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t2ShortBStep": {
       "type": "number",
@@ -1006,7 +1218,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t2ShortBAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t2ShortABStep": {
       "type": "number",
@@ -1017,7 +1235,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t2ShortABAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t2LongAStep": {
       "type": "number",
@@ -1028,7 +1252,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t2LongAAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t2LongBStep": {
       "type": "number",
@@ -1039,7 +1269,13 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t2LongBAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     },
     "t2LongABStep": {
       "type": "number",
@@ -1050,13 +1286,19 @@
         3,
         5,
         10
-      ]
+      ],
+      "quiet": true
+    },
+    "t2LongABAlbum": {
+      "type": "string",
+      "default": "",
+      "quiet": true
     }
   },
   "ui": {
     "title": "Buttons & GPIO Input",
     "heading": "Buttons",
-    "help": "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“.",
+    "help": "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.",
     "place": "system",
     "adopt": [
       "rotary"
@@ -1087,6 +1329,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -1143,36 +1389,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b1ShortStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b1ShortStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b1ShortAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b1Long",
@@ -1188,6 +1444,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -1244,36 +1504,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b1LongStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b1LongStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b1LongAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b1Hold",
@@ -1339,6 +1609,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -1395,36 +1669,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b2ShortStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b2ShortStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b2ShortAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b2Long",
@@ -1440,6 +1724,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -1496,36 +1784,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b2LongStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b2LongStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b2LongAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b2Hold",
@@ -1591,6 +1889,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -1647,36 +1949,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b3ShortStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b3ShortStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b3ShortAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b3Long",
@@ -1692,6 +2004,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -1748,36 +2064,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b3LongStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b3LongStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b3LongAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b3Hold",
@@ -1843,6 +2169,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -1899,36 +2229,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b4ShortStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b4ShortStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b4ShortAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b4Long",
@@ -1944,6 +2284,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -2000,36 +2344,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b4LongStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b4LongStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b4LongAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b4Hold",
@@ -2095,6 +2449,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -2151,36 +2509,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b5ShortStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b5ShortStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b5ShortAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b5Long",
@@ -2196,6 +2564,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -2252,36 +2624,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b5LongStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b5LongStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b5LongAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b5Hold",
@@ -2347,6 +2729,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -2403,36 +2789,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b6ShortStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b6ShortStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b6ShortAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b6Long",
@@ -2448,6 +2844,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -2504,36 +2904,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "b6LongStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "b6LongStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "b6LongAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "b6Hold",
@@ -2605,6 +3015,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -2661,36 +3075,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t1ShortAStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t1ShortAStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t1ShortAAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t1ShortB",
@@ -2706,6 +3130,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -2762,36 +3190,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t1ShortBStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t1ShortBStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t1ShortBAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t1ShortAB",
@@ -2807,6 +3245,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -2863,36 +3305,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t1ShortABStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t1ShortABStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t1ShortABAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t1LongA",
@@ -2908,6 +3360,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -2964,36 +3420,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t1LongAStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t1LongAStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t1LongAAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t1LongB",
@@ -3009,6 +3475,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -3065,36 +3535,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t1LongBStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t1LongBStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t1LongBAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t1LongAB",
@@ -3110,6 +3590,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -3166,36 +3650,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t1LongABStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t1LongABStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t1LongABAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t1Hold",
@@ -3266,6 +3760,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -3322,36 +3820,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t2ShortAStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t2ShortAStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t2ShortAAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t2ShortB",
@@ -3367,6 +3875,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -3423,36 +3935,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t2ShortBStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t2ShortBStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t2ShortBAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t2ShortAB",
@@ -3468,6 +3990,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -3524,36 +4050,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t2ShortABStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t2ShortABStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t2ShortABAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t2LongA",
@@ -3569,6 +4105,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -3625,36 +4165,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t2LongAStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t2LongAStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t2LongAAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t2LongB",
@@ -3670,6 +4220,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -3726,36 +4280,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t2LongBStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t2LongBStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t2LongBAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t2LongAB",
@@ -3771,6 +4335,10 @@
             "label": "Play/Pause"
           },
           {
+            "value": "album",
+            "label": "Album abspielen"
+          },
+          {
             "value": "next",
             "label": "Nächster Titel"
           },
@@ -3827,36 +4395,46 @@
             "label": "Box ausschalten"
           }
         ],
-        "extra": {
-          "key": "t2LongABStep",
-          "label": "Lautstärke-Schritt",
-          "when": [
-            "volUp",
-            "volDown"
-          ],
-          "choices": [
-            {
-              "value": 1,
-              "label": "1 %"
-            },
-            {
-              "value": 2,
-              "label": "2 %"
-            },
-            {
-              "value": 3,
-              "label": "3 %"
-            },
-            {
-              "value": 5,
-              "label": "5 %"
-            },
-            {
-              "value": 10,
-              "label": "10 %"
-            }
-          ]
-        }
+        "extra": [
+          {
+            "key": "t2LongABStep",
+            "label": "Lautstärke-Schritt",
+            "when": [
+              "volUp",
+              "volDown"
+            ],
+            "choices": [
+              {
+                "value": 1,
+                "label": "1 %"
+              },
+              {
+                "value": 2,
+                "label": "2 %"
+              },
+              {
+                "value": 3,
+                "label": "3 %"
+              },
+              {
+                "value": 5,
+                "label": "5 %"
+              },
+              {
+                "value": 10,
+                "label": "10 %"
+              }
+            ]
+          },
+          {
+            "key": "t2LongABAlbum",
+            "label": "Album",
+            "when": [
+              "album"
+            ],
+            "from": "/api/ext/buttons/names"
+          }
+        ]
       },
       {
         "key": "t2Hold",
