@@ -4910,7 +4910,6 @@
  "Button zuordnen": "Assign button",
  "Diesem Album zugeordnete Buttons": "Buttons assigned to this album",
  "Name des Buttons": "Name of the button",
- "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen“ aus.": "You use this name to choose the album under Settings › Buttons & GPIO Input at “Play album”.",
  "Zuordnen": "Assign",
  "Gib dem Button einen Namen.": "Give the button a name.",
  "Dafür braucht es die Buttons-Erweiterung ab Version 1.8 – bitte unter Erweiterungen aktualisieren.": "This needs the Buttons extension version 1.8 or later – please update it under Extensions.",
@@ -4925,5 +4924,7 @@
  "Es gibt schon zu viele Buttons – nimm einen weg.": "There are too many buttons already – remove one.",
  "Diesen Button gibt es nicht mehr.": "This button no longer exists.",
  "Das konnte nicht gespeichert werden.": "This could not be saved.",
- "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Each button connects its GPIO pin to GND (ground); no resistor is needed. Choose a free pin for each button and what it should do. Pins that are already in use (power switch, LED, fan, sound card, rotary knob, other extensions) cannot be chosen. Touch modules such as the TTP223 drive the pin to HIGH: each button has the switch \"Active high\" for that. With “Play album” a button starts an album that you gave a name in the library under “Assign button”."
+ "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "You use this name to choose the album under Settings › Buttons & GPIO Input at “Play album with button”.",
+ "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Each button connects its GPIO pin to GND (ground); no resistor is needed. Choose a free pin for each button and what it should do. Pins that are already in use (power switch, LED, fan, sound card, rotary knob, other extensions) cannot be chosen. Touch modules such as the TTP223 drive the pin to HIGH: each button has the switch \"Active high\" for that. With “Play album with button” a button starts an album that you gave a name in the library under “Assign button”.",
+ "Album abspielen mit Taster": "Play album with button"
 }

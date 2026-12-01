@@ -4802,7 +4802,6 @@
  "Button zuordnen": "Tilldela knapp",
  "Diesem Album zugeordnete Buttons": "Knappar tilldelade det här albumet",
  "Name des Buttons": "Knappens namn",
- "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen“ aus.": "Med det här namnet väljer du albumet under Inställningar › Buttons & GPIO Input vid ”Spela album”.",
  "Zuordnen": "Tilldela",
  "Gib dem Button einen Namen.": "Ge knappen ett namn.",
  "Dafür braucht es die Buttons-Erweiterung ab Version 1.8 – bitte unter Erweiterungen aktualisieren.": "Det här kräver tillägget Buttons från version 1.8 – uppdatera det under Tillägg.",
@@ -4817,5 +4816,7 @@
  "Es gibt schon zu viele Buttons – nimm einen weg.": "Det finns redan för många knappar – ta bort en.",
  "Diesen Button gibt es nicht mehr.": "Den här knappen finns inte längre.",
  "Das konnte nicht gespeichert werden.": "Det gick inte att spara.",
- "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Varje knapp ansluter sin GPIO-pin till GND (jord); ingen resistor behövs. Välj en ledig pin för varje knapp och vad den ska göra. Pinnar som redan används (strömbrytare, lysdiod, fläkt, ljudkort, vridratt, andra tillägg) kan inte väljas. Touchmoduler som TTP223 drar pinnen till HIGH: varje knapp har reglaget ”Aktiv vid HIGH” för det. Med ”Spela album” startar en knapp ett album som du har gett ett namn i biblioteket under ”Tilldela knapp”."
+ "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Med det här namnet väljer du albumet under Inställningar › Buttons & GPIO Input vid ”Spela album med knapp”.",
+ "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Varje knapp ansluter sin GPIO-pin till GND (jord); ingen resistor behövs. Välj en ledig pin för varje knapp och vad den ska göra. Pinnar som redan används (strömbrytare, lysdiod, fläkt, ljudkort, vridratt, andra tillägg) kan inte väljas. Touchmoduler som TTP223 drar pinnen till HIGH: varje knapp har reglaget ”Aktiv vid HIGH” för det. Med ”Spela album med knapp” startar en knapp ett album som du har gett ett namn i biblioteket under ”Tilldela knapp”.",
+ "Album abspielen mit Taster": "Spela album med knapp"
 }

@@ -4439,7 +4439,7 @@ function openButtonAssignSheet(media, back = null, typed = '') {
        <div class="album-title"><h2 translate="no">${esc(title)}</h2><p class="help" style="margin:0">Diesem Album zugeordnete Buttons</p></div></div>
      <ul class="ext-tags" id="ba-list" aria-live="polite"><li class="help">Lade …</li></ul>
      <div class="field"><label for="ba-name">Name des Buttons</label><input class="input" id="ba-name" type="text" maxlength="40" autocomplete="off" value="${esc(typed)}" ${NO_PW_MANAGER}>
-       <small class="help">Mit diesem Namen wählst du das Album unter Einstellungen › Buttons &amp; GPIO Input bei „Album abspielen“ aus.</small></div>
+       <small class="help">Mit diesem Namen wählst du das Album unter Einstellungen › Buttons &amp; GPIO Input bei „Album abspielen mit Taster“ aus.</small></div>
      <div class="btns"><button type="button" class="btn primary" id="ba-add">${icon('plus', 18)}<span>Zuordnen</span></button><button type="button" class="btn" data-close>${back ? 'Zurück' : 'Schließen'}</button></div>`,
     (sheet, close) => {
       for (const img of sheet.querySelectorAll('#ba-pic img')) img.addEventListener('error', () => img.remove(), { once: true })

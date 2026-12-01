@@ -4756,7 +4756,6 @@
  "Button zuordnen",
  "Diesem Album zugeordnete Buttons",
  "Name des Buttons",
- "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen“ aus.",
  "Zuordnen",
  "Gib dem Button einen Namen.",
  "Dafür braucht es die Buttons-Erweiterung ab Version 1.8 – bitte unter Erweiterungen aktualisieren.",
@@ -4771,5 +4770,7 @@
  "Es gibt schon zu viele Buttons – nimm einen weg.",
  "Diesen Button gibt es nicht mehr.",
  "Das konnte nicht gespeichert werden.",
- "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast."
+ "Album abspielen mit Taster",
+ "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.",
+ "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast."
 ]

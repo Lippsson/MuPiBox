@@ -4802,7 +4802,6 @@
  "Button zuordnen": "Назначить кнопку",
  "Diesem Album zugeordnete Buttons": "Кнопки, назначенные этому альбому",
  "Name des Buttons": "Имя кнопки",
- "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen“ aus.": "По этому имени вы выбираете альбом в Настройки › Buttons & GPIO Input в пункте «Воспроизвести альбом».",
  "Zuordnen": "Назначить",
  "Gib dem Button einen Namen.": "Дайте кнопке имя.",
  "Dafür braucht es die Buttons-Erweiterung ab Version 1.8 – bitte unter Erweiterungen aktualisieren.": "Для этого нужно расширение Buttons версии 1.8 или новее – обновите его в разделе «Расширения».",
@@ -4817,5 +4816,7 @@
  "Es gibt schon zu viele Buttons – nimm einen weg.": "Кнопок уже слишком много – удалите одну.",
  "Diesen Button gibt es nicht mehr.": "Этой кнопки больше нет.",
  "Das konnte nicht gespeichert werden.": "Не удалось сохранить.",
- "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Каждая кнопка соединяет свой вывод GPIO с GND (земля); резистор не нужен. Выберите для каждой кнопки свободный вывод и действие. Уже занятые выводы (выключатель питания, светодиод, вентилятор, звуковая карта, поворотный регулятор, другие расширения) выбрать нельзя. Сенсорные модули вроде TTP223 переводят вывод в HIGH: для этого у каждой кнопки есть переключатель «Активен при HIGH». С действием «Воспроизвести альбом» кнопка запускает альбом, которому вы дали имя в библиотеке через «Назначить кнопку»."
+ "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "По этому имени вы выбираете альбом в Настройки › Buttons & GPIO Input в пункте «Воспроизвести альбом кнопкой».",
+ "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Каждая кнопка соединяет свой вывод GPIO с GND (земля); резистор не нужен. Выберите для каждой кнопки свободный вывод и действие. Уже занятые выводы (выключатель питания, светодиод, вентилятор, звуковая карта, поворотный регулятор, другие расширения) выбрать нельзя. Сенсорные модули вроде TTP223 переводят вывод в HIGH: для этого у каждой кнопки есть переключатель «Активен при HIGH». С действием «Воспроизвести альбом кнопкой» кнопка запускает альбом, которому вы дали имя в библиотеке через «Назначить кнопку».",
+ "Album abspielen mit Taster": "Воспроизвести альбом кнопкой"
 }

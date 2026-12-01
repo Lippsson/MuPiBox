@@ -4802,7 +4802,6 @@
  "Button zuordnen": "Knop toewijzen",
  "Diesem Album zugeordnete Buttons": "Aan dit album toegewezen knoppen",
  "Name des Buttons": "Naam van de knop",
- "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen“ aus.": "Met deze naam kies je het album onder Instellingen › Buttons & GPIO Input bij „Album afspelen”.",
  "Zuordnen": "Toewijzen",
  "Gib dem Button einen Namen.": "Geef de knop een naam.",
  "Dafür braucht es die Buttons-Erweiterung ab Version 1.8 – bitte unter Erweiterungen aktualisieren.": "Hiervoor is de extensie Buttons vanaf versie 1.8 nodig – werk hem bij onder Extensies.",
@@ -4817,5 +4816,7 @@
  "Es gibt schon zu viele Buttons – nimm einen weg.": "Er zijn al te veel knoppen – verwijder er een.",
  "Diesen Button gibt es nicht mehr.": "Deze knop bestaat niet meer.",
  "Das konnte nicht gespeichert werden.": "Dit kon niet worden opgeslagen.",
- "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Elke knop verbindt zijn GPIO-pin met GND (massa); een weerstand is niet nodig. Kies voor elke knop een vrije pin en wat hij moet doen. Pinnen die al in gebruik zijn (aan/uit-knop, led, ventilator, geluidskaart, draaiknop, andere extensies) kunnen niet worden gekozen. Aanraakmodules zoals de TTP223 sturen de pin naar HIGH: elke knop heeft daarvoor de schakelaar „Actief bij HIGH”. Met „Album afspelen” start een knop een album waaraan je in de bibliotheek onder „Knop toewijzen” een naam hebt gegeven."
+ "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Met deze naam kies je het album onder Instellingen › Buttons & GPIO Input bij „Album afspelen met knop”.",
+ "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Elke knop verbindt zijn GPIO-pin met GND (massa); een weerstand is niet nodig. Kies voor elke knop een vrije pin en wat hij moet doen. Pinnen die al in gebruik zijn (aan/uit-knop, led, ventilator, geluidskaart, draaiknop, andere extensies) kunnen niet worden gekozen. Aanraakmodules zoals de TTP223 sturen de pin naar HIGH: elke knop heeft daarvoor de schakelaar „Actief bij HIGH”. Met „Album afspelen met knop” start een knop een album waaraan je in de bibliotheek onder „Knop toewijzen” een naam hebt gegeven.",
+ "Album abspielen mit Taster": "Album afspelen met knop"
 }

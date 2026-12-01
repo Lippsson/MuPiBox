@@ -4802,7 +4802,6 @@
  "Button zuordnen": "Liitä painike",
  "Diesem Album zugeordnete Buttons": "Tähän albumiin liitetyt painikkeet",
  "Name des Buttons": "Painikkeen nimi",
- "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen“ aus.": "Tällä nimellä valitset albumin kohdassa Asetukset › Buttons & GPIO Input toiminnolle ”Toista albumi”.",
  "Zuordnen": "Liitä",
  "Gib dem Button einen Namen.": "Anna painikkeelle nimi.",
  "Dafür braucht es die Buttons-Erweiterung ab Version 1.8 – bitte unter Erweiterungen aktualisieren.": "Tämä vaatii Buttons-laajennuksen version 1.8 tai uudemman – päivitä se kohdassa Laajennukset.",
@@ -4817,5 +4816,7 @@
  "Es gibt schon zu viele Buttons – nimm einen weg.": "Painikkeita on jo liikaa – poista yksi.",
  "Diesen Button gibt es nicht mehr.": "Tätä painiketta ei ole enää.",
  "Das konnte nicht gespeichert werden.": "Tallennus ei onnistunut.",
- "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Jokainen painike yhdistää GPIO-nastansa GND:hen (maa); vastusta ei tarvita. Valitse jokaiselle painikkeelle vapaa nasta ja sen toiminto. Jo käytössä olevia nastoja (virtakytkin, LED, tuuletin, äänikortti, pyörivä säädin, muut laajennukset) ei voi valita. Kosketusmoduulit kuten TTP223 vetävät nastan HIGH-tilaan: jokaisella painikkeella on sitä varten kytkin ”Aktiivinen HIGH-tilassa”. ”Toista albumi” -toiminnolla painike käynnistää albumin, jolle olet antanut nimen kirjastossa kohdassa ”Liitä painike”."
+ "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Tällä nimellä valitset albumin kohdassa Asetukset › Buttons & GPIO Input toiminnolle ”Toista albumi painikkeella”.",
+ "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Jokainen painike yhdistää GPIO-nastansa GND:hen (maa); vastusta ei tarvita. Valitse jokaiselle painikkeelle vapaa nasta ja sen toiminto. Jo käytössä olevia nastoja (virtakytkin, LED, tuuletin, äänikortti, pyörivä säädin, muut laajennukset) ei voi valita. Kosketusmoduulit kuten TTP223 vetävät nastan HIGH-tilaan: jokaisella painikkeella on sitä varten kytkin ”Aktiivinen HIGH-tilassa”. ”Toista albumi painikkeella” -toiminnolla painike käynnistää albumin, jolle olet antanut nimen kirjastossa kohdassa ”Liitä painike”.",
+ "Album abspielen mit Taster": "Toista albumi painikkeella"
 }

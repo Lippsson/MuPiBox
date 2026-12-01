@@ -1,7 +1,7 @@
 {
   "id": "buttons",
   "name": "Buttons & GPIO Input",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Physische Taster an den GPIO-Pins steuern die Box: Play/Pause, Titel, Lautstärke und mehr. Mit Tastern für kurzes und langes Drücken (Dual Action) und Doppeltastern mit sechs Funktionen. Die Einstellungen stehen unter Einstellungen › Buttons & GPIO Input.",
   "hostApi": 21,
   "resources": {},
@@ -1298,7 +1298,7 @@
   "ui": {
     "title": "Buttons & GPIO Input",
     "heading": "Buttons",
-    "help": "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.",
+    "help": "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.",
     "place": "system",
     "adopt": [
       "rotary"
@@ -1330,7 +1330,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -1445,7 +1445,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -1610,7 +1610,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -1725,7 +1725,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -1890,7 +1890,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -2005,7 +2005,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -2170,7 +2170,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -2285,7 +2285,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -2450,7 +2450,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -2565,7 +2565,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -2730,7 +2730,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -2845,7 +2845,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -3016,7 +3016,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -3131,7 +3131,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -3246,7 +3246,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -3361,7 +3361,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -3476,7 +3476,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -3591,7 +3591,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -3761,7 +3761,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -3876,7 +3876,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -3991,7 +3991,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -4106,7 +4106,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -4221,7 +4221,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",
@@ -4336,7 +4336,7 @@
           },
           {
             "value": "album",
-            "label": "Album abspielen"
+            "label": "Album abspielen mit Taster"
           },
           {
             "value": "next",

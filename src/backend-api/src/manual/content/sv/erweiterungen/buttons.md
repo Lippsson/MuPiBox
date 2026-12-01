@@ -85,8 +85,7 @@ En dubbelknapp behöver **båda** stiften. Så länge bara ett är valt läser b
 | Åtgärd | Verkan |
 | --- | --- |
 | **Spela/Paus** | stoppar uppspelningen eller tar upp den igen |
-| **Spela album** | startar ett album som du har gett ett namn i biblioteket med **Tilldela knapp**; du väljer det bredvid åtgärden ([se nedan](#spela-album)) |
-| **Spela album** | startar ett album som du har gett ett namn i biblioteket med **Tilldela knapp**; du väljer det bredvid åtgärden ([se nedan](#spela-album)) |
+| **Spela album med knapp** | startar ett album som du har gett ett namn i biblioteket med **Tilldela knapp**; du väljer det bredvid åtgärden ([se nedan](#spela-album-med-knapp)) |
 | **Nästa spår** / **Föregående spår** | hoppar ett spår framåt eller bakåt |
 | **Börja om från början** | startar albumet eller spellistan om från första spåret |
 | **Högre** / **Lägre** | ändrar volymen med steget som är valt till höger bredvid: 1, 2, 3, 5 eller 10 % |
@@ -102,12 +101,12 @@ En dubbelknapp behöver **båda** stiften. Så länge bara ett är valt läser b
 
 **Volymsteget** visas bara bredvid **Högre** och **Lägre** och gäller för just den åtgärden. Så kan ett kort tryck ställa fint (1 %) och ett långt grovt (10 %). **Maximum** för volymen ([Ljud och volym](../hardware/sound.md)) gäller även för knapparna.
 
-### Spela album
+### Spela album med knapp
 
-Med **Spela album** startar en knapp ett bestämt album - till exempel en ljudbok för barnet - utan display och utan NFC-tagg. Det går i två steg:
+Med **Spela album med knapp** startar en knapp ett bestämt album - till exempel en ljudbok för barnet - utan display och utan NFC-tagg. Det går i två steg:
 
 1. Öppna albumet i **biblioteket** och tryck på **Tilldela knapp** bredvid **NFC-tagg** (knappen visas bara när det här tillägget är installerat). Skriv in ett **namn**, till exempel "Röd" eller "Godnatt", och tryck på **Tilldela**. Ett album kan ha flera namn; **Ta bort** bredvid ett namn lösgör det igen. Om namnet redan tillhör ett annat album frågar appen om det ska flyttas till det här.
-2. Välj här **Spela album** som knappens åtgärd. Listan med namn visas bredvid; välj namnet där.
+2. Välj här **Spela album med knapp** som knappens åtgärd. Listan med namn visas bredvid; välj namnet där.
 
 Knappen hör till **namnet**, inte till albumet: tilldelar du namnet senare ett annat album startar samma knapp det. Tas namnet bort står det kvar i listan med tillägget "finns inte längre" och knappen startar ingenting.
 

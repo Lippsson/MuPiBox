@@ -4802,7 +4802,6 @@
  "Button zuordnen": "Düğme ata",
  "Diesem Album zugeordnete Buttons": "Bu albüme atanan düğmeler",
  "Name des Buttons": "Düğmenin adı",
- "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen“ aus.": "Bu adla albümü Ayarlar › Buttons & GPIO Input altında „Albümü çal“ için seçersin.",
  "Zuordnen": "Ata",
  "Gib dem Button einen Namen.": "Düğmeye bir ad ver.",
  "Dafür braucht es die Buttons-Erweiterung ab Version 1.8 – bitte unter Erweiterungen aktualisieren.": "Bunun için Buttons uzantısının 1.8 veya daha yeni sürümü gerekir – Uzantılar altında güncelle.",
@@ -4817,5 +4816,7 @@
  "Es gibt schon zu viele Buttons – nimm einen weg.": "Zaten çok fazla düğme var – birini kaldır.",
  "Diesen Button gibt es nicht mehr.": "Bu düğme artık yok.",
  "Das konnte nicht gespeichert werden.": "Kaydedilemedi.",
- "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Her düğme GPIO pinini GND’ye (toprak) bağlar; direnç gerekmez. Her düğme için boş bir pin ve yapacağı işi seç. Zaten kullanımda olan pinler (güç anahtarı, LED, fan, ses kartı, döner düğme, diğer uzantılar) seçilemez. TTP223 gibi dokunmatik modüller pini HIGH yapar: bunun için her düğmede „HIGH’da etkin“ anahtarı vardır. „Albümü çal“ ile bir düğme, kütüphanede „Düğme ata“ ile ad verdiğin bir albümü başlatır."
+ "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Bu adla albümü Ayarlar › Buttons & GPIO Input altında „Düğmeyle albümü çal“ için seçersin.",
+ "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Her düğme GPIO pinini GND’ye (toprak) bağlar; direnç gerekmez. Her düğme için boş bir pin ve yapacağı işi seç. Zaten kullanımda olan pinler (güç anahtarı, LED, fan, ses kartı, döner düğme, diğer uzantılar) seçilemez. TTP223 gibi dokunmatik modüller pini HIGH yapar: bunun için her düğmede „HIGH’da etkin“ anahtarı vardır. „Düğmeyle albümü çal“ ile bir düğme, kütüphanede „Düğme ata“ ile ad verdiğin bir albümü başlatır.",
+ "Album abspielen mit Taster": "Düğmeyle albümü çal"
 }

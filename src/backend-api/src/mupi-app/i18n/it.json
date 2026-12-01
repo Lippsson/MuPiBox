@@ -4802,7 +4802,6 @@
  "Button zuordnen": "Assegna pulsante",
  "Diesem Album zugeordnete Buttons": "Pulsanti assegnati a questo album",
  "Name des Buttons": "Nome del pulsante",
- "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen“ aus.": "Con questo nome scegli l’album in Impostazioni › Buttons & GPIO Input in «Riproduci album».",
  "Zuordnen": "Assegna",
  "Gib dem Button einen Namen.": "Dai un nome al pulsante.",
  "Dafür braucht es die Buttons-Erweiterung ab Version 1.8 – bitte unter Erweiterungen aktualisieren.": "Serve l’estensione Buttons dalla versione 1.8: aggiornala in Estensioni.",
@@ -4817,5 +4816,7 @@
  "Es gibt schon zu viele Buttons – nimm einen weg.": "Ci sono già troppi pulsanti: rimuovine uno.",
  "Diesen Button gibt es nicht mehr.": "Questo pulsante non esiste più.",
  "Das konnte nicht gespeichert werden.": "Non è stato possibile salvare.",
- "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Ogni tasto collega il suo pin GPIO a GND (massa); non serve alcuna resistenza. Scegli un pin libero per ogni tasto e cosa deve fare. I pin già occupati (interruttore di accensione, LED, ventola, scheda audio, manopola, altre estensioni) non si possono scegliere. I moduli touch come il TTP223 portano il pin a HIGH: ogni tasto ha per questo l’interruttore «Attivo su HIGH». Con «Riproduci album» un tasto avvia un album a cui hai dato un nome nella libreria con «Assegna pulsante»."
+ "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Con questo nome scegli l’album in Impostazioni › Buttons & GPIO Input in «Riproduci album con pulsante».",
+ "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Ogni tasto collega il suo pin GPIO a GND (massa); non serve alcuna resistenza. Scegli un pin libero per ogni tasto e cosa deve fare. I pin già occupati (interruttore di accensione, LED, ventola, scheda audio, manopola, altre estensioni) non si possono scegliere. I moduli touch come il TTP223 portano il pin a HIGH: ogni tasto ha per questo l’interruttore «Attivo su HIGH». Con «Riproduci album con pulsante» un tasto avvia un album a cui hai dato un nome nella libreria con «Assegna pulsante».",
+ "Album abspielen mit Taster": "Riproduci album con pulsante"
 }

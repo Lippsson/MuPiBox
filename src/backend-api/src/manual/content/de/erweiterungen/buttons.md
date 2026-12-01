@@ -85,8 +85,7 @@ Ein Doppeltaster braucht **beide** Pins. Solange nur einer gewählt ist, liest d
 | Aktion | Wirkung |
 | --- | --- |
 | **Play/Pause** | hält die Wiedergabe an oder setzt sie fort |
-| **Album abspielen** | startet ein Album, das du in der Bibliothek mit **Button zuordnen** benannt hast; rechts daneben wählst du es aus ([siehe unten](#album-abspielen)) |
-| **Album abspielen** | startet ein Album, das du in der Bibliothek mit **Button zuordnen** benannt hast; rechts daneben wählst du es aus ([siehe unten](#album-abspielen)) |
+| **Album abspielen mit Taster** | startet ein Album, das du in der Bibliothek mit **Button zuordnen** benannt hast; rechts daneben wählst du es aus ([siehe unten](#album-abspielen-mit-taster)) |
 | **Nächster Titel** / **Vorheriger Titel** | springt einen Titel weiter oder zurück |
 | **Von vorn beginnen** | startet das Album oder die Playlist beim ersten Titel neu |
 | **Lauter** / **Leiser** | ändert die Lautstärke um den Schritt, der rechts daneben gewählt ist: 1, 2, 3, 5 oder 10 % |
@@ -102,23 +101,12 @@ Ein Doppeltaster braucht **beide** Pins. Solange nur einer gewählt ist, liest d
 
 Der **Lautstärke-Schritt** erscheint nur neben **Lauter** und **Leiser** und gilt für genau diese eine Aktion. So kann ein kurzer Druck fein (1 %) und ein langer grob (10 %) stellen. Das **Maximum** der Lautstärke ([Sound und Lautstärke](../hardware/sound.md)) gilt auch für die Taster.
 
-### Album abspielen
+### Album abspielen mit Taster
 
-Mit **Album abspielen** startet ein Taster ein bestimmtes Album, zum Beispiel ein Hörspiel für das Kind, ohne Display und ohne NFC-Tag. Du brauchst dafür zwei Schritte:
-
-1. In der **Bibliothek** das Album öffnen und neben **NFC-Tag** auf **Button zuordnen** tippen (der Knopf erscheint nur, solange diese Erweiterung installiert ist). Einen **Namen** eintragen, etwa „Rot“ oder „Gute Nacht“, und auf **Zuordnen** tippen. Ein Album kann mehrere Namen haben; mit **Entfernen** neben dem Namen löst du ihn wieder. Gehört der Name schon zu einem anderen Album, fragt die App, ob er zu diesem wechseln soll.
-2. Hier bei dem Taster als Aktion **Album abspielen** wählen. Rechts daneben erscheint die Liste der Namen; dort den Namen wählen.
-
-Der Taster hängt am **Namen**, nicht am Album: Ordnest du den Namen später einem anderen Album zu, startet derselbe Taster dieses. Wird der Name entfernt, steht er in der Liste mit dem Zusatz „nicht mehr vorhanden“, und der Taster startet nichts.
-
-Das Album startet wie ein Tipp auf seine Kachel im Display (Player-Seite, Hörzeiten, Verlauf). Ein Album kann eine Aufnahme auf der SD-Karte, vom NAS, ein Podcast, ein Sender oder ein Eintrag von Spotify sein; Künstler-Cover und Ordner mit mehreren Alben lassen sich nicht zuordnen.
-
-### Album abspielen
-
-Mit **Album abspielen** startet ein Taster ein bestimmtes Album, zum Beispiel ein Hörspiel für das Kind, ohne Display und ohne NFC-Tag. Du brauchst dafür zwei Schritte:
+Mit **Album abspielen mit Taster** startet ein Taster ein bestimmtes Album, zum Beispiel ein Hörspiel für das Kind, ohne Display und ohne NFC-Tag. Du brauchst dafür zwei Schritte:
 
 1. In der **Bibliothek** das Album öffnen und neben **NFC-Tag** auf **Button zuordnen** tippen (der Knopf erscheint nur, solange diese Erweiterung installiert ist). Einen **Namen** eintragen, etwa „Rot“ oder „Gute Nacht“, und auf **Zuordnen** tippen. Ein Album kann mehrere Namen haben; mit **Entfernen** neben dem Namen löst du ihn wieder. Gehört der Name schon zu einem anderen Album, fragt die App, ob er zu diesem wechseln soll.
-2. Hier bei dem Taster als Aktion **Album abspielen** wählen. Rechts daneben erscheint die Liste der Namen; dort den Namen wählen.
+2. Hier bei dem Taster als Aktion **Album abspielen mit Taster** wählen. Rechts daneben erscheint die Liste der Namen; dort den Namen wählen.
 
 Der Taster hängt am **Namen**, nicht am Album: Ordnest du den Namen später einem anderen Album zu, startet derselbe Taster dieses. Wird der Name entfernt, steht er in der Liste mit dem Zusatz „nicht mehr vorhanden“, und der Taster startet nichts.
 

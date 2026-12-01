@@ -780,7 +780,7 @@ test('album action: the manifest has the album list beside every action, the dis
     assert.deepEqual(m.settings[list.key], { type: 'string', default: '', quiet: true }, list.key)
     assert.equal(list.choices, undefined, 'the choices come from the route')
   }
-  assert.equal(source.ACTION_LABELS.album, 'Album abspielen')
+  assert.equal(source.ACTION_LABELS.album, 'Album abspielen mit Taster')
 })
 
 // ---------- the routes of the albums, with a host of the test's own ----------
