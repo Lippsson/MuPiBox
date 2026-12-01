@@ -1,7 +1,7 @@
 {
   "id": "buttons",
   "name": "Buttons & GPIO Input",
-  "version": "1.8.2",
+  "version": "1.8.3",
   "description": "Physische Taster an den GPIO-Pins steuern die Box: Play/Pause, Titel, Lautstärke und mehr. Mit Tastern für kurzes und langes Drücken (Dual Action) und Doppeltastern mit sechs Funktionen. Die Einstellungen stehen unter Einstellungen › Buttons & GPIO Input.",
   "hostApi": 21,
   "resources": {},
@@ -1374,7 +1374,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -1489,7 +1489,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -1654,7 +1654,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -1769,7 +1769,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -1934,7 +1934,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -2049,7 +2049,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -2214,7 +2214,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -2329,7 +2329,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -2494,7 +2494,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -2609,7 +2609,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -2774,7 +2774,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -2889,7 +2889,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -3060,7 +3060,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -3175,7 +3175,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -3290,7 +3290,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -3405,7 +3405,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -3520,7 +3520,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -3635,7 +3635,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -3805,7 +3805,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -3920,7 +3920,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -4035,7 +4035,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -4150,7 +4150,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -4265,7 +4265,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",
@@ -4380,7 +4380,7 @@
           },
           {
             "value": "address",
-            "label": "IP-Adresse der Box als QR-Code anzeigen"
+            "label": "(OLED) IP-Adresse als QR-Code anzeigen"
           },
           {
             "value": "screen",

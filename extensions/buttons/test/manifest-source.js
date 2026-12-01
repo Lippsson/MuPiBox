@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { BUTTONS, TWINS, ACTIONS } = require('../inputs.js')
 
-const VERSION = '1.8.2'
+const VERSION = '1.8.3'
 
 const ACTION_LABELS = {
   none: 'Keine Aktion',
@@ -22,7 +22,7 @@ const ACTION_LABELS = {
   shuffle: 'Zufallswiedergabe an/aus',
   repeat: 'Repeat all/one/off',
   output: 'Ausgabe wechseln',
-  address: 'IP-Adresse der Box als QR-Code anzeigen',
+  address: '(OLED) IP-Adresse als QR-Code anzeigen',
   screen: 'OLED-Anzeige wechseln (Voll / Mix / Kompakt)',
   stop: 'Stopp',
   shutdown: 'Box ausschalten',

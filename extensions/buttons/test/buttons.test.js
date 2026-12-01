@@ -453,7 +453,7 @@ test('the two actions of the OLED display are routes of that extension: the addr
   await actions.do('address')
   await actions.do('screen')
   assert.deepEqual(calls, [`POST ${A}/api/ext/oled/address`, `POST ${A}/api/ext/oled/mode`])
-  assert.equal(source.ACTION_LABELS.address, 'IP-Adresse der Box als QR-Code anzeigen')
+  assert.equal(source.ACTION_LABELS.address, '(OLED) IP-Adresse als QR-Code anzeigen')
   assert.equal(source.ACTION_LABELS.screen, 'OLED-Anzeige wechseln (Voll / Mix / Kompakt)')
 })
 

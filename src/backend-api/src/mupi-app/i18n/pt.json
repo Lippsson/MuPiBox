@@ -4818,5 +4818,6 @@
  "Das konnte nicht gespeichert werden.": "Não foi possível guardar.",
  "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Com este nome escolhe o álbum em Definições › Buttons & GPIO Input em «Reproduzir álbum com botão».",
  "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Cada botão liga o seu pino GPIO ao GND (massa); não é necessária resistência. Escolha um pino livre para cada botão e o que ele deve fazer. Os pinos já em uso (interruptor de energia, LED, ventoinha, placa de som, botão rotativo, outras extensões) não podem ser escolhidos. Os módulos táteis como o TTP223 levam o pino a HIGH: cada botão tem para isso o interruptor «Ativo em HIGH». Com «Reproduzir álbum com botão», um botão inicia um álbum a que deu um nome na biblioteca em «Atribuir botão».",
- "Album abspielen mit Taster": "Reproduzir álbum com botão"
+ "Album abspielen mit Taster": "Reproduzir álbum com botão",
+ "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Mostrar o endereço IP como código QR"
 }
