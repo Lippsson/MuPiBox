@@ -4,6 +4,8 @@
 //                                            windDirAvg, pressure, rainPast24, rainNext24 (the rain of the last and of the next 24 hours; null when not known), tempMin, tempMax, humMin, humMax, pressMin,
 //                                            pressMax, trend: { temp, hum, press } (-1, 0, 1) }
 //   GET /api/ext/weather/places?q=name  -> [{ label, values: { placeName, lat, lon } }]
+//   GET /api/ext/weather/forecast       -> { available, zone, hours: [{ t, from, temp, wind, gust, dir, hum, press, rain, pop, symbol, cloud }] } (SMHI only: the
+//                                            steps of the next ten days for the detail page of the display; the wind in km/h, `available: false` for the others)
 
 // (the weather servers give new values in steps of their own - MET Norway says when in its `Expires` header, Open-Meteo has a value
 // every 15 minutes - so the box asks again only when a new answer is due, and then at most once a minute while it is not there yet)
@@ -184,6 +186,41 @@ function smhiAsMet(body) {
       }),
     },
   }
+}
+
+/**
+ * The whole forecast of SMHI for the detail page of the display (the table and the charts): the steps of the model for the next ten days -
+ * one an hour for the first days, later one every 3, 6 and 12 hours. Each step is `{ t, from, temp, wind, gust, dir, hum, press, rain, pop,
+ * symbol, cloud }`: `t` the moment it holds for and `from` where the interval of its rain begins (ms); the wind in km/h, the rain in mm that
+ * fell in the interval, `pop` the chance of rain in percent, `symbol` the weather symbol (1 - 27), `cloud` the cover in oktas. Missing values
+ * are null.
+ */
+function smhiForecast(body) {
+  const series = body?.timeSeries
+  if (!Array.isArray(series) || series.length === 0) throw new Error('no forecast')
+  const num = (v) => (Number.isFinite(v) && Math.abs(v) < 9000 ? v : null)
+  const kmh = (v) => (num(v) === null ? null : round(v * 3.6))
+  return series
+    .map((entry) => {
+      const d = entry?.data ?? {}
+      const t = Date.parse(entry?.time)
+      const from = Date.parse(entry?.intervalParametersStartTime)
+      return {
+        t,
+        from: Number.isFinite(from) && from < t ? from : t - HOUR_MS,
+        temp: num(d.air_temperature),
+        wind: kmh(d.wind_speed),
+        gust: kmh(d.wind_speed_of_gust),
+        dir: num(d.wind_from_direction),
+        hum: num(d.relative_humidity),
+        press: num(d.air_pressure_at_mean_sea_level),
+        rain: num(d.precipitation_amount_mean),
+        pop: num(d.probability_of_precipitation),
+        symbol: num(d.symbol_code),
+        cloud: num(d.cloud_area_fraction),
+      }
+    })
+    .filter((h) => Number.isFinite(h.t))
 }
 
 /** The station a report of Bright Sky comes from: `{ station, stationKm }` (the name as a name, not in capitals); nothing when it is not named. */
@@ -433,6 +470,54 @@ exports.activate = (host) => {
     }
   })
 
+  // The forecast of the next days for the detail page of the display (SMHI only: the other servers give the dials, not this). One answer
+  // of the model holds for an hour; the box asks again when it is due (at most once a minute), and keeps the last one when SMHI is away.
+  const forecasts = new Map() // lat:lon -> { at, created, hours, pending }
+  async function forecastOf(lat, lon) {
+    const key = `${lat}:${lon}`
+    const entry = forecasts.get(key)
+    const now = Date.now()
+    if (entry?.hours && (now < entry.created + HOUR_MS || now - entry.at < MIN_CACHE_MS)) return entry
+    if (entry?.pending) return entry.pending
+    const pending = getJson(`https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/${lon.toFixed(4)}/lat/${lat.toFixed(4)}/data.json`).then(
+      (body) => {
+        const created = Date.parse(body?.createdTime ?? '')
+        const fresh = { at: Date.now(), created: Number.isFinite(created) ? created : Date.now(), hours: smhiForecast(body) }
+        for (const k of forecasts.keys()) if (k !== key) forecasts.delete(k)
+        forecasts.set(key, fresh)
+        return fresh
+      },
+      (error) => {
+        if (entry?.hours) {
+          forecasts.set(key, { ...entry, at: Date.now(), pending: undefined })
+          return entry
+        }
+        forecasts.delete(key)
+        throw error
+      },
+    )
+    forecasts.set(key, { ...entry, pending })
+    return pending
+  }
+
+  host.route('get', '/forecast', async (_req, res) => {
+    const s = await host.settings()
+    res.set('Cache-Control', 'no-store')
+    if (providerOf(s) !== 'smhi' || !Number.isFinite(s.lat) || !Number.isFinite(s.lon)) {
+      res.json({ available: false })
+      return
+    }
+    try {
+      const { hours } = await forecastOf(s.lat, s.lon)
+      const now = Date.now()
+      // (the steps that are over do not matter: the one that holds for the hour that is running is the first)
+      res.json({ available: true, provider: 'smhi', zone: zones.get(`${s.lat}:${s.lon}`) ?? 'Europe/Stockholm', hours: hours.filter((h) => h.t > now - HALF_HOUR_MS) })
+    } catch (error) {
+      host.log.warn(`[Extension weather] forecast: ${error}`)
+      res.status(502).json({ available: false, error: 'no answer from the weather server' })
+    }
+  })
+
   // The button "Änderungen übernehmen" of the settings page: the settings of the look are saved without a reload of the display (they are
   // `quiet`), so that several can be changed one after the other; this loads the display's page again - and the display opens the
   // weather page again when it has loaded (it asks /reopen for that).
@@ -494,4 +579,4 @@ exports.activate = (host) => {
   })
 }
 
-exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, parseBrightSky, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }
+exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, smhiForecast, parseBrightSky, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }

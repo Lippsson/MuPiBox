@@ -29,6 +29,17 @@ Inställningarna finns på en egen sida, **Väder**, under **Inställningar**, i
 
 Regnmätaren visar två värden i två displayer, som vindriktningen: **last 24h** (vad som har fallit de senaste 24 timmarna) och **next 24h** (vad som är prognosticerat för de närmaste 24 timmarna). Visaren visar de senaste 24 timmarna, och skalan räcker för det större av de två värdena. **MET Norway** och **SMHI** har bara prognosen; boxen hämtar då de senaste 24 timmarna från **Open-Meteo**. Går det inte att nå står det ett streck där, och visaren visar de närmaste 24 timmarna.
 
+## Prognosen (bara SMHI)
+
+Med **SMHI** som väderserver öppnar ett tryck på en mätare **prognosen för de närmaste tio dagarna**: en sida med flikarna **Tabell**, **Temperatur**, **Nederbörd** och **Vind**. Vilken flik som öppnas först beror på mätaren: temperaturmätaren öppnar temperaturdiagrammet, regnmätaren nederbördsdiagrammet, de två vindmätarna vinddiagrammet, luftfuktighet och lufttryck tabellen. **✕** uppe till höger går tillbaka till mätarna.
+
+- **Tabell:** för varje tidpunkt vädersymbolen, temperaturen, nederbörden (med regnrisken), vinden (byar inom parentes och en pil för vart den blåser), luftfuktigheten och lufttrycket, uppdelat per dag.
+- **Diagram:** tiden går åt höger, en svepning åt sidan visar de senare dagarna. Temperaturen är en linje med dagens högsta och lägsta värde, nederbörden är staplar, vinden en linje för styrkan och en streckad för byarna, med pilar överst för riktningen.
+- De första dagarna finns varje timme, sedan i steg om 3, 6 och 12 timmar (nederbörden är mängden per steg).
+- Enheterna är de valda (°C eller °F, mm eller inch, km/h, m/s, mph eller knop, hPa ...), dagarna skrivs på boxens språk.
+
+Med de andra väderservrarna öppnar ett tryck på en mätare ingenting. För en plats utanför SMHI:s område står det på sidan att det inte finns någon prognos.
+
 ## Språk
 
 Alla texter i väderbilden på displayen (mätarnas namn, väderstrecken, ”senaste 24 h” och ”nästa 24 h”, raden längst ned) står på boxens språk, det du har ställt in för boxen. Ändras språket gäller det nästa gång väderbilden öppnas.

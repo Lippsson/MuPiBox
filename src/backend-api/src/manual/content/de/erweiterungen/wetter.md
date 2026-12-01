@@ -29,6 +29,17 @@ Die Einstellungen stehen auf einer eigenen Seite **Wetter** unter **Einstellunge
 
 Die Regenuhr zeigt zwei Werte in zwei Anzeigen, wie die Windrichtung: **last 24h** (was in den letzten 24 Stunden gefallen ist) und **next 24h** (was für die nächsten 24 Stunden vorhergesagt ist). Der Zeiger zeigt die letzten 24 Stunden, die Skala reicht für den größeren der beiden Werte. Bei **MET Norway** und **SMHI** gibt es nur die Vorhersage; die letzten 24 Stunden holt die Box dann von **Open-Meteo**. Ist das nicht erreichbar, steht dort ein Strich und der Zeiger zeigt die nächsten 24 Stunden.
 
+## Die Vorhersage (nur SMHI)
+
+Ist **SMHI** der Wetterserver, öffnet ein Tipp auf eine Uhr die **Vorhersage der nächsten zehn Tage**: eine Seite mit den Reitern **Tabelle**, **Temperatur**, **Niederschlag** und **Wind**. Welcher Reiter zuerst erscheint, hängt von der Uhr ab: die Temperaturuhr öffnet das Temperaturdiagramm, die Regenuhr das Niederschlagsdiagramm, die beiden Windanzeigen das Winddiagramm, Luftfeuchte und Luftdruck die Tabelle. Mit dem **✕** oben rechts geht es zurück zu den Uhren.
+
+- **Tabelle:** je Zeitpunkt das Wettersymbol, die Temperatur, der Niederschlag (mit der Regenwahrscheinlichkeit), der Wind (mit Böen in Klammern und einem Pfeil, wohin er weht), die Luftfeuchte und der Luftdruck, gegliedert nach Tagen.
+- **Diagramme:** die Zeit läuft nach rechts, ein Wisch zur Seite zeigt die späteren Tage. Die Temperatur ist eine Linie mit dem höchsten und tiefsten Wert jedes Tages, der Niederschlag sind Säulen, der Wind eine Linie für die Stärke und eine gestrichelte für die Böen, mit Pfeilen oben für die Richtung.
+- Die ersten Tage gibt es stündlich, danach in Schritten von 3, 6 und 12 Stunden (der Niederschlag ist die Menge je Schritt).
+- Die Einheiten sind die gewählten (°C oder °F, mm oder inch, km/h, m/s, mph oder Knoten, hPa …), die Tage stehen in der Sprache der Box.
+
+Bei den anderen Wetterservern öffnet ein Tipp auf eine Uhr nichts. Für einen Ort außerhalb des Gebiets von SMHI steht auf der Seite, dass es dort keine Vorhersage gibt.
+
 ## Sprache
 
 Alle Texte der Wetteranzeige am Display (Namen der Uhren, Himmelsrichtungen, „letzte 24 h“ und „nächste 24 h“, die Zeile unten) stehen in der Sprache der Box, also der Sprache, die du für die Box eingestellt hast. Ändert sich die Sprache, gilt sie beim nächsten Öffnen der Wetteranzeige.

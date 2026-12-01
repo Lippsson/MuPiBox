@@ -1,9 +1,11 @@
 // The weather, display part: a "Wetter" tab after the categories (when a place is chosen in the app) that opens a full-screen page with
 // measuring dials - temperature, humidity, wind speed, wind direction, pressure and rain. The dials are the SteelSeries gauges
 // (steelseries.js, BSD-2, see LICENSE-steelseries.md), which come with the extension, so the display draws them without the internet;
-// the values come from the API part (api.js), which the page asks every minute.
+// the values come from the API part (api.js), which the page asks every minute. With SMHI as the weather server a tap on a dial opens the
+// forecast of the next days as a table and as charts (detail.js).
 
 import { TEXTS, textsFor, fill } from './texts.js'
+import { mountDetail, tabForDial } from './detail.js'
 
 /**
  * How often the open page asks the box: every minute. The weather servers give new answers in steps of their own (MET Norway about
@@ -43,6 +45,24 @@ export const UNITS = {
 }
 const UNIT_DEFAULTS = { temp: 'c', rain: 'mm', press: 'hpa', wind: 'kmh' }
 const UNIT_KEYS = { temp: 'tempUnit', rain: 'rainUnit', press: 'pressUnit', wind: 'windUnit' }
+
+/** What the detail page needs to count the answers of the box over to the chosen units: the functions, the unit texts and the decimals. */
+export function convFor(settings, tx = TEXTS.de) {
+  const u = unitsOf(settings)
+  const T = UNITS.temp[u.temp]
+  const R = UNITS.rain[u.rain]
+  const W = UNITS.wind[u.wind]
+  const P = UNITS.press[u.press]
+  return {
+    temp: T.from,
+    rain: R.from,
+    wind: W.from,
+    press: P.from,
+    units: { temp: T.label, rain: R.label, wind: W.label, press: P.label },
+    decimals: { temp: T.decimals, rain: R.decimals, wind: W.decimals, press: P.decimals },
+    decimal: tx.decimal,
+  }
+}
 
 /** The chosen units of the settings (an unknown or missing one is the default: °C, mm, hPa, km/h). */
 export function unitsOf(settings) {
@@ -271,11 +291,13 @@ export function activate(api) {
 
   // (the texts in the language of the box: asked when the page opens, so a change of the language shows at once)
   let tx = TEXTS.en
+  let lang = 'en'
   async function loadLanguage() {
     try {
       const response = await fetch(`${api.apiUrl}/config`)
       const config = response.ok ? await response.json() : null
       tx = textsFor(config?.displayLanguage)
+      lang = typeof config?.displayLanguage === 'string' && config.displayLanguage ? config.displayLanguage.slice(0, 2) : lang
     } catch {
       // (the last language stays)
     }
@@ -311,6 +333,28 @@ export function activate(api) {
         let lastKey = ''
         let lastValues = '' // the values the dials show, as text
         let total = 6 // how many dials there are (set when they are drawn)
+        // (the detail page with the forecast: opened by a tap on a dial, with SMHI as the weather server)
+        let detail = null
+        let forecast = null
+        let forecastAt = 0
+        const closeDetail = () => {
+          detail?.destroy()
+          detail = null
+        }
+        const openDetail = async (initial) => {
+          if (detail) return
+          const page = mountDetail(content, { conv: convFor(settings, tx), tx, lang, initial, onClose: closeDetail })
+          detail = page
+          // (the box keeps the forecast for an hour: a page that is opened again within five minutes shows what it has)
+          if (!forecast || Date.now() - forecastAt > 5 * 60 * 1000) {
+            const answer = await api.fetchApi('/forecast')
+            if (answer?.available) {
+              forecast = answer
+              forecastAt = Date.now()
+            }
+          }
+          if (!closed && detail === page) page.setForecast(forecast)
+        }
 
         // (the dials side by side as large as the page allows: not higher than the page lets room for a line of text under the
         // dial, the status line at the bottom and the scroll bar; two at the least, as many as fit on a wide page)
@@ -340,6 +384,7 @@ export function activate(api) {
           for (const dial of dials) {
             const cell = document.createElement('div')
             cell.style.cssText = 'flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;scroll-snap-align:start'
+            cell.dataset.dial = dial.id
             const canvas = document.createElement('canvas')
             const caption = document.createElement('div')
             caption.style.cssText = 'height:26px;display:flex;align-items:center;gap:14px;font:500 15px/1 var(--ion-font-family,inherit);opacity:.85;white-space:nowrap'
@@ -430,7 +475,9 @@ export function activate(api) {
 
         // A mouse drags the row too (a finger swipes it by itself)
         let drag = null
+        let moved = false // a drag of the mouse is not a tap
         row.addEventListener('pointerdown', (e) => {
+          moved = false
           if (e.pointerType !== 'mouse') return
           drag = { x: e.clientX, left: row.scrollLeft }
           row.style.scrollSnapType = 'none'
@@ -438,7 +485,9 @@ export function activate(api) {
           row.setPointerCapture(e.pointerId)
         })
         row.addEventListener('pointermove', (e) => {
-          if (drag) row.scrollLeft = drag.left - (e.clientX - drag.x)
+          if (!drag) return
+          if (Math.abs(e.clientX - drag.x) > 6) moved = true
+          row.scrollLeft = drag.left - (e.clientX - drag.x)
         })
         const letGo = () => {
           if (!drag) return
@@ -448,6 +497,16 @@ export function activate(api) {
         }
         row.addEventListener('pointerup', letGo)
         row.addEventListener('pointercancel', letGo)
+        // A tap on a dial (not a swipe, which the browser does not count as one) opens the forecast - the mouse has captured the pointer,
+        // so the dial is found by where the tap was
+        row.addEventListener('click', (e) => {
+          if (moved || data?.provider !== 'smhi') return
+          const cell = [...row.children].find((c) => {
+            const r = c.getBoundingClientRect()
+            return e.clientX >= r.left && e.clientX <= r.right
+          })
+          if (cell?.dataset.dial) void openDetail(tabForDial(cell.dataset.dial))
+        })
 
         const refresh = async () => {
           const answer = await api.fetchApi('/data')
@@ -501,6 +560,7 @@ export function activate(api) {
         const timer = setInterval(() => void refresh(), REFRESH_MS)
         return () => {
           closed = true
+          closeDetail()
           remember(false)
           clearInterval(timer)
           clearTimeout(resizeTimer)

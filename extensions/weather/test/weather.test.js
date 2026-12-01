@@ -403,3 +403,60 @@ test('the status lines of the settings page name the station of the DWD, and the
   assert.equal(out.station, 'Frankfurt/Main-Westend')
   assert.equal(out.stationKm, 5.6)
 })
+
+test('the forecast of SMHI for the detail page: km/h, the interval of the rain, missing values are null', () => {
+  const body = {
+    createdTime: '2026-12-01T23:18:03Z',
+    timeSeries: [
+      { time: '2026-12-02T00:00:00Z', intervalParametersStartTime: '2026-12-01T23:00:00Z', data: { air_temperature: 4.5, wind_speed: 5, wind_speed_of_gust: 12.5, wind_from_direction: 202, relative_humidity: 89, air_pressure_at_mean_sea_level: 1019.2, precipitation_amount_mean: 0.3, probability_of_precipitation: 20, symbol_code: 4, cloud_area_fraction: 8 } },
+      { time: '2026-12-08T12:00:00Z', intervalParametersStartTime: '2026-12-08T00:00:00Z', data: { air_temperature: 9999, wind_speed: 9999, precipitation_amount_mean: 1.2, symbol_code: 6 } },
+      { time: 'nonsense', data: {} },
+    ],
+  }
+  const hours = _test.smhiForecast(body)
+  assert.equal(hours.length, 2, 'a step without a time is dropped')
+  assert.deepEqual(hours[0], { t: Date.parse('2026-12-02T00:00:00Z'), from: Date.parse('2026-12-01T23:00:00Z'), temp: 4.5, wind: 18, gust: 45, dir: 202, hum: 89, press: 1019.2, rain: 0.3, pop: 20, symbol: 4, cloud: 8 })
+  // (a step of twelve hours: its rain fell over the twelve hours before it; what 9999 says is not there)
+  assert.equal(hours[1].t - hours[1].from, 12 * 3600 * 1000)
+  assert.equal(hours[1].temp, null)
+  assert.equal(hours[1].wind, null)
+  assert.equal(hours[1].rain, 1.2)
+  assert.throws(() => _test.smhiForecast({ timeSeries: [] }), /no forecast/)
+})
+
+test('/forecast: only with SMHI and a place; the steps that are over are left out; the answer is kept for an hour', async () => {
+  const realFetch = global.fetch
+  let calls = 0
+  const now = Date.now()
+  const at = (h) => new Date(Math.floor(now / 3600000) * 3600000 + h * 3600000).toISOString()
+  global.fetch = async () => {
+    calls++
+    return {
+      ok: true,
+      headers: { get: () => null },
+      json: async () => ({ createdTime: new Date().toISOString(), timeSeries: [-3, -1, 1, 2].map((h) => ({ time: at(h), intervalParametersStartTime: at(h - 1), data: { air_temperature: h, wind_speed: 2 } })) }),
+    }
+  }
+  try {
+    const routes = {}
+    let provider = 'smhi'
+    require('../api.js').activate({ route: (_m, path, handler) => (routes[path] = handler), settings: async () => ({ provider, lat: 58.2, lon: 14.6 }), log: { warn() {} } })
+    const ask = async () => {
+      let out
+      await routes['/forecast']({}, { set() { return this }, status() { return this }, json: (v) => (out = v) })
+      return out
+    }
+    provider = 'metno'
+    assert.deepEqual(await ask(), { available: false })
+    assert.equal(calls, 0)
+    provider = 'smhi'
+    const answer = await ask()
+    assert.equal(answer.available, true)
+    assert.equal(answer.zone, 'Europe/Stockholm')
+    assert.deepEqual(answer.hours.map((h) => h.temp), [1, 2], 'what is more than half an hour over is not sent')
+    await ask()
+    assert.equal(calls, 1, 'one question an hour')
+  } finally {
+    global.fetch = realFetch
+  }
+})
