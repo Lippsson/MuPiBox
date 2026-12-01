@@ -882,3 +882,108 @@ test('album start: a box without the DSI display starts the album itself, throug
     global.fetch = realFetch
   }
 })
+
+// ---------- albums that are gone from the library ----------
+
+test('forget: the names go with their albums - one album, an entry by its id, a folder and everything below it', () => {
+  const data = albums.emptyData()
+  const a = album()
+  const b = album({ title: 'Folge 2', libraryPath: 'audiobook/Bibi/Folge 2' })
+  const c = album({ title: 'Anderes', libraryPath: 'audiobook/Bibi Blocksberg/Folge 1' })
+  const feed = { type: 'rss', category: 'other', artist: 'Podcast', id: 'https://feed.test/a' }
+  const nas = { type: 'nas', nasPath: '/music/A/B', title: 'B' }
+  const nas2 = { type: 'nas', nasPath: '/music/A/B2', title: 'B2' }
+  for (const [name, media] of [['a', a], ['b', b], ['c', c], ['feed', feed], ['nas', nas], ['nas2', nas2]]) assert.equal(albums.assign(data, { name, media }).ok, true)
+  // (nothing named: nothing goes; a path that is only the start of a name does not match it)
+  assert.deepEqual(albums.forget(data, {}), [])
+  assert.deepEqual(albums.forget(data, { libraryPath: '' , nasPath: '' }), [])
+  assert.deepEqual(albums.forget(data, { libraryPath: 'audiobook/Bibi' }).sort(), ['a', 'b'], 'the folder and what is below it, not "Bibi Blocksberg"')
+  assert.deepEqual(albums.forget(data, { media: [{ ...feed, title: 'renamed' }, { type: 'library' }] }), ['feed'], 'the same entry, whatever it is called now')
+  assert.deepEqual(albums.forget(data, { nasPath: '/music/A/B/' }), ['nas'])
+  assert.deepEqual(albums.choices(data).map((x) => x.value), ['c', 'nas2'])
+  assert.deepEqual(albums.forget(data, { media: 'x' }), [])
+})
+
+test('gone: a name is marked when a press found its album missing, and is clean again when the album is there or the name is given anew', () => {
+  const data = albums.emptyData()
+  albums.assign(data, { name: 'Rot', media: album() })
+  assert.equal(albums.setGone(data, 'rot', false), false, 'nothing to change')
+  assert.equal(albums.setGone(data, 'rot', true), true)
+  assert.equal(albums.setGone(data, 'rot', true), false)
+  assert.deepEqual(albums.choices(data), [{ value: 'Rot', label: 'Rot – Folge 1 – Bibi', gone: true }])
+  // (it is kept in the file)
+  assert.equal(albums.readData(JSON.parse(JSON.stringify(data))).items.rot.gone, true)
+  assert.equal(albums.setGone(data, 'Rot', false), true)
+  assert.equal(albums.choices(data)[0].gone, undefined)
+  assert.equal(albums.setGone(data, 'nobody', true), false)
+  albums.setGone(data, 'Rot', true)
+  albums.assign(data, { name: 'Rot', media: album() })
+  assert.equal(albums.choices(data)[0].gone, undefined, 'given anew')
+})
+
+test('album start: an album that is gone is not started - from the SD card, from the NAS, an entry of the library; what cannot be told is tried', async () => {
+  const media = fs.mkdtempSync(path.join(os.tmpdir(), 'media-'))
+  fs.mkdirSync(path.join(media, 'audiobook/Bibi/Folge 1'), { recursive: true })
+  const asked = []
+  let nasList = [{ nasPath: '/music/A/B' }]
+  let dataList = [{ type: 'rss', id: 'https://feed.test/a' }]
+  const realFetch = global.fetch
+  global.fetch = async (url) => {
+    asked.push(String(url))
+    if (String(url).includes('/api/nas/children')) return nasList === null ? { ok: false } : { ok: true, json: async () => nasList }
+    if (String(url).includes('/api/data')) return dataList === null ? { ok: false } : { ok: true, json: async () => dataList }
+    return { ok: true }
+  }
+  try {
+    const { host, call } = fakeHost({ paths: { media } })
+    const { startAlbum } = api.activate(host)
+    const names = {
+      sd: album(),
+      sdGone: album({ title: 'Weg', libraryPath: 'audiobook/Bibi/Weg' }),
+      nas: { type: 'nas', nasPath: '/music/A/B', title: 'B' },
+      feed: { type: 'rss', category: 'other', artist: 'P', id: 'https://feed.test/a' },
+      spotify: { type: 'spotify', id: 'abc', title: 'S' },
+    }
+    for (const [name, m] of Object.entries(names)) assert.equal((await call('post', '/assign', { name, media: m })).status, 200)
+    const started = async (name) => {
+      await startAlbum(name)
+      return Boolean((await call('get', '/pending')).body.media)
+    }
+    const goneOf = async (name) => (await call('get', '/names')).body.items.find((i) => i.value === name).gone === true
+    assert.equal(await started('sd'), true)
+    assert.equal(await started('sdGone'), false, 'a folder that is not on the card')
+    assert.equal(await goneOf('sdGone'), true, 'and the list says so')
+    assert.equal(await goneOf('sd'), false)
+    assert.equal(await started('nas'), true)
+    nasList = []
+    assert.equal(await started('nas'), false, 'a NAS folder that its parent does not list any more')
+    assert.equal(await goneOf('nas'), true)
+    nasList = null
+    assert.equal(await started('nas'), true, 'the NAS is away: it is tried, and the mark is gone again')
+    assert.equal(await goneOf('nas'), false)
+    assert.equal(await started('feed'), true)
+    dataList = []
+    assert.equal(await started('feed'), false, 'an entry that is not in the library any more')
+    dataList = null
+    assert.equal(await started('feed'), true)
+    asked.length = 0
+    assert.equal(await started('spotify'), true, 'a service that is asked online is not looked at')
+    assert.deepEqual(asked, [])
+    // (the file of the library is read the way the box serves it: the NAS parent of "/music/A/B" is "/music/A")
+    assert.ok(!asked.some((u) => u.includes('nas/children')))
+  } finally {
+    global.fetch = realFetch
+  }
+})
+
+test('forget route: the app tells what it deleted; only parents may', async () => {
+  const { host, call, routes } = fakeHost()
+  api.activate(host)
+  assert.equal(routes.get('post /forget').options?.session, true)
+  await call('post', '/assign', { name: 'a', media: album() })
+  await call('post', '/assign', { name: 'b', media: album({ title: 'B', libraryPath: 'audiobook/Bibi/B' }) })
+  assert.deepEqual((await call('post', '/forget', { libraryPath: 'audiobook/Bibi/B' })).body, { ok: true, removed: 1 })
+  assert.deepEqual((await call('post', '/forget', { media: [album()] })).body, { ok: true, removed: 1 })
+  assert.deepEqual((await call('post', '/forget', {})).body, { ok: true, removed: 0 })
+  assert.deepEqual((await call('get', '/names')).body, { items: [] })
+})

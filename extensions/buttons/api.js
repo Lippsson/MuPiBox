@@ -122,9 +122,40 @@ exports.activate = (host) => {
       log.warn(`[buttons] the player did not take the start: ${error?.message ?? error}`)
     }
   }
+  // Is the album still there? true / false, or null when it cannot be told (the NAS is away, a service that is asked online): then
+  // it is tried. Only what the box itself can see is looked at: a folder of the SD card, a folder of the NAS, an entry of the library.
+  const apiJson = async (route) => {
+    try {
+      const response = await fetch(`${host.apiUrl}${route}`, { signal: AbortSignal.timeout(6000) })
+      return response.ok ? await response.json() : null
+    } catch {
+      return null
+    }
+  }
+  const stillThere = async (media) => {
+    if (media.type === 'library' && media.libraryPath) {
+      const base = host.paths?.media
+      return typeof base === 'string' && base !== '' ? fs.existsSync(path.join(base, media.libraryPath)) : null
+    }
+    if (media.type === 'nas' && media.nasPath) {
+      const parent = media.nasPath.replace(/\/+$/, '').replace(/\/[^/]*$/, '')
+      if (parent === '') return null
+      const list = await apiJson(`/api/nas/children?path=${encodeURIComponent(parent)}`)
+      return Array.isArray(list) ? list.some((entry) => entry?.nasPath === media.nasPath) : null
+    }
+    if (media.type === 'rss' || media.type === 'radio') {
+      const list = await apiJson('/api/data')
+      return Array.isArray(list) ? list.some((entry) => entry?.type === media.type && entry?.id === media.id) : null
+    }
+    return null
+  }
   const startAlbum = async (name) => {
     const entry = albums.find(store, name)
     if (!entry) return log.warn(`[buttons] album "${name}" has no medium (any more)`)
+    // (a press finds out that the album is gone: nothing is started, and the name says so in the list of the settings)
+    const there = await stillThere(entry.media)
+    if (albums.setGone(store, name, there === false)) saveStore()
+    if (there === false) return log.warn(`[buttons] album "${entry.name}" (${entry.title}) is not in the library any more - nothing started`)
     pending = { seq: ++seq, media: entry.media, at: Date.now() }
     if (headless()) await deliver()
   }
@@ -212,6 +243,22 @@ exports.activate = (host) => {
       if (!albums.remove(store, req.body?.name)) return res.status(404).json({ ok: false, error: 'no_name', message: 'Diesen Button gibt es nicht mehr.' })
       if (!saveStore()) return res.status(500).json({ ok: false, error: 'not_saved', message: 'Das konnte nicht gespeichert werden.' })
       res.json({ ok: true })
+    },
+    { session: true },
+  )
+
+  // The library took albums away (deleted on the SD card, removed from the library): their names go too.
+  // { media: [...] } or { libraryPath } or { nasPath } - the folder and everything below it
+  host.route(
+    'post',
+    '/forget',
+    (req, res) => {
+      const removed = albums.forget(store, { media: req.body?.media, libraryPath: req.body?.libraryPath, nasPath: req.body?.nasPath })
+      if (removed.length > 0) {
+        saveStore()
+        log.info(`[buttons] names taken away with their albums: ${removed.join(', ')}`)
+      }
+      res.json({ ok: true, removed: removed.length })
     },
     { session: true },
   )

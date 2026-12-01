@@ -85,7 +85,7 @@ function readData(raw) {
     const name = cleanName(item?.name)
     const media = sanitizeMedia(item?.media)
     if (!name || !media || Object.keys(data.items).length >= MAX_ITEMS) continue
-    data.items[slot(name)] = { name, media, title: mediaLabel(media), cover: sanitizeImage(item.cover), assignedAt: Number(item.assignedAt) || 0 }
+    data.items[slot(name)] = { name, media, title: mediaLabel(media), cover: sanitizeImage(item.cover), assignedAt: Number(item.assignedAt) || 0, ...(item.gone === true ? { gone: true } : {}) }
   }
   return data
 }
@@ -105,6 +105,7 @@ function assign(data, { name, media, cover, replace = false, now = Date.now() })
   const different = old && albumKey(old.media) !== albumKey(kept)
   if (different && !replace) return { ok: false, error: 'exists', previous: old.title }
   if (!old && Object.keys(data.items).length >= MAX_ITEMS) return { ok: false, error: 'full' }
+  // (a name that is given again starts clean: the album may have come back)
   data.items[key] = { name: clean, media: kept, title: mediaLabel(kept), cover: sanitizeImage(cover) || sanitizeImage(kept.cover), assignedAt: now }
   return { ok: true, previous: different ? old.title : '' }
 }
@@ -128,11 +129,48 @@ function forMedium(data, media) {
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-/** The choices of the field "Album" of a button: [{ value: name, label }], by name. */
+/** The choices of the field "Album" of a button: [{ value: name, label, gone? }], by name (gone: a press found the album missing). */
 function choices(data) {
   return Object.values(data.items)
     .sort((a, b) => a.name.localeCompare(b.name))
-    .map((item) => ({ value: item.name, label: `${item.name} – ${item.title}`.slice(0, 120) }))
+    .map((item) => ({ value: item.name, label: `${item.name} – ${item.title}`.slice(0, 120), ...(item.gone ? { gone: true } : {}) }))
+}
+
+// is `value` the path `base` or a path below it
+const below = (value, base) => {
+  const root = String(base ?? '').replace(/\/+$/, '')
+  return root !== '' && (value === root || String(value ?? '').startsWith(`${root}/`))
+}
+
+/**
+ * Takes away the names of albums that are gone from the library: those of the media in `media` (the same album, whatever its title),
+ * and every album at or below `libraryPath` (a folder of the SD card) or `nasPath`. Returns the names that were taken away.
+ */
+function forget(data, { media = [], libraryPath = '', nasPath = '' } = {}) {
+  const keys = new Set(
+    (Array.isArray(media) ? media : [])
+      .slice(0, 300)
+      .map((m) => sanitizeMedia(m))
+      .filter(Boolean)
+      .map(albumKey),
+  )
+  const removed = []
+  for (const [key, item] of Object.entries(data.items)) {
+    if (keys.has(albumKey(item.media)) || below(item.media.libraryPath, libraryPath) || below(item.media.nasPath, nasPath)) {
+      delete data.items[key]
+      removed.push(item.name)
+    }
+  }
+  return removed
+}
+
+/** Notes that a press found the album of a name missing (or there again); true when that changed something. */
+function setGone(data, name, gone) {
+  const item = find(data, name)
+  if (!item || Boolean(item.gone) === gone) return false
+  if (gone) item.gone = true
+  else delete item.gone
+  return true
 }
 
 /** The player's address for a medium, the same the display builds for a tap on a tile (PlayerService.playMedia); null when there is none. */
@@ -165,4 +203,4 @@ function playerPathOf(media) {
   }
 }
 
-module.exports = { MAX_NAME, sanitizeMedia, mediaLabel, sanitizeImage, albumKey, cleanName, readData, emptyData, assign, remove, find, forMedium, choices, playerPathOf }
+module.exports = { MAX_NAME, sanitizeMedia, mediaLabel, sanitizeImage, albumKey, cleanName, readData, emptyData, assign, remove, find, forMedium, choices, forget, setGone, playerPathOf }

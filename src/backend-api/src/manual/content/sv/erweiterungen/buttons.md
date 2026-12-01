@@ -110,6 +110,8 @@ Med **Spela album med knapp** startar en knapp ett bestämt album - till exempel
 
 Knappen hör till **namnet**, inte till albumet: tilldelar du namnet senare ett annat album startar samma knapp det. Tas namnet bort står det kvar i listan med tillägget "finns inte längre" och knappen startar ingenting.
 
+**Om ett album försvinner från biblioteket:** Tar du bort det i appen (ett album eller en mapp på SD-kortet, en post i biblioteket) tar appen bort dess knappnamn också. Om ett album saknas först senare, till exempel för att dess mapp på NAS raderades, märker nästa tryck på knappen det: ingenting startar och namnet markeras "finns inte längre" i listan. När albumet är tillbaka fungerar knappen igen. Om NAS bara inte kan nås just nu görs ett försök att starta ändå.
+
 Albumet startar som ett tryck på dess ruta på displayen (spelarsidan, lyssningstider, historik). Det kan vara en inspelning på SD-kortet, från NAS, en podd, en kanal eller en post från Spotify; en artistbild eller en mapp med flera album kan inte tilldelas.
 
 ## Om en knapp inte reagerar

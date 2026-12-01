@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { BUTTONS, TWINS, ACTIONS } = require('../inputs.js')
 
-const VERSION = '1.8.1'
+const VERSION = '1.8.2'
 
 const ACTION_LABELS = {
   none: 'Keine Aktion',

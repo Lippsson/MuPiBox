@@ -110,6 +110,8 @@ Mit **Album abspielen mit Taster** startet ein Taster ein bestimmtes Album, zum 
 
 Der Taster hängt am **Namen**, nicht am Album: Ordnest du den Namen später einem anderen Album zu, startet derselbe Taster dieses. Wird der Name entfernt, steht er in der Liste mit dem Zusatz „nicht mehr vorhanden“, und der Taster startet nichts.
 
+**Wenn ein Album aus der Bibliothek verschwindet:** Löschst du es in der App (ein Album oder einen Ordner auf der SD-Karte, einen Eintrag der Bibliothek), nimmt die App seinen Button-Namen mit weg. Fehlt ein Album erst später, etwa weil sein Ordner auf dem NAS gelöscht wurde, merkt das der nächste Tastendruck: Es startet nichts, und der Name steht in der Liste mit dem Zusatz „nicht mehr vorhanden“. Ist das Album wieder da, geht der Taster wieder. Ist das NAS nur gerade nicht erreichbar, wird der Start trotzdem versucht.
+
 Das Album startet wie ein Tipp auf seine Kachel im Display (Player-Seite, Hörzeiten, Verlauf). Ein Album kann eine Aufnahme auf der SD-Karte, vom NAS, ein Podcast, ein Sender oder ein Eintrag von Spotify sein; Künstler-Cover und Ordner mit mehreren Alben lassen sich nicht zuordnen.
 
 ## Wenn ein Taster nicht reagiert

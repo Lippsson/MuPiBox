@@ -110,6 +110,8 @@ With **Play album with button** a button starts one particular album - an audio 
 
 The button is tied to the **name**, not to the album: if you later assign the name to another album, the same button starts that one. If the name is removed, it stays in the list marked "no longer exists" and the button starts nothing.
 
+**If an album disappears from the library:** If you delete it in the app (an album or a folder on the SD card, an entry of the library), the app takes its button name away too. If an album goes missing later, say because its folder on the NAS was deleted, the next press of the button notices: nothing starts, and the name is marked "no longer exists" in the list. When the album is back, the button works again. If the NAS is just not reachable at the moment, the start is tried anyway.
+
 The album starts as a tap on its tile on the display does (player page, listening times, history). It can be a recording on the SD card, from the NAS, a podcast, a station or a Spotify entry; an artist cover or a folder with several albums cannot be assigned.
 
 ## If a button does not react

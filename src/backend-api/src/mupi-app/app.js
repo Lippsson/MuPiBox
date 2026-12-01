@@ -3355,6 +3355,7 @@ async function removeLibEntries(items, { subscriptionEnded = false } = {}) {
     const r = await api('/api/delete-many', { method: 'POST', body: { entries: part.map((it) => ({ index: libPlace(it), original: ids(it) })) } })
     if (!libWriteOk(r)) return done
     done += part.length
+    forgetButtons({ media: part.map(nfcMediaOfEntry) })
   }
   return done
 }
@@ -4074,6 +4075,7 @@ function deleteLocal(path, name, what) {
     const d = await api(`${API}/local/delete`, { method: 'POST', body: { path } })
     if (!d.ok) return toast(errorText(d), 'info')
     toast('Gelöscht')
+    forgetButtons({ libraryPath: path })
     libReload()
   })
 }
@@ -4418,6 +4420,14 @@ function buttonAssignHtml() {
   const ext = buttonsExt()
   if (!ext) return ''
   return `<button type="button" class="btn" data-btnassign>${icon(ext.icon || 'plug', 18)}Button zuordnen</button>`
+}
+
+// Albums that are gone from the library lose their button names: the extension keeps no copy of the library, so it is told what went
+// (`body`: { media: [...] } for entries, { libraryPath } for a folder of the SD card). Without an answer nothing is lost - a press of
+// a button finds out that an album is missing, too.
+function forgetButtons(body) {
+  if (!buttonsExt()) return
+  void api(`${BUTTONS_ROUTE}/forget`, { method: 'POST', body, timeoutMs: 10000 })
 }
 
 // media: what the display starts (the same the NFC sheet gets); back: reopens the sheet this came from
@@ -18356,7 +18366,8 @@ function extFormMount(sheet, e, fields, saved, redraw) {
         select.append(option)
       }
       add('', tr(items.length > 0 ? 'Album wählen' : 'Noch kein Album zugeordnet'))
-      for (const c of items) add(c.value, String(c.label ?? c.value).slice(0, 120))
+      // (gone: a press of a button found the album of this name missing)
+      for (const c of items) add(c.value, `${String(c.label ?? c.value).slice(0, 120)}${c.gone === true ? ` (${tr('nicht mehr vorhanden')})` : ''}`)
       if (now !== '' && !items.some((c) => c.value === now)) add(now, `${now} (${tr('nicht mehr vorhanden')})`)
       select.value = now
     }
