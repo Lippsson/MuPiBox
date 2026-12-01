@@ -18,6 +18,18 @@ The list in the app names every pin with its **GPIO number** and its **number on
 > [!WARNING]
 > Connect a button only between a GPIO pin and GND, never to 3.3 V or 5 V. Do the wiring while the box is switched off.
 
+### Touch module (TTP223)
+
+A touch module such as the TTP223 does not pull the pin to GND but drives it to **HIGH** (3.3 V) when touched. It needs three wires:
+
+| Connection on the module | Raspberry Pi |
+| --- | --- |
+| VCC | 3.3 V (pin 1 or 17 of the header), **never 5 V**: the output would then be 5 V, which the GPIO pin cannot take |
+| GND | GND |
+| OUT (I/O) | a free GPIO pin (chosen in the app) |
+
+Switch on **Active high** for the button. Without the switch the effect is reversed: the button only reacts when you take your finger away, and a repeated action (louder, for example) keeps going until the next time you touch it.
+
 ## Adding buttons
 
 At first the page shows only **Button 1**. **+ Button** at the bottom right adds another one (up to six), **+ Twin button** a twin button (up to two). The bin to the right of the name removes an added button again; its pins are free afterwards.
@@ -30,6 +42,7 @@ At first the page shows only **Button 1**. **+ Button** at the bottom right adds
 | **Long press** | the action for a long press, or **No action** |
 | **Hold time** | from when a press counts as long: 0.5 to 3 seconds (default 1 second) |
 | **Repeat while held** | the action repeats as long as the button stays pressed (four times a second), for example for the volume |
+| **Active high** | only for touch modules such as the TTP223 that drive the pin to HIGH when touched ([see above](#touch-module-ttp223)). Without the switch such a module only takes effect on release |
 
 Every change is saved at once and takes effect at once. No restart is needed.
 
@@ -91,6 +104,7 @@ The **volume step** appears only next to **Louder** and **Quieter** and applies 
 
 - Is a **GPIO pin** chosen, and an action other than **No action**? A button without an action is not read.
 - Does the button really connect the chosen pin to **GND**? The app shows the number on the header in brackets.
+- Does a touch module (TTP223) only react when you let go, or does "louder" keep going after the finger is gone? Then switch on **Active high**.
 - For a **twin button** both pins must be chosen and different.
 - Is the extension switched on under **Settings › System › Extensions**?
 - While nothing is playing, **Next track**, **Previous track** and **Start from the beginning** do nothing.

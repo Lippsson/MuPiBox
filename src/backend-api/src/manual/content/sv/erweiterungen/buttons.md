@@ -18,6 +18,18 @@ Valet i appen nämner varje stift med sitt **GPIO-nummer** och **numret på stif
 > [!WARNING]
 > Anslut en knapp bara mellan ett GPIO-stift och GND, aldrig till 3,3 V eller 5 V. Koppla med boxen avstängd.
 
+### Pekmodul (TTP223)
+
+En pekmodul som TTP223 drar inte stiftet mot GND utan sätter det till **HIGH** (3,3 V) vid beröring. Den behöver tre ledningar:
+
+| Anslutning på modulen | Raspberry Pi |
+| --- | --- |
+| VCC | 3,3 V (stift 1 eller 17 på stiftlisten), **aldrig 5 V**: utgången skulle då ha 5 V, vilket GPIO-stiftet inte tål |
+| GND | GND |
+| OUT (I/O) | ett ledigt GPIO-stift (valt i appen) |
+
+Slå på **Aktiv vid HIGH** för knappen. Utan reglaget är verkan omvänd: knappen reagerar först när du tar bort fingret, och en upprepad åtgärd (till exempel högre volym) fortsätter tills du rör vid den nästa gång.
+
 ## Lägga till knappar
 
 I början står på sidan bara **Knapp 1**. Med **+ Knapp** längst ned till höger kommer en till (upp till sex), med **+ Dubbelknapp** en dubbelknapp (upp till två). Papperskorgen till höger om namnet tar bort en tillagd knapp igen; dess stift är därefter lediga.
@@ -30,6 +42,7 @@ I början står på sidan bara **Knapp 1**. Med **+ Knapp** längst ned till hö
 | **Långt tryck** | åtgärden för ett långt tryck, eller **Ingen åtgärd** |
 | **Hålltid** | från när ett tryck räknas som långt: 0,5 till 3 sekunder (standard 1 sekund) |
 | **Upprepa vid hållning** | åtgärden upprepas så länge knappen hålls nedtryckt (fyra gånger per sekund), till exempel för volymen |
+| **Aktiv vid HIGH** | bara för pekmoduler som TTP223 som drar stiftet till HIGH vid beröring ([se ovan](#pekmodul-ttp223)). Utan reglaget verkar en sådan modul först vid släppet |
 
 Varje ändring sparas direkt och gäller direkt. Ingen omstart behövs.
 
@@ -91,6 +104,7 @@ En dubbelknapp behöver **båda** stiften. Så länge bara ett är valt läser b
 
 - Är ett **GPIO-stift** valt och en annan åtgärd än **Ingen åtgärd**? En knapp utan åtgärd läses inte av.
 - Förbinder knappen verkligen det valda stiftet med **GND**? Appen visar numret på stiftlisten inom parentes.
+- Reagerar en pekmodul (TTP223) först vid släppet, eller fortsätter ”högre” när fingret är borta? Slå då på **Aktiv vid HIGH**.
 - Vid en **dubbelknapp** måste båda stiften vara valda och olika.
 - Är tillägget påslaget under **Inställningar › System › Tillägg**?
 - Spelas just inget gör **Nästa spår**, **Föregående spår** och **Börja om från början** ingenting.

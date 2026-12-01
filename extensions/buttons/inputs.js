@@ -21,11 +21,12 @@ const holdMs = (v) => Math.round(Math.min(5, Math.max(0.3, Number.isFinite(v) ? 
 /**
  * settings -> { buttons: [{ name, pin, short, long, steps: { short, long }, holdMs, repeat }],
  *               twins: [{ name, a, b, actions: { short_a ... }, steps: { short_a ... }, holdMs, repeat }],
- *               pins: [every pin once], problems: [what was left out and why] }
+ *               pins: [every pin once], high: [the pins that are active high - a touch module drives them high while it is touched],
+ *               problems: [what was left out and why] }
  */
 function readInputs(settings) {
   const s = settings && typeof settings === 'object' ? settings : {}
-  const out = { buttons: [], twins: [], pins: [], problems: [] }
+  const out = { buttons: [], twins: [], pins: [], high: [], problems: [] }
   const take = (pin, name) => {
     if (out.pins.includes(pin)) {
       out.problems.push(`${name}: GPIO ${pin} is used twice`)
@@ -43,6 +44,7 @@ function readInputs(settings) {
     // (a button that does nothing holds no pin)
     if (short === 'none' && long === 'none') continue
     if (!take(pin, name)) continue
+    if (s[`b${n}High`] === true) out.high.push(pin)
     out.buttons.push({ name, pin, short, long, steps: { short: step(s[`b${n}ShortStep`]), long: step(s[`b${n}LongStep`]) }, holdMs: holdMs(s[`b${n}Hold`]), repeat: s[`b${n}Repeat`] === true })
   }
   for (let n = 1; n <= TWINS; n++) {
@@ -72,6 +74,7 @@ function readInputs(settings) {
       continue
     }
     out.pins.push(a, b)
+    if (s[`t${n}High`] === true) out.high.push(a, b)
     const steps = {
       short_a: step(s[`t${n}ShortAStep`]),
       short_b: step(s[`t${n}ShortBStep`]),

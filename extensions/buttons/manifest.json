@@ -1,7 +1,7 @@
 {
   "id": "buttons",
   "name": "Buttons & GPIO Input",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Physische Taster an den GPIO-Pins steuern die Box: Play/Pause, Titel, Lautstärke und mehr. Mit Tastern für kurzes und langes Drücken (Dual Action) und Doppeltastern mit sechs Funktionen. Die Einstellungen stehen unter Einstellungen › Buttons & GPIO Input.",
   "hostApi": 5,
   "resources": {},
@@ -72,6 +72,10 @@
       ]
     },
     "b1Repeat": {
+      "type": "boolean",
+      "default": false
+    },
+    "b1High": {
       "type": "boolean",
       "default": false
     },
@@ -168,6 +172,10 @@
       "type": "boolean",
       "default": false
     },
+    "b2High": {
+      "type": "boolean",
+      "default": false
+    },
     "b2ShortStep": {
       "type": "number",
       "default": 5,
@@ -258,6 +266,10 @@
       ]
     },
     "b3Repeat": {
+      "type": "boolean",
+      "default": false
+    },
+    "b3High": {
       "type": "boolean",
       "default": false
     },
@@ -354,6 +366,10 @@
       "type": "boolean",
       "default": true
     },
+    "b4High": {
+      "type": "boolean",
+      "default": false
+    },
     "b4ShortStep": {
       "type": "number",
       "default": 5,
@@ -447,6 +463,10 @@
       "type": "boolean",
       "default": true
     },
+    "b5High": {
+      "type": "boolean",
+      "default": false
+    },
     "b5ShortStep": {
       "type": "number",
       "default": 5,
@@ -537,6 +557,10 @@
       ]
     },
     "b6Repeat": {
+      "type": "boolean",
+      "default": false
+    },
+    "b6High": {
       "type": "boolean",
       "default": false
     },
@@ -724,6 +748,10 @@
     "t1Repeat": {
       "type": "boolean",
       "default": true
+    },
+    "t1High": {
+      "type": "boolean",
+      "default": false
     },
     "t1ShortAStep": {
       "type": "number",
@@ -954,6 +982,10 @@
       "type": "boolean",
       "default": true
     },
+    "t2High": {
+      "type": "boolean",
+      "default": false
+    },
     "t2ShortAStep": {
       "type": "number",
       "default": 5,
@@ -1024,7 +1056,7 @@
   "ui": {
     "title": "Buttons & GPIO Input",
     "heading": "Buttons",
-    "help": "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen.",
+    "help": "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“.",
     "place": "system",
     "adopt": [
       "rotary"
@@ -1277,6 +1309,12 @@
         "help": "Die Aktion wiederholt sich, solange der Taster gedrückt bleibt – zum Beispiel für die Lautstärke."
       },
       {
+        "key": "b1High",
+        "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
+        "dep": "b1Pin",
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
+      },
+      {
         "type": "heading",
         "card": true,
         "label": "Taster",
@@ -1521,6 +1559,12 @@
         "label": "Beim Halten wiederholen",
         "dep": "b2Pin",
         "help": "Die Aktion wiederholt sich, solange der Taster gedrückt bleibt – zum Beispiel für die Lautstärke."
+      },
+      {
+        "key": "b2High",
+        "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
+        "dep": "b2Pin",
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
       },
       {
         "type": "heading",
@@ -1769,6 +1813,12 @@
         "help": "Die Aktion wiederholt sich, solange der Taster gedrückt bleibt – zum Beispiel für die Lautstärke."
       },
       {
+        "key": "b3High",
+        "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
+        "dep": "b3Pin",
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
+      },
+      {
         "type": "heading",
         "card": true,
         "label": "Taster",
@@ -2013,6 +2063,12 @@
         "label": "Beim Halten wiederholen",
         "dep": "b4Pin",
         "help": "Die Aktion wiederholt sich, solange der Taster gedrückt bleibt – zum Beispiel für die Lautstärke."
+      },
+      {
+        "key": "b4High",
+        "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
+        "dep": "b4Pin",
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
       },
       {
         "type": "heading",
@@ -2261,6 +2317,12 @@
         "help": "Die Aktion wiederholt sich, solange der Taster gedrückt bleibt – zum Beispiel für die Lautstärke."
       },
       {
+        "key": "b5High",
+        "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
+        "dep": "b5Pin",
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
+      },
+      {
         "type": "heading",
         "card": true,
         "label": "Taster",
@@ -2505,6 +2567,12 @@
         "label": "Beim Halten wiederholen",
         "dep": "b6Pin",
         "help": "Die Aktion wiederholt sich, solange der Taster gedrückt bleibt – zum Beispiel für die Lautstärke."
+      },
+      {
+        "key": "b6High",
+        "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
+        "dep": "b6Pin",
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen."
       },
       {
         "type": "heading",
@@ -3163,6 +3231,12 @@
         "help": "Gilt für A oder B allein, nie für beide zusammen."
       },
       {
+        "key": "t1High",
+        "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
+        "dep": "t1PinA",
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Gilt für beide Taster."
+      },
+      {
         "type": "heading",
         "card": true,
         "label": "Doppeltaster",
@@ -3816,6 +3890,12 @@
         "label": "Beim Halten wiederholen",
         "dep": "t2PinA",
         "help": "Gilt für A oder B allein, nie für beide zusammen."
+      },
+      {
+        "key": "t2High",
+        "label": "Aktiv bei HIGH (z. B. TTP223 Touch)",
+        "dep": "t2PinA",
+        "help": "Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen. Gilt für beide Taster."
       }
     ]
   }

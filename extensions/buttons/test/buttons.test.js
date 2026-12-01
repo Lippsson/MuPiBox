@@ -599,3 +599,66 @@ test('manifest.json is what test/manifest-source.js writes, and every action has
   assert.equal(inputs.twins.length, TWINS)
   assert.deepEqual(inputs.problems, [])
 })
+
+// ---------- active high (a touch module such as the TTP223 drives its pin high while it is touched) ----------
+
+test('active high: the pins are named, for a button and for both pins of a twin', () => {
+  const s = { b1Pin: 12, b1Short: 'toggle', b1High: true, b3Pin: 22, b3Short: 'prev', t1PinA: 5, t1PinB: 6, t1ShortA: 'prev', t1High: true, t2PinA: 7, t2PinB: 8, t2ShortA: 'next' }
+  const inputs = readInputs(s)
+  assert.deepEqual(inputs.pins, [12, 22, 5, 6, 7, 8])
+  assert.deepEqual(inputs.high, [12, 5, 6])
+  // (not set: no pin is active high; a button that was left out holds no pin and says nothing)
+  assert.deepEqual(readInputs({ b1Pin: 12, b1Short: 'toggle' }).high, [])
+  assert.deepEqual(readInputs({ b1Pin: 12, b1Short: 'none', b1Long: 'none', b1High: true }).high, [])
+})
+
+test('active high: gpiomon asks for the pull-down when every pin is a touch module, else the pull-up', () => {
+  assert.deepEqual(gpiomonArgs(2, 'gpiochip0', [12], 'pull-down'), ['--chip', 'gpiochip0', '--bias', 'pull-down', '--edges', 'both', '--format', '%o %E', '12'])
+  assert.deepEqual(gpiomonArgs(1, 'gpiochip0', [12], 'pull-down'), ['--bias=pull-down', '--line-buffered', '--format=%o %e', 'gpiochip0', '12'])
+  const biasOf = (settings) => {
+    let bias
+    _test.createRuntime({ inputs: readInputs(settings), timers: clock(), log: quiet, actions: { do: () => undefined }, makeReader: (o) => ((bias = o.bias), { start: async () => undefined, stop: async () => undefined, kill: () => undefined, state: () => ({}) }) })
+    return bias
+  }
+  assert.equal(biasOf({ b1Pin: 12, b1Short: 'toggle', b1High: true }), 'pull-down')
+  assert.equal(biasOf({ b1Pin: 12, b1Short: 'toggle', b1High: true, b2Pin: 13, b2Short: 'next' }), 'pull-up')
+  assert.equal(biasOf({ b1Pin: 12, b1Short: 'toggle' }), 'pull-up')
+})
+
+test('active high: the touch is the press (rising edge) and lifting the finger ends it - so "louder" stops with the finger', async () => {
+  const timers = clock()
+  const done = []
+  let fed = null
+  const runtime = _test.createRuntime({
+    inputs: readInputs({ b1Pin: 12, b1Short: 'none', b1Long: 'volUp', b1Hold: 1, b1Repeat: true, b1LongStep: 2, b1High: true }),
+    timers,
+    log: quiet,
+    actions: { do: (name, step) => done.push(`${name} ${step}`) },
+    makeReader: ({ onEdge }) => {
+      fed = onEdge
+      return { start: async () => undefined, stop: async () => undefined, kill: () => undefined, state: () => ({}) }
+    },
+  })
+  await runtime.start()
+  // (the reader says "pressed" for a falling edge: a touch is a rising one - false)
+  fed(12, false)
+  timers.advance(DEBOUNCE_MS + 1000 + REPEAT_MS)
+  assert.deepEqual(done, ['volUp 2', 'volUp 2'], 'held: louder, and again')
+  // (the finger goes: a falling edge)
+  fed(12, true)
+  timers.advance(DEBOUNCE_MS)
+  const after = done.length
+  timers.advance(3000)
+  assert.equal(done.length, after, 'nothing more after the finger is gone')
+  await runtime.stop()
+})
+
+test('active high: the switch is in the manifest for every button and twin, and needs the pin of its group', () => {
+  const m = JSON.parse(fs.readFileSync(source.file, 'utf8'))
+  for (const [key, dep] of [...Array.from({ length: BUTTONS }, (_, i) => [`b${i + 1}High`, `b${i + 1}Pin`]), ...Array.from({ length: TWINS }, (_, i) => [`t${i + 1}High`, `t${i + 1}PinA`])]) {
+    assert.deepEqual(m.settings[key], { type: 'boolean', default: false }, key)
+    const item = m.ui.items.find((i) => i.key === key)
+    assert.equal(item?.dep, dep, key)
+    assert.match(item.label, /HIGH/)
+  }
+})

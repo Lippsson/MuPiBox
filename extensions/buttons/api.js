@@ -43,8 +43,12 @@ function createRuntime({ inputs, actions, makeReader, timers, log = console, onE
       debouncers.set(t[which], createDebouncer({ timers, onChange: (pressed) => (pressed ? machine.press(which) : machine.release(which)) }))
     }
   }
-  const feed = (pin, pressed) => debouncers.get(pin)?.feed(pressed)
-  const reader = makeReader({ pins: [...inputs.pins], onEdge: feed, log })
+  // (a pin that is active high - a touch module drives it high while it is touched - is pressed on the rising edge, not the falling one;
+  // the pins of the others have the pull-up, those of touch modules only have it when a button of the other kind is there)
+  const high = new Set(inputs.high ?? [])
+  const feed = (pin, pressed) => debouncers.get(pin)?.feed(high.has(pin) ? !pressed : pressed)
+  const bias = inputs.pins.length > 0 && inputs.pins.every((pin) => high.has(pin)) ? 'pull-down' : 'pull-up'
+  const reader = makeReader({ pins: [...inputs.pins], bias, onEdge: feed, log })
   return {
     feed,
     start: () => reader.start(),

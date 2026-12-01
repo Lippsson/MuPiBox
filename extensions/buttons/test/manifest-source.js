@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { BUTTONS, TWINS, ACTIONS } = require('../inputs.js')
 
-const VERSION = '1.6.0'
+const VERSION = '1.7.0'
 
 const ACTION_LABELS = {
   none: 'Keine Aktion',
@@ -40,6 +40,8 @@ const BUTTON_DEFAULTS = [
 ]
 // (the volume steps to choose from, and the one that is chosen until the user says otherwise)
 const STEP = 5
+// (a touch module such as the TTP223 does not pull the pin to GND but drives it high while it is touched)
+const HIGH_HELP = 'Für Taster, die den Pin beim Berühren oder Drücken auf HIGH (3,3 V) schalten, zum Beispiel das Touch-Modul TTP223. Ohne diesen Schalter zieht der Taster den Pin gegen GND und wirkt erst beim Loslassen.'
 // ... and a twin: [short A, short B, short A+B, long A, long B, long A+B]
 const TWIN_DEFAULTS = [
   ['prev', 'next', 'toggle', 'volDown', 'volUp', 'output'],
@@ -70,6 +72,7 @@ function build() {
     settings[`${k}Long`] = actionSetting(long)
     settings[`${k}Hold`] = { ...holdSetting }
     settings[`${k}Repeat`] = { type: 'boolean', default: repeat }
+    settings[`${k}High`] = { type: 'boolean', default: false }
     items.push(
       {
         type: 'heading',
@@ -84,6 +87,7 @@ function build() {
       actionItem(`${k}Long`, 'Lang drücken', `${k}Pin`),
       { key: `${k}Hold`, label: 'Haltezeit', dep: `${k}Pin`, choices: holdChoices },
       { key: `${k}Repeat`, label: 'Beim Halten wiederholen', dep: `${k}Pin`, help: 'Die Aktion wiederholt sich, solange der Taster gedrückt bleibt – zum Beispiel für die Lautstärke.' },
+      { key: `${k}High`, label: 'Aktiv bei HIGH (z. B. TTP223 Touch)', dep: `${k}Pin`, help: HIGH_HELP },
     )
   }
   for (let n = 1; n <= TWINS; n++) {
@@ -106,6 +110,7 @@ function build() {
     })
     settings[`${k}Hold`] = { ...holdSetting }
     settings[`${k}Repeat`] = { type: 'boolean', default: true }
+    settings[`${k}High`] = { type: 'boolean', default: false }
     items.push(
       {
         type: 'heading',
@@ -120,6 +125,7 @@ function build() {
       ...parts.map(([part, label]) => actionItem(`${k}${part}`, label, `${k}PinA`)),
       { key: `${k}Hold`, label: 'Haltezeit', dep: `${k}PinA`, choices: holdChoices },
       { key: `${k}Repeat`, label: 'Beim Halten wiederholen', dep: `${k}PinA`, help: 'Gilt für A oder B allein, nie für beide zusammen.' },
+      { key: `${k}High`, label: 'Aktiv bei HIGH (z. B. TTP223 Touch)', dep: `${k}PinA`, help: `${HIGH_HELP} Gilt für beide Taster.` },
     )
   }
   return {
@@ -136,7 +142,7 @@ function build() {
     ui: {
       title: 'Buttons & GPIO Input',
       heading: 'Buttons',
-      help: 'Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen.',
+      help: 'Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“.',
       place: 'system',
       adopt: ['rotary'],
       items,

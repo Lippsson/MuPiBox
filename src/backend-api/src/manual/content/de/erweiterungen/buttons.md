@@ -18,6 +18,18 @@ Die Auswahl in der App nennt jeden Pin mit seiner **GPIO-Nummer** und der **Numm
 > [!WARNING]
 > Schließe einen Taster nur zwischen einem GPIO-Pin und GND an, nie an 3,3 V oder 5 V. Verdrahte bei ausgeschalteter Box.
 
+### Touch-Modul (TTP223)
+
+Ein Touch-Modul wie der TTP223 zieht den Pin nicht gegen GND, sondern schaltet ihn beim Berühren auf **HIGH** (3,3 V). Es braucht drei Leitungen:
+
+| Anschluss am Modul | Raspberry Pi |
+| --- | --- |
+| VCC | 3,3 V (Pin 1 oder 17 der Stiftleiste), **nie 5 V**: Der Ausgang hätte sonst 5 V, die der GPIO-Pin nicht verträgt |
+| GND | GND |
+| OUT (I/O) | ein freier GPIO-Pin (in der App gewählt) |
+
+Schalte beim Taster **Aktiv bei HIGH** ein. Ohne den Schalter ist die Wirkung umgekehrt: Der Taster reagiert erst, wenn du den Finger wegnimmst, und eine wiederholte Aktion (zum Beispiel lauter) läuft weiter, bis du das nächste Mal berührst.
+
 ## Taster anlegen
 
 Am Anfang steht auf der Seite nur **Taster 1**. Mit **+ Taster** rechts unten kommt ein weiterer dazu (bis zu sechs), mit **+ Doppeltaster** ein Doppeltaster (bis zu zwei). Der Papierkorb rechts neben dem Namen entfernt einen hinzugefügten Taster wieder; seine Pins sind danach frei.
@@ -30,6 +42,7 @@ Am Anfang steht auf der Seite nur **Taster 1**. Mit **+ Taster** rechts unten ko
 | **Lang drücken** | die Aktion für einen langen Druck, oder **Keine Aktion** |
 | **Haltezeit** | ab wann ein Druck als lang gilt: 0,5 bis 3 Sekunden (Standard 1 Sekunde) |
 | **Beim Halten wiederholen** | die Aktion wiederholt sich, solange der Taster gedrückt bleibt (viermal pro Sekunde), zum Beispiel für die Lautstärke |
+| **Aktiv bei HIGH** | nur für Touch-Module wie den TTP223, die den Pin beim Berühren auf HIGH schalten ([siehe oben](#touch-modul-ttp223)). Ohne den Schalter wirkt so ein Modul erst beim Loslassen |
 
 Jede Änderung wird sofort gespeichert und gilt sofort. Ein Neustart ist nicht nötig.
 
@@ -91,6 +104,7 @@ Der **Lautstärke-Schritt** erscheint nur neben **Lauter** und **Leiser** und gi
 
 - Ist ein **GPIO-Pin** gewählt und eine Aktion ungleich **Keine Aktion**? Ein Taster ohne Aktion wird nicht gelesen.
 - Verbindet der Taster den gewählten Pin wirklich mit **GND**? Die App zeigt die Nummer auf der Stiftleiste in Klammern.
+- Reagiert ein Touch-Modul (TTP223) erst beim Loslassen, oder läuft „lauter“ nach dem Wegnehmen des Fingers weiter? Dann den Schalter **Aktiv bei HIGH** einschalten.
 - Bei einem **Doppeltaster** müssen beide Pins gewählt und verschieden sein.
 - Ist die Erweiterung unter **Einstellungen › System › Erweiterungen** eingeschaltet?
 - Spielt gerade nichts, tun **Nächster Titel**, **Vorheriger Titel** und **Von vorn beginnen** nichts.
