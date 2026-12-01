@@ -443,7 +443,9 @@ export function mountDetail(parent, o) {
   layer.style.setProperty('--detail-bg', bg)
   const bar = document.createElement('div')
   // (room at the left for the back arrow of the page, which floats there)
-  bar.style.cssText = 'flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px 6px 72px;overflow-x:auto;scrollbar-width:none'
+  const BAR_CSS = 'flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px 6px 72px;overflow-x:auto;scrollbar-width:none'
+  const BODY_CSS = 'flex:1;min-height:0;position:relative;display:flex'
+  bar.style.cssText = BAR_CSS
   const buttons = new Map()
   const tabLabel = { table: tx.table, temp: tx.temp, rain: tx.precip, wind: tx.windChart, radar: tx.radar }
   for (const name of TABS) {
@@ -465,7 +467,7 @@ export function mountDetail(parent, o) {
   const legend = document.createElement('div')
   legend.style.cssText = 'flex:none;min-height:0;display:flex;gap:18px;padding:0 16px 0 72px;font:500 14px/1 var(--ion-font-family,inherit);opacity:.85'
   const body = document.createElement('div')
-  body.style.cssText = 'flex:1;min-height:0;position:relative;display:flex'
+  body.style.cssText = BODY_CSS
   layer.append(bar, legend, body)
   parent.append(layer)
 
@@ -490,11 +492,20 @@ export function mountDetail(parent, o) {
 
   let drawn = ''
   const render = () => {
+    // (the map runs up to the top edge of the page, the tabs float over it)
+    const full = tab === 'radar'
+    bar.style.cssText = full ? `${BAR_CSS};position:absolute;top:0;left:0;right:0;z-index:3;pointer-events:none` : BAR_CSS
+    body.style.cssText = full ? 'position:absolute;inset:0;display:flex' : BODY_CSS
+    const idle = full ? 'rgba(0,0,0,.62)' : 'rgba(128,128,128,.25)'
     for (const [name, b] of buttons) {
-      b.style.background = name === tab ? '#2f80ed' : 'rgba(128,128,128,.25)'
-      b.style.color = name === tab ? '#fff' : 'inherit'
+      b.style.background = name === tab ? '#2f80ed' : idle
+      b.style.color = name === tab || full ? '#fff' : 'inherit'
+      b.style.pointerEvents = 'auto'
       b.setAttribute('aria-pressed', String(name === tab))
     }
+    close.style.background = idle
+    close.style.color = full ? '#fff' : 'inherit'
+    close.style.pointerEvents = 'auto'
     legend.textContent = ''
     if (answer === undefined) return message(tx.loading)
     const hours = Array.isArray(answer?.hours) ? answer.hours.filter((h) => Number.isFinite(h?.t)) : []
@@ -514,7 +525,7 @@ export function mountDetail(parent, o) {
     mapView = null
     body.textContent = ''
     if (tab === 'radar') {
-      mapView = mountMap(body, { lat: answer.lat, lon: answer.lon, zone, tx, apiUrl: o.apiUrl, fetchApi: o.fetchApi })
+      mapView = mountMap(body, { lat: answer.lat, lon: answer.lon, zone, lang, tx, apiUrl: o.apiUrl, fetchApi: o.fetchApi })
       return
     }
     if (tab === 'table') {

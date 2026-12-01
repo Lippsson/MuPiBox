@@ -4,7 +4,7 @@
 //                                            windDirAvg, pressure, rainPast24, rainNext24 (the rain of the last and of the next 24 hours; null when not known), tempMin, tempMax, humMin, humMax, pressMin,
 //                                            pressMax, trend: { temp, hum, press } (-1, 0, 1) }
 //   GET /api/ext/weather/places?q=name  -> [{ label, values: { placeName, lat, lon } }]
-//   GET /api/ext/weather/radarframes    -> { frames: [ms, ...] }  the moments of the radar pictures of the last hour, oldest first (SMHI's, every five minutes)
+//   GET /api/ext/weather/radarframes    -> { frames: [ms, ...] }  the moments of the radar pictures of the last three hours, oldest first (SMHI's, every five minutes)
 //   GET /api/ext/weather/radar?t=ms     -> the radar picture (PNG) of one of those moments
 //   GET /api/ext/weather/tile?z=&x=&y=  -> a tile (PNG) of the map of OpenStreetMap, kept on the box for a week
 //   GET /api/ext/weather/forecast       -> { available, zone, hours: [{ t, from, temp, wind, gust, dir, hum, press, rain, pop, symbol, cloud }] } (SMHI only: the
@@ -30,7 +30,7 @@ const OSM_TILES = 'https://tile.openstreetmap.org'
 const SMHI_RADAR = 'https://opendata-download-radar.smhi.se/api/version/latest/area/sweden/product/comp'
 const TILE_MAX_AGE_MS = 7 * 24 * HOUR_MS
 const RADAR_STEP_MS = 5 * 60 * 1000
-const RADAR_FRAMES = 12
+const RADAR_FRAMES = 36 // the last three hours
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47])
 
 async function getBuffer(url) {
@@ -649,7 +649,7 @@ exports.activate = (host) => {
   host.route('get', '/radar', async (req, res) => {
     const t = Number(req.query.t)
     const now = Date.now()
-    if (!Number.isInteger(t) || t % RADAR_STEP_MS !== 0 || t < now - 3 * HOUR_MS || t > now + 15 * 60 * 1000) {
+    if (!Number.isInteger(t) || t % RADAR_STEP_MS !== 0 || t < now - 4 * HOUR_MS || t > now + 15 * 60 * 1000) {
       res.status(400).end()
       return
     }
@@ -661,7 +661,7 @@ exports.activate = (host) => {
         res.status(/HTTP 404/.test(String(error)) ? 404 : 502).end()
         return
       }
-      if (radarMemory.size >= 40) radarMemory.delete(radarMemory.keys().next().value)
+      if (radarMemory.size >= 48) radarMemory.delete(radarMemory.keys().next().value)
       radarMemory.set(t, buffer)
     }
     res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' }).send(buffer)

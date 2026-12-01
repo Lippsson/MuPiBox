@@ -1,5 +1,5 @@
 // The weather, map of the detail page (SMHI only): the rain radar of SMHI over a map of OpenStreetMap, centred on the place, with the
-// last hour as a short film. The box fetches the tiles and the radar pictures (api.js: /tile, /radar, /radarframes) and keeps them, so the
+// last three hours as a film and a slider over the map as on the page of SMHI. The box fetches the tiles and the radar pictures (api.js: /tile, /radar, /radarframes) and keeps them, so the
 // display asks the box, not the internet; the map is drawn here on a canvas.
 //
 // The radar picture of SMHI is a PNG of 471 x 887 pixels, 2 km each, in SWEREF 99 TM (UTM zone 33 N, GRS 80: the GeoTIFF of the same
@@ -9,7 +9,7 @@ export const TILE = 256
 /** The radar picture of Sweden: the corner of its first pixel (SWEREF 99 TM metres) and the size of a pixel. */
 export const RADAR = { x0: 126648.404, y0: 7771252.876, size: 2014.958, width: 471, height: 887 }
 export const ZOOMS = { min: 4, max: 9, start: 7 }
-export const FRAMES = 12 // a picture every five minutes: the last hour
+export const FRAMES = 36 // a picture every five minutes: the last three hours
 export const FRAME_MS = 5 * 60 * 1000
 
 // ---------- the maths ----------
@@ -113,29 +113,78 @@ export function tilesFor(z, left, top, width, height) {
   return out
 }
 
-// ---------- the page ----------
+// ---------- the time line ----------
 
-const clockOf = (ms, zone) => {
-  const options = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+const partsOf = (ms, zone) => {
+  const options = { hour: 'numeric', minute: 'numeric', day: 'numeric', month: 'numeric', hourCycle: 'h23' }
+  let parts
   try {
-    return new Intl.DateTimeFormat('en-GB', zone ? { ...options, timeZone: zone } : options).format(ms)
+    parts = new Intl.DateTimeFormat('en-GB', zone ? { ...options, timeZone: zone } : options).formatToParts(ms)
   } catch {
-    return new Intl.DateTimeFormat('en-GB', options).format(ms)
+    parts = new Intl.DateTimeFormat('en-GB', options).formatToParts(ms)
+  }
+  const get = (type) => Number(parts.find((p) => p.type === type)?.value)
+  return { hour: get('hour') % 24, minute: get('minute'), day: get('day'), month: get('month') }
+}
+
+const capital = (text) => (text ? text[0].toLocaleUpperCase() + text.slice(1) : text)
+
+/** The time of day of a moment in the time zone ("23:35"). */
+export const clockOf = (ms, zone) => {
+  const p = partsOf(ms, zone)
+  return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`
+}
+
+/** The name of the day of a moment in the language of the box, as on the page of SMHI: "Today", "Yesterday", else the short weekday. */
+export function dayName(ms, now, zone, lang) {
+  const a = partsOf(ms, zone)
+  const b = partsOf(now, zone)
+  const dayDiff = a.month === b.month && a.day === b.day ? 0 : partsOf(ms + 24 * 3600 * 1000, zone).day === b.day && partsOf(ms + 24 * 3600 * 1000, zone).month === b.month ? -1 : null
+  try {
+    if (dayDiff !== null) return capital(new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(dayDiff, 'day'))
+    return capital(new Intl.DateTimeFormat(lang, zone ? { weekday: 'short', timeZone: zone } : { weekday: 'short' }).format(ms))
+  } catch {
+    return ''
   }
 }
 
+/** The line under the slider: a tick for every picture, the hours a little longer and named (at midnight with the day). */
+export function ticksOf(times, zone, lang) {
+  return times.map((t) => {
+    const p = partsOf(t, zone)
+    const full = p.minute === 0
+    return { t, major: full, label: full ? (p.hour === 0 ? new Intl.DateTimeFormat(lang, zone ? { weekday: 'short', timeZone: zone } : { weekday: 'short' }).format(t) : String(p.hour).padStart(2, '0')) : '' }
+  })
+}
+
+/** Where on the slider (0 - 1) a moment lies, and the picture a place on it (0 - 1) is nearest to. */
+export const fractionOf = (t, first, last) => (last > first ? Math.max(0, Math.min(1, (t - first) / (last - first))) : 1)
+export function nearestTime(fraction, times, first = times[0], last = times.at(-1)) {
+  if (times.length === 0) return null
+  const goal = first + Math.max(0, Math.min(1, fraction)) * (last - first)
+  return times.reduce((best, t) => (Math.abs(t - goal) < Math.abs(best - goal) ? t : best), times[0])
+}
+
+// ---------- the page ----------
+
+const BLUE = '#0b6fcf'
+const PLAY = `<svg viewBox="0 0 24 24" width="30" height="30"><path d="M6 4.5v15l13-7.5z" fill="none" stroke="${BLUE}" stroke-width="2" stroke-linejoin="round"/></svg>`
+const PAUSE = `<svg viewBox="0 0 24 24" width="30" height="30"><path d="M7 5v14M17 5v14" fill="none" stroke="${BLUE}" stroke-width="3.5" stroke-linecap="round"/></svg>`
+
 /**
- * The map in `container`: `o` is `{ lat, lon, zone, tx, apiUrl, fetchApi }`. It shows the place with the radar of the last hour as a film
- * (a button stops it), zoom buttons and a drag with the finger; returns `{ destroy }`.
+ * The map in `container`: `o` is `{ lat, lon, zone, lang, tx, apiUrl, fetchApi }`. It shows the place with the radar of the last hours as a
+ * film, with a slider over the map as on the page of SMHI (the picture in the thumb's place; a drag shows the others, the button plays
+ * and stops the film), zoom buttons and a drag with the finger; returns `{ destroy }`.
  */
 export function mountMap(container, o) {
-  const { lat, lon, zone, tx, apiUrl, fetchApi } = o
+  const { lat, lon, zone, lang, tx, apiUrl, fetchApi } = o
   const place = worldOf(lat, lon)
   const base = `${apiUrl}/ext/weather`
   let z = ZOOMS.start
   let center = { ...place }
-  let frames = [] // [{ t, groups }] oldest first
-  let shown = 0
+  let slots = [] // the moments of the pictures the box offers, oldest first
+  const loaded = new Map() // moment -> groups of echoes
+  let shownAt = null // the moment on show
   let playing = true
   let destroyed = false
   let timer = null
@@ -147,12 +196,12 @@ export function mountMap(container, o) {
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'
   root.append(canvas)
   const note = document.createElement('div')
-  note.style.cssText = 'position:absolute;left:12px;bottom:10px;padding:4px 10px;border-radius:14px;background:rgba(0,0,0,.62);color:#fff;font:600 15px/1.2 var(--ion-font-family,sans-serif);pointer-events:none'
+  note.style.cssText = 'position:absolute;left:50%;top:70px;transform:translateX(-50%);padding:4px 12px;border-radius:14px;background:rgba(0,0,0,.62);color:#fff;font:600 15px/1.2 var(--ion-font-family,sans-serif);pointer-events:none'
   const credit = document.createElement('div')
   credit.textContent = '© OpenStreetMap · SMHI'
-  credit.style.cssText = 'position:absolute;right:6px;bottom:4px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.75);color:#333;font:11px/1.3 sans-serif;pointer-events:none'
+  credit.style.cssText = 'position:absolute;right:6px;bottom:3px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.75);color:#333;font:11px/1.3 sans-serif;pointer-events:none'
   const controls = document.createElement('div')
-  controls.style.cssText = 'position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:8px'
+  controls.style.cssText = 'position:absolute;right:10px;top:70px;display:flex;flex-direction:column;gap:8px'
   const button = (text, label, onClick) => {
     const b = document.createElement('button')
     b.type = 'button'
@@ -164,7 +213,35 @@ export function mountMap(container, o) {
     controls.append(b)
     return b
   }
-  root.append(controls, note, credit)
+
+  // the slider over the map: the day and time of the picture, the track with a tick for each picture, the button
+  const panel = document.createElement('div')
+  panel.style.cssText = 'position:absolute;left:10px;right:10px;bottom:22px;display:flex;align-items:stretch;gap:12px;padding:8px 10px 6px 16px;border:1px solid #c9ced6;border-radius:6px;background:rgba(255,255,255,.96);color:#1b2733;font-family:var(--ion-font-family,sans-serif)'
+  panel.addEventListener('pointerdown', (e) => e.stopPropagation())
+  const middle = document.createElement('div')
+  middle.style.cssText = 'flex:1;min-width:0'
+  const title = document.createElement('div')
+  title.style.cssText = 'font:600 18px/1.2 var(--ion-font-family,sans-serif);min-height:22px'
+  const line = document.createElement('div')
+  // (the track is a little shorter than the line, so that the thumb at its ends stays inside)
+  line.style.cssText = 'position:relative;height:44px;margin:0 12px;touch-action:none;cursor:pointer'
+  const track = document.createElement('div')
+  track.style.cssText = 'position:absolute;left:-12px;right:-12px;top:15px;height:5px;border-radius:3px;background:#cfd3d9'
+  const ticks = document.createElement('div')
+  ticks.style.cssText = 'position:absolute;inset:0;pointer-events:none'
+  const thumb = document.createElement('div')
+  thumb.style.cssText = `position:absolute;top:6px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:${BLUE};box-shadow:0 0 0 1px #fff;pointer-events:none`
+  const dot = document.createElement('div')
+  dot.style.cssText = 'position:absolute;left:8px;top:8px;width:8px;height:8px;border-radius:50%;background:#fff'
+  thumb.append(dot)
+  line.append(track, ticks, thumb)
+  middle.append(title, line)
+  const play = document.createElement('button')
+  play.type = 'button'
+  play.setAttribute('aria-label', 'play')
+  play.style.cssText = 'flex:none;width:56px;border:1px solid #c9ced6;border-radius:4px;background:#fff;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent'
+  panel.append(middle, play)
+  root.append(controls, panel, note, credit)
   container.append(root)
 
   // tiles: pictures the box serves (kept as they come, a few hundred at most)
@@ -186,6 +263,8 @@ export function mountMap(container, o) {
     return entry.ready ? entry.image : null
   }
 
+  const have = () => slots.filter((t) => loaded.has(t))
+
   let pending = false
   const schedule = () => {
     if (pending || destroyed) return
@@ -194,6 +273,16 @@ export function mountMap(container, o) {
       pending = false
       if (!destroyed) draw()
     })
+  }
+
+  const showTime = () => {
+    if (shownAt === null) {
+      title.textContent = ''
+      thumb.style.left = '0%'
+      return
+    }
+    title.textContent = `${dayName(shownAt, Date.now(), zone, lang)} ${clockOf(shownAt, zone)}`.trim()
+    thumb.style.left = `${fractionOf(shownAt, slots[0], slots.at(-1)) * 100}%`
   }
 
   const draw = () => {
@@ -220,10 +309,10 @@ export function mountMap(container, o) {
       if (image) c.drawImage(image, t.left, t.top, TILE, TILE)
     }
     c.restore()
-    const frame = frames[shown]
-    if (frame) {
+    const groups = shownAt === null ? null : loaded.get(shownAt)
+    if (groups) {
       c.globalAlpha = 0.82
-      for (const g of frame.groups) {
+      for (const g of groups) {
         c.fillStyle = g.color
         const s = g.squares
         for (let k = 0; k < s.length; k += 3) {
@@ -246,23 +335,56 @@ export function mountMap(container, o) {
     c.lineWidth = 3
     c.strokeStyle = '#fff'
     c.stroke()
-    note.textContent = failed && frames.length === 0 ? tx.noRadar : frame ? `${tx.radar} ${clockOf(frame.t, zone)}` : tx.loading
+    showTime()
+    note.textContent = failed && !groups ? tx.noRadar : slots.length === 0 && !failed ? tx.loading : ''
+    note.style.display = note.textContent ? '' : 'none'
+    panel.style.display = slots.length > 1 ? 'flex' : 'none'
   }
 
   // the film: the pictures one after the other, the newest a little longer
   const tick = () => {
     clearTimeout(timer)
-    if (destroyed || !playing || frames.length < 2) return
-    shown = (shown + 1) % frames.length
+    const times = have()
+    if (destroyed || !playing || times.length < 2) return
+    const next = times[(times.indexOf(shownAt) + 1) % times.length]
+    shownAt = next
     schedule()
-    timer = setTimeout(tick, shown === frames.length - 1 ? 1800 : 600)
+    timer = setTimeout(tick, next === times.at(-1) ? 1800 : 600)
   }
-  const play = button('❚❚', 'pause', () => {
-    playing = !playing
-    play.textContent = playing ? '❚❚' : '▶'
-    if (playing) tick()
-    else clearTimeout(timer)
+  const setPlaying = (on) => {
+    playing = on
+    play.innerHTML = playing ? PAUSE : PLAY
+    play.setAttribute('aria-label', playing ? 'pause' : 'play')
+    clearTimeout(timer)
+    if (playing) timer = setTimeout(tick, 600)
+  }
+  play.addEventListener('click', () => setPlaying(!playing))
+  play.innerHTML = PAUSE
+
+  // the slider: a touch or a drag shows the picture nearest to that place (and stops the film)
+  const scrub = (e) => {
+    const rect = line.getBoundingClientRect()
+    const t = nearestTime((e.clientX - rect.left) / rect.width, have(), slots[0], slots.at(-1))
+    if (t === null) return
+    shownAt = t
+    schedule()
+  }
+  let scrubbing = false
+  line.addEventListener('pointerdown', (e) => {
+    scrubbing = true
+    line.setPointerCapture(e.pointerId)
+    setPlaying(false)
+    scrub(e)
   })
+  line.addEventListener('pointermove', (e) => {
+    if (scrubbing) scrub(e)
+  })
+  const endScrub = () => {
+    scrubbing = false
+  }
+  line.addEventListener('pointerup', endScrub)
+  line.addEventListener('pointercancel', endScrub)
+
   const zoom = (d) => {
     z = Math.max(ZOOMS.min, Math.min(ZOOMS.max, z + d))
     schedule()
@@ -298,7 +420,8 @@ export function mountMap(container, o) {
   observer?.observe(root)
   schedule()
 
-  // the radar pictures: the list from the box, then each picture (one that is missing is left out), the film starts with the first
+  // the radar pictures: the list from the box, then the pictures three at a time, the newest first so that something is there at once
+  // (one that is missing is left out); the film starts when they are all there
   const loadFrame = async (t) => {
     try {
       const response = await fetch(`${base}/radar?t=${t}`)
@@ -309,31 +432,57 @@ export function mountMap(container, o) {
       pixels.height = bitmap.height
       const p = pixels.getContext('2d', { willReadFrequently: true })
       p.drawImage(bitmap, 0, 0)
-      return { t, groups: radarEchoes(p.getImageData(0, 0, bitmap.width, bitmap.height).data, bitmap.width, bitmap.height) }
+      return radarEchoes(p.getImageData(0, 0, bitmap.width, bitmap.height).data, bitmap.width, bitmap.height)
     } catch {
       return null
     }
   }
   void (async () => {
     const list = await fetchApi('/radarframes')
-    const times = Array.isArray(list?.frames) ? list.frames : []
-    // (the newest first, so that something is there at once; the film is in the order of time)
-    for (const t of [...times].reverse()) {
-      const frame = await loadFrame(t)
-      if (destroyed) return
-      if (!frame) continue
-      frames = [...frames, frame].sort((a, b) => a.t - b.t)
-      shown = frames.length - 1
-      schedule()
+    const times = Array.isArray(list?.frames) ? list.frames.filter((t) => Number.isFinite(t)).sort((a, b) => a - b) : []
+    if (destroyed) return
+    slots = times
+    for (let i = 0; i < times.length && !destroyed; i += 3) {
+      const batch = times.slice(Math.max(0, times.length - i - 3), times.length - i).reverse()
+      await Promise.all(
+        batch.map(async (t) => {
+          const groups = await loadFrame(t)
+          if (destroyed || !groups) return
+          loaded.set(t, groups)
+          if (shownAt === null || t > shownAt) shownAt = t
+          schedule()
+        }),
+      )
     }
-    failed = frames.length === 0
-    if (failed) schedule()
-    else {
-      shown = frames.length - 1
-      clearTimeout(timer)
+    if (destroyed) return
+    // (the moments that are missing are no slots: the slider spans the pictures there are)
+    slots = slots.filter((t) => loaded.has(t))
+    failed = slots.length === 0
+    schedule()
+    if (!failed) {
+      shownAt = slots.at(-1)
+      renderTicks()
+      setPlaying(true)
       timer = setTimeout(tick, 1800)
     }
   })()
+
+  // the ticks under the slider (when the pictures are there)
+  function renderTicks() {
+    ticks.textContent = ''
+    for (const t of ticksOf(slots, zone, lang)) {
+      const x = fractionOf(t.t, slots[0], slots.at(-1)) * 100
+      const tick = document.createElement('div')
+      tick.style.cssText = `position:absolute;left:${x}%;top:${t.major ? 22 : 24}px;width:1px;height:${t.major ? 10 : 6}px;background:#8a929c`
+      ticks.append(tick)
+      if (t.label) {
+        const text = document.createElement('div')
+        text.textContent = t.label
+        text.style.cssText = `position:absolute;left:${x}%;top:33px;transform:translateX(-50%);font:14px/1 var(--ion-font-family,sans-serif);color:#1b2733;white-space:nowrap`
+        ticks.append(text)
+      }
+    }
+  }
 
   return {
     destroy() {

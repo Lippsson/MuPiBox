@@ -495,7 +495,7 @@ test('the radar picture file of a moment is named by its UTC time', () => {
   assert.equal(_test.radarFileOf(Date.parse('2027-01-02T00:05:00Z')), '2027/01/02/radar_2701020005.png')
 })
 
-test('/radarframes: twelve moments, five minutes apart, the newest is the one SMHI lists; /radar serves them and keeps what it fetched', async () => {
+test('/radarframes: 36 moments (three hours), five minutes apart, the newest is the one SMHI lists; /radar serves them and keeps what it fetched', async () => {
   const realFetch = global.fetch
   const asked = []
   const latest = Math.floor(Date.now() / 300000) * 300000 - 10 * 60 * 1000
@@ -509,7 +509,7 @@ test('/radarframes: twelve moments, five minutes apart, the newest is the one SM
   try {
     const { call } = radarHost()
     const list = await call('/radarframes')
-    assert.equal(list.body.frames.length, 12)
+    assert.equal(list.body.frames.length, 36)
     assert.equal(list.body.frames.at(-1), latest, 'a list without a PNG (only h5) does not count')
     assert.equal(list.body.frames[1] - list.body.frames[0], 300000)
     const first = await call('/radar', { t: String(latest) })
