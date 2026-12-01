@@ -168,8 +168,8 @@ export function nearestTime(fraction, times, first = times[0], last = times.at(-
 // ---------- the page ----------
 
 const BLUE = '#0b6fcf'
-const PLAY = `<svg viewBox="0 0 24 24" width="30" height="30"><path d="M6 4.5v15l13-7.5z" fill="none" stroke="${BLUE}" stroke-width="2" stroke-linejoin="round"/></svg>`
-const PAUSE = `<svg viewBox="0 0 24 24" width="30" height="30"><path d="M7 5v14M17 5v14" fill="none" stroke="${BLUE}" stroke-width="3.5" stroke-linecap="round"/></svg>`
+const PLAY = `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M6 4.5v15l13-7.5z" fill="none" stroke="${BLUE}" stroke-width="2" stroke-linejoin="round"/></svg>`
+const PAUSE = `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M7 5v14M17 5v14" fill="none" stroke="${BLUE}" stroke-width="3.5" stroke-linecap="round"/></svg>`
 
 /**
  * The map in `container`: `o` is `{ lat, lon, zone, lang, tx, apiUrl, fetchApi }`. It shows the place with the radar of the last hours as a
@@ -216,30 +216,30 @@ export function mountMap(container, o) {
 
   // the slider over the map: the day and time of the picture, the track with a tick for each picture, the button
   const panel = document.createElement('div')
-  panel.style.cssText = 'position:absolute;left:10px;right:10px;bottom:22px;display:flex;align-items:stretch;gap:12px;padding:8px 10px 6px 16px;border:1px solid #c9ced6;border-radius:6px;background:rgba(255,255,255,.96);color:#1b2733;font-family:var(--ion-font-family,sans-serif)'
+  panel.style.cssText = 'position:absolute;left:10px;right:10px;bottom:20px;display:flex;align-items:stretch;gap:10px;padding:4px 6px 2px 12px;border:1px solid rgba(160,168,178,.55);border-radius:6px;background:rgba(255,255,255,.25);color:#10202e;font-family:var(--ion-font-family,sans-serif)'
   panel.addEventListener('pointerdown', (e) => e.stopPropagation())
   const middle = document.createElement('div')
-  middle.style.cssText = 'flex:1;min-width:0'
+  middle.style.cssText = 'flex:1;min-width:0;display:flex;align-items:center;gap:12px'
   const title = document.createElement('div')
-  title.style.cssText = 'font:600 18px/1.2 var(--ion-font-family,sans-serif);min-height:22px'
+  title.style.cssText = 'flex:none;width:122px;font:700 16px/1.1 var(--ion-font-family,sans-serif);white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff'
   const line = document.createElement('div')
   // (the track is a little shorter than the line, so that the thumb at its ends stays inside)
-  line.style.cssText = 'position:relative;height:44px;margin:0 12px;touch-action:none;cursor:pointer'
+  line.style.cssText = 'position:relative;flex:1;height:40px;margin:0 10px;touch-action:none;cursor:pointer'
   const track = document.createElement('div')
-  track.style.cssText = 'position:absolute;left:-12px;right:-12px;top:15px;height:5px;border-radius:3px;background:#cfd3d9'
+  track.style.cssText = 'position:absolute;left:-10px;right:-10px;top:9px;height:5px;border-radius:3px;background:rgba(120,128,138,.65)'
   const ticks = document.createElement('div')
   ticks.style.cssText = 'position:absolute;inset:0;pointer-events:none'
   const thumb = document.createElement('div')
-  thumb.style.cssText = `position:absolute;top:6px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:${BLUE};box-shadow:0 0 0 1px #fff;pointer-events:none`
+  thumb.style.cssText = `position:absolute;top:2px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:${BLUE};box-shadow:0 0 0 1px #fff;pointer-events:none`
   const dot = document.createElement('div')
-  dot.style.cssText = 'position:absolute;left:8px;top:8px;width:8px;height:8px;border-radius:50%;background:#fff'
+  dot.style.cssText = 'position:absolute;left:7px;top:7px;width:6px;height:6px;border-radius:50%;background:#fff'
   thumb.append(dot)
   line.append(track, ticks, thumb)
   middle.append(title, line)
   const play = document.createElement('button')
   play.type = 'button'
   play.setAttribute('aria-label', 'play')
-  play.style.cssText = 'flex:none;width:56px;border:1px solid #c9ced6;border-radius:4px;background:#fff;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent'
+  play.style.cssText = 'flex:none;width:44px;border:1px solid rgba(160,168,178,.55);border-radius:4px;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent'
   panel.append(middle, play)
   root.append(controls, panel, note, credit)
   container.append(root)
@@ -473,12 +473,12 @@ export function mountMap(container, o) {
     for (const t of ticksOf(slots, zone, lang)) {
       const x = fractionOf(t.t, slots[0], slots.at(-1)) * 100
       const tick = document.createElement('div')
-      tick.style.cssText = `position:absolute;left:${x}%;top:${t.major ? 22 : 24}px;width:1px;height:${t.major ? 10 : 6}px;background:#8a929c`
+      tick.style.cssText = `position:absolute;left:${x}%;top:${t.major ? 15 : 17}px;width:1px;height:${t.major ? 8 : 5}px;background:#46505b`
       ticks.append(tick)
       if (t.label) {
         const text = document.createElement('div')
         text.textContent = t.label
-        text.style.cssText = `position:absolute;left:${x}%;top:33px;transform:translateX(-50%);font:14px/1 var(--ion-font-family,sans-serif);color:#1b2733;white-space:nowrap`
+        text.style.cssText = `position:absolute;left:${x}%;top:24px;transform:translateX(-50%);font:700 13px/1 var(--ion-font-family,sans-serif);color:#10202e;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff`
         ticks.append(text)
       }
     }
