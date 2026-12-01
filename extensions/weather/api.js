@@ -4,8 +4,14 @@
 //                                            windDirAvg, pressure, rainPast24, rainNext24 (the rain of the last and of the next 24 hours; null when not known), tempMin, tempMax, humMin, humMax, pressMin,
 //                                            pressMax, trend: { temp, hum, press } (-1, 0, 1) }
 //   GET /api/ext/weather/places?q=name  -> [{ label, values: { placeName, lat, lon } }]
+//   GET /api/ext/weather/radarframes    -> { frames: [ms, ...] }  the moments of the radar pictures of the last hour, oldest first (SMHI's, every five minutes)
+//   GET /api/ext/weather/radar?t=ms     -> the radar picture (PNG) of one of those moments
+//   GET /api/ext/weather/tile?z=&x=&y=  -> a tile (PNG) of the map of OpenStreetMap, kept on the box for a week
 //   GET /api/ext/weather/forecast       -> { available, zone, hours: [{ t, from, temp, wind, gust, dir, hum, press, rain, pop, symbol, cloud }] } (SMHI only: the
 //                                            steps of the next ten days for the detail page of the display; the wind in km/h, `available: false` for the others)
+
+const fs = require('node:fs')
+const path = require('node:path')
 
 // (the weather servers give new values in steps of their own - MET Norway says when in its `Expires` header, Open-Meteo has a value
 // every 15 minutes - so the box asks again only when a new answer is due, and then at most once a minute while it is not there yet)
@@ -17,6 +23,45 @@ const TEN_MINUTES_MS = 10 * 60 * 1000
 const TIMEOUT_MS = 15000
 // (met.no asks every program to name itself: https://api.met.no/doc/TermsOfService)
 const USER_AGENT = 'MuPiBox-weather-extension/1.0 github.com/Lippsson/MuPiBox'
+
+// The map and the radar: the pictures the box fetches for the display (it asks the box, which keeps them; the OpenStreetMap tile servers
+// want a name for the program, a few requests at a time and a cache - https://operations.osmfoundation.org/policies/tiles/)
+const OSM_TILES = 'https://tile.openstreetmap.org'
+const SMHI_RADAR = 'https://opendata-download-radar.smhi.se/api/version/latest/area/sweden/product/comp'
+const TILE_MAX_AGE_MS = 7 * 24 * HOUR_MS
+const RADAR_STEP_MS = 5 * 60 * 1000
+const RADAR_FRAMES = 12
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47])
+
+async function getBuffer(url) {
+  const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(TIMEOUT_MS) })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  const buffer = Buffer.from(await response.arrayBuffer())
+  if (!buffer.subarray(0, 4).equals(PNG_MAGIC)) throw new Error('not a picture')
+  return buffer
+}
+
+// (at most two requests to the tile server at a time; the others wait their turn)
+let tilesBusy = 0
+const tilesWaiting = []
+async function inTurn(job) {
+  if (tilesBusy >= 2) await new Promise((resolve) => tilesWaiting.push(resolve))
+  tilesBusy++
+  try {
+    return await job()
+  } finally {
+    tilesBusy--
+    tilesWaiting.shift()?.()
+  }
+}
+
+/** The name of the picture of SMHI's radar for a moment (ms): `2026/12/01/radar_2612012330.png`, in UTC. */
+function radarFileOf(ms) {
+  const d = new Date(ms)
+  const p = (n) => String(n).padStart(2, '0')
+  const yy = String(d.getUTCFullYear())
+  return `${yy}/${p(d.getUTCMonth() + 1)}/${p(d.getUTCDate())}/radar_${yy.slice(2)}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}.png`
+}
 
 const round = (value, digits = 1) => (Number.isFinite(value) ? Math.round(value * 10 ** digits) / 10 ** digits : null)
 
@@ -511,11 +556,115 @@ exports.activate = (host) => {
       const { hours } = await forecastOf(s.lat, s.lon)
       const now = Date.now()
       // (the steps that are over do not matter: the one that holds for the hour that is running is the first)
-      res.json({ available: true, provider: 'smhi', zone: zones.get(`${s.lat}:${s.lon}`) ?? 'Europe/Stockholm', hours: hours.filter((h) => h.t > now - HALF_HOUR_MS) })
+      res.json({ available: true, provider: 'smhi', lat: s.lat, lon: s.lon, zone: zones.get(`${s.lat}:${s.lon}`) ?? 'Europe/Stockholm', hours: hours.filter((h) => h.t > now - HALF_HOUR_MS) })
     } catch (error) {
       host.log.warn(`[Extension weather] forecast: ${error}`)
       res.status(502).json({ available: false, error: 'no answer from the weather server' })
     }
+  })
+
+  // The tiles of the map: from the memory, else from the disk (a week), else from OpenStreetMap - then the disk and the memory keep them
+  const tileDir = typeof host.dataDir === 'string' && host.dataDir !== '' ? path.join(host.dataDir, 'tiles') : null
+  const tileMemory = new Map()
+  if (tileDir) {
+    // (what is older than a week goes)
+    fs.promises
+      .readdir(tileDir)
+      .then((names) =>
+        Promise.all(
+          names.map(async (name) => {
+            const file = path.join(tileDir, name)
+            const stat = await fs.promises.stat(file)
+            if (Date.now() - stat.mtimeMs > TILE_MAX_AGE_MS) await fs.promises.unlink(file)
+          }),
+        ),
+      )
+      .catch(() => {})
+  }
+  host.route('get', '/tile', async (req, res) => {
+    const z = Number(req.query.z)
+    const x = Number(req.query.x)
+    const y = Number(req.query.y)
+    const n = 2 ** z
+    if (!Number.isInteger(z) || z < 3 || z > 10 || !Number.isInteger(x) || x < 0 || x >= n || !Number.isInteger(y) || y < 0 || y >= n) {
+      res.status(400).end()
+      return
+    }
+    const key = `${z}-${x}-${y}`
+    let buffer = tileMemory.get(key)
+    if (!buffer && tileDir) {
+      try {
+        const file = path.join(tileDir, `${key}.png`)
+        const stat = await fs.promises.stat(file)
+        if (Date.now() - stat.mtimeMs < TILE_MAX_AGE_MS) buffer = await fs.promises.readFile(file)
+      } catch {
+        // (not on the disk)
+      }
+    }
+    if (!buffer) {
+      try {
+        buffer = await inTurn(() => getBuffer(`${OSM_TILES}/${z}/${x}/${y}.png`))
+        if (tileDir) {
+          await fs.promises.mkdir(tileDir, { recursive: true })
+          await fs.promises.writeFile(path.join(tileDir, `${key}.png`), buffer)
+        }
+      } catch (error) {
+        if (!buffer) {
+          host.log.warn(`[Extension weather] tile ${key}: ${error}`)
+          res.status(502).end()
+          return
+        }
+      }
+    }
+    if (tileMemory.size >= 150) tileMemory.delete(tileMemory.keys().next().value)
+    tileMemory.set(key, buffer)
+    res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' }).send(buffer)
+  })
+
+  // The radar of SMHI: which pictures there are (the newest from SMHI's own list; every five minutes before it) and each picture
+  let radarLatest = { at: 0, ms: 0 }
+  async function newestRadar() {
+    if (radarLatest.ms && Date.now() - radarLatest.at < 2 * MIN_CACHE_MS) return radarLatest.ms
+    const body = await getJson(`${SMHI_RADAR}.json`)
+    const times = (Array.isArray(body?.lastFiles) ? body.lastFiles : [])
+      .filter((f) => Array.isArray(f?.formats) && f.formats.some((format) => format?.key === 'png'))
+      .map((f) => Date.parse(`${String(f.valid).replace(' ', 'T')}:00Z`))
+      .filter((t) => Number.isFinite(t))
+    if (times.length === 0) throw new Error('no radar picture')
+    radarLatest = { at: Date.now(), ms: Math.max(...times) }
+    return radarLatest.ms
+  }
+  host.route('get', '/radarframes', async (_req, res) => {
+    res.set('Cache-Control', 'no-store')
+    try {
+      const latest = await newestRadar()
+      res.json({ frames: Array.from({ length: RADAR_FRAMES }, (_, i) => latest - (RADAR_FRAMES - 1 - i) * RADAR_STEP_MS) })
+    } catch (error) {
+      host.log.warn(`[Extension weather] radar: ${error}`)
+      res.status(502).json({ frames: [] })
+    }
+  })
+  // (a picture of the past does not change: the box keeps the last ones)
+  const radarMemory = new Map()
+  host.route('get', '/radar', async (req, res) => {
+    const t = Number(req.query.t)
+    const now = Date.now()
+    if (!Number.isInteger(t) || t % RADAR_STEP_MS !== 0 || t < now - 3 * HOUR_MS || t > now + 15 * 60 * 1000) {
+      res.status(400).end()
+      return
+    }
+    let buffer = radarMemory.get(t)
+    if (!buffer) {
+      try {
+        buffer = await getBuffer(`${SMHI_RADAR}/${radarFileOf(t)}`)
+      } catch (error) {
+        res.status(/HTTP 404/.test(String(error)) ? 404 : 502).end()
+        return
+      }
+      if (radarMemory.size >= 40) radarMemory.delete(radarMemory.keys().next().value)
+      radarMemory.set(t, buffer)
+    }
+    res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' }).send(buffer)
   })
 
   // The button "Änderungen übernehmen" of the settings page: the settings of the look are saved without a reload of the display (they are
@@ -579,4 +728,4 @@ exports.activate = (host) => {
   })
 }
 
-exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, smhiForecast, parseBrightSky, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }
+exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, smhiForecast, radarFileOf, parseBrightSky, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }

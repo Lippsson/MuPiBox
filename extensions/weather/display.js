@@ -343,7 +343,7 @@ export function activate(api) {
         }
         const openDetail = async (initial) => {
           if (detail) return
-          const page = mountDetail(content, { conv: convFor(settings, tx), tx, lang, initial, onClose: closeDetail })
+          const page = mountDetail(content, { conv: convFor(settings, tx), tx, lang, initial, onClose: closeDetail, apiUrl: api.apiUrl, fetchApi: (path) => api.fetchApi(path) })
           detail = page
           // (the box keeps the forecast for an hour: a page that is opened again within five minutes shows what it has)
           if (!forecast || Date.now() - forecastAt > 5 * 60 * 1000) {

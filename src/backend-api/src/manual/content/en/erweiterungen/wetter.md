@@ -31,10 +31,11 @@ The rain dial shows two values in two displays, like the wind direction: **last 
 
 ## The forecast (SMHI only)
 
-With **SMHI** as the weather server, a tap on a dial opens the **forecast of the next ten days**: a page with the tabs **Table**, **Temperature**, **Precipitation** and **Wind**. Which tab opens first depends on the dial: the temperature dial opens the temperature chart, the rain dial the precipitation chart, the two wind dials the wind chart, humidity and pressure the table. The **✕** at the top right goes back to the dials.
+With **SMHI** as the weather server, a tap on a dial opens the **forecast of the next ten days**: a page with the tabs **Table**, **Temperature**, **Precipitation**, **Wind** and **Radar**. Which tab opens first depends on the dial: the temperature dial opens the temperature chart, the rain dial the precipitation chart, the two wind dials the wind chart, humidity and pressure the table. The **✕** at the top right goes back to the dials.
 
 - **Table:** for each moment the weather symbol, the temperature, the precipitation (with the chance of rain), the wind (gusts in brackets, an arrow for where it blows to), the humidity and the pressure, divided by days.
 - **Charts:** time runs to the right, a swipe sideways shows the later days. The temperature is a line with the highest and lowest value of each day, the precipitation is bars, the wind a line for the speed and a dashed one for the gusts, with arrows at the top for the direction.
+- **Radar:** a map of OpenStreetMap with the rain radar of SMHI over it and a red dot for your place. The film shows the last hour (a picture every 5 minutes, the time is at the bottom left); ❚❚ stops it. **+** and **−** zoom the map, a swipe moves it, ◎ goes back to the place. The box fetches the map and the radar pictures from the internet and keeps the tiles for a week; without the internet the map stays empty.
 - The first days are hourly, then in steps of 3, 6 and 12 hours (the precipitation is the amount per step).
 - The units are the chosen ones (°C or °F, mm or inch, km/h, m/s, mph or knots, hPa ...), the days are written in the language of the box.
 

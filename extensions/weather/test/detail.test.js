@@ -24,7 +24,7 @@ test('the dial a tap lands on decides the tab: temperature, rain and wind have a
   assert.equal(tabForDial('dir'), 'wind')
   assert.equal(tabForDial('hum'), 'table')
   assert.equal(tabForDial('baro'), 'table')
-  assert.deepEqual(TABS, ['table', 'temp', 'rain', 'wind'])
+  assert.deepEqual(TABS, ['table', 'temp', 'rain', 'wind', 'radar'])
 })
 
 test('the days of a place: where they begin and which steps fall in them, in the time zone of the place', async () => {
@@ -90,7 +90,7 @@ test('numbers as text with the decimal sign of the language', async () => {
 
 test('the detail texts are in every language', async () => {
   const { TEXTS } = await import('../texts.js')
-  for (const [lang, t] of Object.entries(TEXTS)) for (const key of ['table', 'precip', 'windChart', 'gusts', 'noForecast']) assert.ok(typeof t[key] === 'string' && t[key].length > 0, `${lang}.${key}`)
+  for (const [lang, t] of Object.entries(TEXTS)) for (const key of ['table', 'precip', 'windChart', 'gusts', 'noForecast', 'radar', 'noRadar']) assert.ok(typeof t[key] === 'string' && t[key].length > 0, `${lang}.${key}`)
 })
 
 test('the units of the detail page follow the settings', async () => {

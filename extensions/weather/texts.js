@@ -39,6 +39,8 @@ export const TEXTS = {
     "windChart": "Wind",
     "gusts": "Böen",
     "noForecast": "Keine Vorhersage für diesen Ort.",
+    "radar": "Radar",
+    "noRadar": "Kein Radarbild verfügbar.",
     "title": "Wetter",
     "settings": "Einstellungen",
     "decimal": ","
@@ -80,6 +82,8 @@ export const TEXTS = {
     "windChart": "Wind",
     "gusts": "Gusts",
     "noForecast": "No forecast for this place.",
+    "radar": "Radar",
+    "noRadar": "No radar image available.",
     "title": "Weather",
     "settings": "Settings",
     "decimal": "."
@@ -121,6 +125,8 @@ export const TEXTS = {
     "windChart": "Vent",
     "gusts": "Rafales",
     "noForecast": "Pas de prévision pour ce lieu.",
+    "radar": "Radar",
+    "noRadar": "Aucune image radar disponible.",
     "title": "Météo",
     "settings": "Réglages",
     "decimal": ","
@@ -162,6 +168,8 @@ export const TEXTS = {
     "windChart": "Viento",
     "gusts": "Rachas",
     "noForecast": "No hay previsión para este lugar.",
+    "radar": "Radar",
+    "noRadar": "No hay imagen de radar disponible.",
     "title": "Tiempo",
     "settings": "Ajustes",
     "decimal": ","
@@ -203,6 +211,8 @@ export const TEXTS = {
     "windChart": "Vento",
     "gusts": "Raffiche",
     "noForecast": "Nessuna previsione per questo luogo.",
+    "radar": "Radar",
+    "noRadar": "Nessuna immagine radar disponibile.",
     "title": "Meteo",
     "settings": "Impostazioni",
     "decimal": ","
@@ -244,6 +254,8 @@ export const TEXTS = {
     "windChart": "Wind",
     "gusts": "Windstoten",
     "noForecast": "Geen voorspelling voor deze plaats.",
+    "radar": "Radar",
+    "noRadar": "Geen radarbeeld beschikbaar.",
     "title": "Weer",
     "settings": "Instellingen",
     "decimal": ","
@@ -285,6 +297,8 @@ export const TEXTS = {
     "windChart": "Vind",
     "gusts": "Vindbyar",
     "noForecast": "Ingen prognos för den här platsen.",
+    "radar": "Radar",
+    "noRadar": "Ingen radarbild tillgänglig.",
     "title": "Väder",
     "settings": "Inställningar",
     "decimal": ","
@@ -326,6 +340,8 @@ export const TEXTS = {
     "windChart": "Vind",
     "gusts": "Vindstød",
     "noForecast": "Ingen prognose for dette sted.",
+    "radar": "Radar",
+    "noRadar": "Intet radarbillede tilgængeligt.",
     "title": "Vejr",
     "settings": "Indstillinger",
     "decimal": ","
@@ -367,6 +383,8 @@ export const TEXTS = {
     "windChart": "Vind",
     "gusts": "Vindkast",
     "noForecast": "Ingen prognose for dette stedet.",
+    "radar": "Radar",
+    "noRadar": "Ingen radarbilder tilgjengelig.",
     "title": "Vær",
     "settings": "Innstillinger",
     "decimal": ","
@@ -408,6 +426,8 @@ export const TEXTS = {
     "windChart": "Tuuli",
     "gusts": "Puuskat",
     "noForecast": "Tälle paikalle ei ole ennustetta.",
+    "radar": "Tutka",
+    "noRadar": "Tutkakuvaa ei ole saatavilla.",
     "title": "Sää",
     "settings": "Asetukset",
     "decimal": ","
@@ -449,6 +469,8 @@ export const TEXTS = {
     "windChart": "Wiatr",
     "gusts": "Porywy",
     "noForecast": "Brak prognozy dla tego miejsca.",
+    "radar": "Radar",
+    "noRadar": "Brak obrazu radarowego.",
     "title": "Pogoda",
     "settings": "Ustawienia",
     "decimal": ","
@@ -490,6 +512,8 @@ export const TEXTS = {
     "windChart": "Vento",
     "gusts": "Rajadas",
     "noForecast": "Sem previsão para este local.",
+    "radar": "Radar",
+    "noRadar": "Nenhuma imagem de radar disponível.",
     "title": "Meteorologia",
     "settings": "Definições",
     "decimal": ","
@@ -531,6 +555,8 @@ export const TEXTS = {
     "windChart": "Rüzgâr",
     "gusts": "Hamleler",
     "noForecast": "Bu yer için tahmin yok.",
+    "radar": "Radar",
+    "noRadar": "Radar görüntüsü yok.",
     "title": "Hava durumu",
     "settings": "Ayarlar",
     "decimal": ","
@@ -572,6 +598,8 @@ export const TEXTS = {
     "windChart": "Вітер",
     "gusts": "Пориви",
     "noForecast": "Немає прогнозу для цього місця.",
+    "radar": "Радар",
+    "noRadar": "Зображення радара недоступне.",
     "title": "Погода",
     "settings": "Налаштування",
     "decimal": ","
@@ -613,6 +641,8 @@ export const TEXTS = {
     "windChart": "Ветер",
     "gusts": "Порывы",
     "noForecast": "Для этого места нет прогноза.",
+    "radar": "Радар",
+    "noRadar": "Радиолокационное изображение недоступно.",
     "title": "Погода",
     "settings": "Настройки",
     "decimal": ","
@@ -654,6 +684,8 @@ export const TEXTS = {
     "windChart": "Vítr",
     "gusts": "Nárazy",
     "noForecast": "Pro toto místo není předpověď.",
+    "radar": "Radar",
+    "noRadar": "Radarový snímek není k dispozici.",
     "title": "Počasí",
     "settings": "Nastavení",
     "decimal": ","
@@ -695,6 +727,8 @@ export const TEXTS = {
     "windChart": "Άνεμος",
     "gusts": "Ριπές",
     "noForecast": "Δεν υπάρχει πρόγνωση για αυτό το μέρος.",
+    "radar": "Ραντάρ",
+    "noRadar": "Δεν υπάρχει εικόνα ραντάρ.",
     "title": "Καιρός",
     "settings": "Ρυθμίσεις",
     "decimal": ","

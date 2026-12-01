@@ -460,3 +460,94 @@ test('/forecast: only with SMHI and a place; the steps that are over are left ou
     global.fetch = realFetch
   }
 })
+
+const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])
+function radarHost(extra = {}) {
+  const routes = {}
+  require('../api.js').activate({ route: (_m, path, handler) => (routes[path] = handler), settings: async () => ({ provider: 'smhi', lat: 58.1, lon: 14.5 }), log: { warn() {} }, ...extra })
+  const call = async (path, query = {}) => {
+    const out = { status: 200, headers: {}, body: undefined }
+    const res = {
+      set(a, b) {
+        Object.assign(out.headers, typeof a === 'string' ? { [a]: b } : a)
+        return this
+      },
+      status(code) {
+        out.status = code
+        return this
+      },
+      json(v) {
+        out.body = v
+      },
+      send(v) {
+        out.body = v
+      },
+      end() {},
+    }
+    await routes[path]({ query }, res)
+    return out
+  }
+  return { call }
+}
+
+test('the radar picture file of a moment is named by its UTC time', () => {
+  assert.equal(_test.radarFileOf(Date.parse('2026-12-01T23:30:00Z')), '2026/12/01/radar_2612012330.png')
+  assert.equal(_test.radarFileOf(Date.parse('2027-01-02T00:05:00Z')), '2027/01/02/radar_2701020005.png')
+})
+
+test('/radarframes: twelve moments, five minutes apart, the newest is the one SMHI lists; /radar serves them and keeps what it fetched', async () => {
+  const realFetch = global.fetch
+  const asked = []
+  const latest = Math.floor(Date.now() / 300000) * 300000 - 10 * 60 * 1000
+  const valid = new Date(latest).toISOString().slice(0, 16).replace('T', ' ')
+  global.fetch = async (url) => {
+    asked.push(String(url))
+    if (String(url).endsWith('comp.json')) return { ok: true, headers: { get: () => null }, json: async () => ({ lastFiles: [{ valid, formats: [{ key: 'png' }] }, { valid: '2099-01-01 00:00', formats: [{ key: 'h5' }] }] }) }
+    if (String(url).includes('radar_') && String(url).includes('9999')) return { ok: false, status: 404 }
+    return { ok: true, arrayBuffer: async () => png }
+  }
+  try {
+    const { call } = radarHost()
+    const list = await call('/radarframes')
+    assert.equal(list.body.frames.length, 12)
+    assert.equal(list.body.frames.at(-1), latest, 'a list without a PNG (only h5) does not count')
+    assert.equal(list.body.frames[1] - list.body.frames[0], 300000)
+    const first = await call('/radar', { t: String(latest) })
+    assert.equal(first.status, 200)
+    assert.equal(first.headers['Content-Type'], 'image/png')
+    assert.deepEqual(first.body, png)
+    const before = asked.length
+    await call('/radar', { t: String(latest) })
+    assert.equal(asked.length, before, 'a picture of the past is kept')
+    // (not a moment of the grid, too old, too far ahead, not a number)
+    for (const t of [String(latest + 1000), String(latest - 5 * 3600 * 1000), String(latest + 3600 * 1000), 'x', '']) assert.equal((await call('/radar', { t })).status, 400, t)
+  } finally {
+    global.fetch = realFetch
+  }
+})
+
+test('/tile: only real tiles, from OpenStreetMap once, then from the memory; no picture is no tile', async () => {
+  const realFetch = global.fetch
+  const asked = []
+  let ok = true
+  global.fetch = async (url, options) => {
+    asked.push({ url: String(url), agent: options?.headers?.['User-Agent'] })
+    return ok ? { ok: true, arrayBuffer: async () => png } : { ok: true, arrayBuffer: async () => Buffer.from('<html>') }
+  }
+  try {
+    const { call } = radarHost()
+    for (const q of [{ z: '2', x: '0', y: '0' }, { z: '11', x: '0', y: '0' }, { z: '5', x: '32', y: '0' }, { z: '5', x: '-1', y: '0' }, { z: '5', x: '1.5', y: '0' }, {}]) assert.equal((await call('/tile', q)).status, 400, JSON.stringify(q))
+    assert.equal(asked.length, 0)
+    const tile = await call('/tile', { z: '7', x: '71', y: '37' })
+    assert.equal(tile.status, 200)
+    assert.deepEqual(tile.body, png)
+    assert.equal(asked[0].url, 'https://tile.openstreetmap.org/7/71/37.png')
+    assert.match(asked[0].agent, /MuPiBox/, 'the program is named')
+    await call('/tile', { z: '7', x: '71', y: '37' })
+    assert.equal(asked.length, 1)
+    ok = false
+    assert.equal((await call('/tile', { z: '7', x: '72', y: '37' })).status, 502, 'an answer that is not a picture is not kept')
+  } finally {
+    global.fetch = realFetch
+  }
+})

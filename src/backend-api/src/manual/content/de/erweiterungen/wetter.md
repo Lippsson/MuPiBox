@@ -31,10 +31,11 @@ Die Regenuhr zeigt zwei Werte in zwei Anzeigen, wie die Windrichtung: **last 24h
 
 ## Die Vorhersage (nur SMHI)
 
-Ist **SMHI** der Wetterserver, öffnet ein Tipp auf eine Uhr die **Vorhersage der nächsten zehn Tage**: eine Seite mit den Reitern **Tabelle**, **Temperatur**, **Niederschlag** und **Wind**. Welcher Reiter zuerst erscheint, hängt von der Uhr ab: die Temperaturuhr öffnet das Temperaturdiagramm, die Regenuhr das Niederschlagsdiagramm, die beiden Windanzeigen das Winddiagramm, Luftfeuchte und Luftdruck die Tabelle. Mit dem **✕** oben rechts geht es zurück zu den Uhren.
+Ist **SMHI** der Wetterserver, öffnet ein Tipp auf eine Uhr die **Vorhersage der nächsten zehn Tage**: eine Seite mit den Reitern **Tabelle**, **Temperatur**, **Niederschlag**, **Wind** und **Radar**. Welcher Reiter zuerst erscheint, hängt von der Uhr ab: die Temperaturuhr öffnet das Temperaturdiagramm, die Regenuhr das Niederschlagsdiagramm, die beiden Windanzeigen das Winddiagramm, Luftfeuchte und Luftdruck die Tabelle. Mit dem **✕** oben rechts geht es zurück zu den Uhren.
 
 - **Tabelle:** je Zeitpunkt das Wettersymbol, die Temperatur, der Niederschlag (mit der Regenwahrscheinlichkeit), der Wind (mit Böen in Klammern und einem Pfeil, wohin er weht), die Luftfeuchte und der Luftdruck, gegliedert nach Tagen.
 - **Diagramme:** die Zeit läuft nach rechts, ein Wisch zur Seite zeigt die späteren Tage. Die Temperatur ist eine Linie mit dem höchsten und tiefsten Wert jedes Tages, der Niederschlag sind Säulen, der Wind eine Linie für die Stärke und eine gestrichelte für die Böen, mit Pfeilen oben für die Richtung.
+- **Radar:** eine Karte von OpenStreetMap mit dem Regenradar von SMHI darüber und einem roten Punkt für deinen Ort. Der Film zeigt die letzte Stunde (ein Bild alle 5 Minuten, die Uhrzeit steht unten links); ❚❚ hält ihn an. Mit **+** und **−** wird die Karte vergrößert und verkleinert, ein Wisch verschiebt sie, ◎ führt zum Ort zurück. Die Box holt Karte und Radarbilder aus dem Internet und merkt sich die Kacheln eine Woche; ohne Internet bleibt die Karte leer.
 - Die ersten Tage gibt es stündlich, danach in Schritten von 3, 6 und 12 Stunden (der Niederschlag ist die Menge je Schritt).
 - Die Einheiten sind die gewählten (°C oder °F, mm oder inch, km/h, m/s, mph oder Knoten, hPa …), die Tage stehen in der Sprache der Box.
 

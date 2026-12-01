@@ -1,7 +1,10 @@
 // The weather, detail page of the display part (SMHI only): the forecast of the next days as a table and as charts of the temperature,
 // the precipitation and the wind. It opens over the dials when you tap one of them (the temperature dial opens the temperature chart, the
 // rain dial the precipitation chart, the wind dials the wind chart, the others the table). The data come from the API part
-// (`/forecast`, see `smhiForecast` in api.js): one step per hour for the first days, later one per 3, 6 and 12 hours.
+// (`/forecast`, see `smhiForecast` in api.js): one step per hour for the first days, later one per 3, 6 and 12 hours. A fifth tab, the
+// radar, is the map (map.js).
+
+import { mountMap } from './map.js'
 
 const HOUR_MS = 3600 * 1000
 const DAY_MS = 24 * HOUR_MS
@@ -12,7 +15,7 @@ const PAD = 14 // the room before the first and after the last step
 const TOP = 36 // above the plot (the wind arrows)
 const BOTTOM = 44 // under the plot (the hours and the days)
 
-export const TABS = ['table', 'temp', 'rain', 'wind']
+export const TABS = ['table', 'temp', 'rain', 'wind', 'radar']
 
 /** The tab that a dial opens: the charts of the temperature, the rain and the wind; the table for the others. */
 export function tabForDial(id) {
@@ -426,11 +429,12 @@ function backdropOf(el) {
 }
 
 /**
- * The detail page over `parent` (the content of the weather page). `o`: `{ conv, tx, lang, initial (the tab to open), onClose }`.
+ * The detail page over `parent` (the content of the weather page). `o`: `{ conv, tx, lang, initial (the tab to open), onClose, apiUrl, fetchApi }` (the last two for the radar map).
  * `setForecast(answer)` gives it the answer of the box (`null` when there is none); until then it says that it loads.
  */
 export function mountDetail(parent, o) {
   const { conv, tx, lang, onClose } = o
+  let mapView = null // the map of the radar tab, while it is shown
   let tab = TABS.includes(o.initial) ? o.initial : 'table'
   let answer // undefined: loading; null or without hours: no forecast
   const layer = document.createElement('div')
@@ -439,9 +443,9 @@ export function mountDetail(parent, o) {
   layer.style.setProperty('--detail-bg', bg)
   const bar = document.createElement('div')
   // (room at the left for the back arrow of the page, which floats there)
-  bar.style.cssText = 'flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px 6px 72px'
+  bar.style.cssText = 'flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px 6px 72px;overflow-x:auto;scrollbar-width:none'
   const buttons = new Map()
-  const tabLabel = { table: tx.table, temp: tx.temp, rain: tx.precip, wind: tx.windChart }
+  const tabLabel = { table: tx.table, temp: tx.temp, rain: tx.precip, wind: tx.windChart, radar: tx.radar }
   for (const name of TABS) {
     const b = document.createElement('button')
     b.type = 'button'
@@ -466,6 +470,8 @@ export function mountDetail(parent, o) {
   parent.append(layer)
 
   const message = (text) => {
+    mapView?.destroy()
+    mapView = null
     body.textContent = ''
     const d = document.createElement('div')
     d.style.cssText = 'margin:auto;font:500 18px/1.3 var(--ion-font-family,inherit);opacity:.8;text-align:center;padding:0 24px'
@@ -492,17 +498,25 @@ export function mountDetail(parent, o) {
     legend.textContent = ''
     if (answer === undefined) return message(tx.loading)
     const hours = Array.isArray(answer?.hours) ? answer.hours.filter((h) => Number.isFinite(h?.t)) : []
-    if (hours.length === 0) return message(tx.noForecast)
+    // (the radar needs the place, not the steps)
+    if (tab === 'radar' ? !(Number.isFinite(answer?.lat) && Number.isFinite(answer?.lon)) : hours.length === 0) return message(tx.noForecast)
     const zone = answer.zone
     const color = getComputedStyle(layer).color
     // (the legend first: it takes room from the chart)
     if (tab === 'wind') legend.append(swatch(`3px solid ${COLORS.wind}`, tx.wind), swatch(`3px dashed ${COLORS.gust}`, tx.gusts))
     // (a little room under the chart for the scroll bar, which would cut the names of the days)
     const height = Math.max(120, (body.clientHeight || 300) - (tab === 'table' ? 0 : 12))
-    const key = `${tab}|${body.clientWidth}x${height}`
+    // (the map follows the size of the page by itself, and keeps where it was dragged to)
+    const key = tab === 'radar' ? 'radar' : `${tab}|${body.clientWidth}x${height}`
     if (key === drawn) return
     drawn = key
+    mapView?.destroy()
+    mapView = null
     body.textContent = ''
+    if (tab === 'radar') {
+      mapView = mountMap(body, { lat: answer.lat, lon: answer.lon, zone, tx, apiUrl: o.apiUrl, fetchApi: o.fetchApi })
+      return
+    }
     if (tab === 'table') {
       const scroll = document.createElement('div')
       scroll.style.cssText = 'flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;padding:0 12px 8px;scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.5) transparent'
@@ -544,6 +558,7 @@ export function mountDetail(parent, o) {
       render()
     },
     destroy() {
+      mapView?.destroy()
       clearTimeout(timer)
       observer?.disconnect()
       layer.remove()
