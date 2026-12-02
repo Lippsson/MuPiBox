@@ -579,7 +579,7 @@ test('the grid of the rain: the mm of each hour at each point, the hours from ha
   assert.throws(() => _test.precipGridOf([point([1, 1, 1, 1]), null, null, null], { ...grid, hours: 3 }, 58, 14, now), /no grid/)
 })
 
-test('/precipgrid: only with SMHI; the grid of points is asked for once an hour, four at a time; the last answer is kept when SMHI is away', async () => {
+test('/precipgrid: only with SMHI; the grid of points is asked for once an hour, six at a time; the last answer is kept when SMHI is away', async () => {
   const realFetch = global.fetch
   const asked = []
   let running = 0
@@ -612,9 +612,9 @@ test('/precipgrid: only with SMHI; the grid of points is asked for once an hour,
     provider = 'smhi'
     const first = await ask()
     assert.equal(first.available, true)
-    const cities = _test.placesOnGrid({ cols: 11, rows: 11, dLat: 0.63, dLon: 1.2 }, 58.1333, 14.5833)
-    assert.ok(cities.length > 10 && cities.length <= 40 && cities.some((c) => c.name === 'Stockholm'), `${cities.length} cities`)
-    assert.equal(asked.length, 121 + cities.length, '11 x 11 points and the cities')
+    const cities = _test.placesOnGrid(_test.GRID, 58.1333, 14.5833)
+    assert.ok(cities.length > 10 && cities.length <= 60 && cities.some((c) => c.name === 'Stockholm'), `${cities.length} cities`)
+    assert.equal(asked.length, 15 * 21 + cities.length, '15 x 21 points and the cities')
     assert.equal(first.frozen[0][0], 100)
     assert.equal(first.high[1][0], 2)
     // (the cities with an answer: the temperature and the symbol of each moment; those in the north, outside of the model, are left out)
@@ -622,16 +622,17 @@ test('/precipgrid: only with SMHI; the grid of points is asked for once an hour,
     assert.deepEqual(stockholm.temp, [5, 4])
     assert.deepEqual(stockholm.symbol, [6, 7])
     assert.ok(!first.places.some((c) => c.lat > 60.5))
-    assert.ok(most <= 4, `at most four at a time (${most})`)
-    assert.equal(first.cols, 11)
-    assert.equal(first.rows, 11)
+    assert.ok(most <= 6, `at most six at a time (${most})`)
+    assert.equal(first.cols, 15)
+    assert.equal(first.rows, 21)
     assert.equal(first.frames.length, 2)
-    assert.equal(first.values[0].length, 121)
+    assert.equal(first.values[0].length, 15 * 21)
     assert.equal(first.values[0][0], 0.1)
-    assert.equal(first.values[0][120], null, 'the top row is outside of the area')
-    assert.ok(first.west < 14.5833 && first.south < 58.1333)
+    assert.equal(first.values[0][15 * 21 - 1], null, 'the top row is outside of the area')
+    assert.equal(first.west, 5, 'the grid is the same for every place')
+    assert.equal(first.south, 54)
     await ask()
-    assert.equal(asked.length, 121 + cities.length, 'kept for an hour')
+    assert.equal(asked.length, 15 * 21 + cities.length, 'kept for an hour')
   } finally {
     global.fetch = realFetch
   }

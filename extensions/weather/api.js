@@ -35,15 +35,16 @@ const SMHI_RADAR = 'https://opendata-download-radar.smhi.se/api/version/latest/a
 const TILE_MAX_AGE_MS = 7 * 24 * HOUR_MS
 const RADAR_STEP_MS = 5 * 60 * 1000
 const RADAR_FRAMES = 36 // the last three hours
-// The forecast of the rain for the map: the point forecast of SMHI asked for a grid of places around the chosen one (the open data of SMHI have
-// no picture of the forecast; the page of SMHI has its own service), the rain of every hour of the next day and a half. A grid of 11 x 11 points
-// about 70 km apart, once an hour (one answer of the model holds for an hour); a point outside of the area of the model has no value.
-const GRID = { cols: 11, rows: 11, dLat: 0.63, dLon: 1.2, hours: 36 }
-const GRID_PARALLEL = 4
+// The forecast for the map: the point forecast of SMHI asked for a grid of places over Scandinavia (the open data of SMHI have no picture of the
+// forecast; the page of SMHI has its own service), every hour of the next day and a half. A grid of 15 x 21 points, 54 - 69 N and 5 - 26 E, about
+// 85 km apart, once an hour (one answer of the model holds for an hour); a point outside of the area of the model has no value. (The grid does not
+// depend on the place: the fronts of the north show on the map of a box in the south, and one answer serves every place.)
+const GRID = { cols: 15, rows: 21, dLat: 0.75, dLon: 1.5, west: 5, south: 54, hours: 36 }
+const GRID_PARALLEL = 6
 const GRID_PARAMETERS = 'precipitation_amount_mean,precipitation_frozen_part,predominant_precipitation_type_at_surface,low_type_cloud_area_fraction,medium_type_cloud_area_fraction,high_type_cloud_area_fraction'
 const PLACE_PARAMETERS = 'air_temperature,symbol_code'
 const PLACES = require('./places.json') // [[name, lat, lon], ...] the most important first
-const PLACES_MAX = 40
+const PLACES_MAX = 60
 // (the frozen part of the precipitation by the category of the model, when the model gives no part)
 const FROZEN_BY_TYPE = { 1: 0, 2: 0, 3: 0, 11: 0, 12: 0, 4: 50, 5: 100, 6: 60, 7: 50, 8: 100, 9: 100, 10: 0 }
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47])
@@ -91,6 +92,7 @@ async function mapLimit(items, limit, fn) {
  * mm of that hour, `frozen` the frozen part of it in percent (snow 100, rain 0), `low`, `mid` and `high` the clouds of the three heights in oktas.
  */
 function precipGridOf(answers, grid, lat, lon, now = Date.now()) {
+  const { west, south } = originOf(grid, lat, lon)
   const num = (v, lo, hi) => (Number.isFinite(v) && v >= lo && v <= hi ? v : null)
   const maps = answers.map((body) => {
     const m = new Map()
@@ -112,8 +114,8 @@ function precipGridOf(answers, grid, lat, lon, now = Date.now()) {
     frames: times,
     cols: grid.cols,
     rows: grid.rows,
-    west: round(lon - ((grid.cols - 1) / 2) * grid.dLon, 4),
-    south: round(lat - ((grid.rows - 1) / 2) * grid.dLat, 4),
+    west: round(west, 4),
+    south: round(south, 4),
     dLon: grid.dLon,
     dLat: grid.dLat,
     values: times.map((t) => maps.map((m) => (m.has(t) ? round(m.get(t).mm, 2) : null))),
@@ -124,10 +126,14 @@ function precipGridOf(answers, grid, lat, lon, now = Date.now()) {
   }
 }
 
+/** The south west corner of a grid: its own, or (a grid without one) centred on the place. */
+function originOf(grid, lat, lon) {
+  return { west: grid.west ?? lon - ((grid.cols - 1) / 2) * grid.dLon, south: grid.south ?? lat - ((grid.rows - 1) / 2) * grid.dLat }
+}
+
 /** The cities that lie on the grid (the most important first, at most `PLACES_MAX`): `[{ name, lat, lon }]`. */
 function placesOnGrid(grid, lat, lon) {
-  const west = lon - ((grid.cols - 1) / 2) * grid.dLon
-  const south = lat - ((grid.rows - 1) / 2) * grid.dLat
+  const { west, south } = originOf(grid, lat, lon)
   const east = west + (grid.cols - 1) * grid.dLon
   const north = south + (grid.rows - 1) * grid.dLat
   return PLACES.filter(([, la, lo]) => la >= south && la <= north && lo >= west && lo <= east)
@@ -664,12 +670,11 @@ exports.activate = (host) => {
   let gridCache = null // { key, at, created, data }
   let gridPending = null // { key, promise }
   async function precipGrid(lat, lon) {
-    const key = `${lat}:${lon}`
+    const key = GRID.west === undefined ? `${lat}:${lon}` : 'fixed'
     const now = Date.now()
     if (gridCache?.key === key && (now < gridCache.created + HOUR_MS || now - gridCache.at < 2 * MIN_CACHE_MS)) return gridCache.data
     if (gridPending?.key === key) return gridPending.promise
-    const west = lon - ((GRID.cols - 1) / 2) * GRID.dLon
-    const south = lat - ((GRID.rows - 1) / 2) * GRID.dLat
+    const { west, south } = originOf(GRID, lat, lon)
     const points = []
     for (let r = 0; r < GRID.rows; r++) for (let c = 0; c < GRID.cols; c++) points.push([south + r * GRID.dLat, west + c * GRID.dLon])
     let created = 0
@@ -892,4 +897,4 @@ exports.activate = (host) => {
   })
 }
 
-exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, smhiForecast, radarFileOf, precipGridOf, placesOnGrid, placesOf, parseBrightSky, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }
+exports._test = { GRID, parseOpenMeteo, parseMetNo, smhiAsMet, smhiForecast, radarFileOf, precipGridOf, placesOnGrid, placesOf, parseBrightSky, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }
