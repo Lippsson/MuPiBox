@@ -10,7 +10,7 @@
 //                                            the forecast for the map on a grid of points around the place, for the next day and a half (SMHI only):
 //                                            per frame and point the rain (mm an hour), the frozen part of it (%), the clouds (oktas) in three heights;
 //   GET /api/ext/weather/tile?z=&x=&y=  -> a tile (PNG) of the map of OpenStreetMap, kept on the box for a week
-//   GET /api/ext/weather/forecast       -> { available, zone, hours: [{ t, from, temp, wind, gust, dir, hum, press, rain, pop, symbol, cloud }] } (SMHI only: the
+//   GET /api/ext/weather/forecast       -> { available, zone, hours: [{ t, from, temp, wind, gust, dir, hum, press, rain, rainMin, rainMax, pop, symbol, cloud }] } (SMHI only: the
 //                                            steps of the next ten days for the detail page of the display; the wind in km/h, `available: false` for the others)
 
 const fs = require('node:fs')
@@ -308,8 +308,8 @@ function smhiAsMet(body) {
 /**
  * The whole forecast of SMHI for the detail page of the display (the table and the charts): the steps of the model for the next ten days -
  * one an hour for the first days, later one every 3, 6 and 12 hours. Each step is `{ t, from, temp, wind, gust, dir, hum, press, rain, pop,
- * symbol, cloud }`: `t` the moment it holds for and `from` where the interval of its rain begins (ms); the wind in km/h, the rain in mm that
- * fell in the interval, `pop` the chance of rain in percent, `symbol` the weather symbol (1 - 27), `cloud` the cover in oktas. Missing values
+ * rainMin, rainMax, symbol, cloud }`: `t` the moment it holds for and `from` where the interval of its rain begins (ms); the wind in km/h, the
+ * rain in mm that fell in the interval (`rainMin` and `rainMax`: the lowest and the highest the model expects), `pop` the chance of rain in percent, `symbol` the weather symbol (1 - 27), `cloud` the cover in oktas. Missing values
  * are null.
  */
 function smhiForecast(body) {
@@ -332,6 +332,8 @@ function smhiForecast(body) {
         hum: num(d.relative_humidity),
         press: num(d.air_pressure_at_mean_sea_level),
         rain: num(d.precipitation_amount_mean),
+        rainMin: num(d.precipitation_amount_min),
+        rainMax: num(d.precipitation_amount_max),
         pop: num(d.probability_of_precipitation),
         symbol: num(d.symbol_code),
         cloud: num(d.cloud_area_fraction),

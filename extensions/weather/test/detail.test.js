@@ -90,7 +90,7 @@ test('numbers as text with the decimal sign of the language', async () => {
 
 test('the detail texts are in every language', async () => {
   const { TEXTS } = await import('../texts.js')
-  for (const [lang, t] of Object.entries(TEXTS)) for (const key of ['table', 'precip', 'windChart', 'gusts', 'noForecast', 'radar', 'noRadar']) assert.ok(typeof t[key] === 'string' && t[key].length > 0, `${lang}.${key}`)
+  for (const [lang, t] of Object.entries(TEXTS)) for (const key of ['table', 'precip', 'windChart', 'gusts', 'noForecast', 'radar', 'noRadar', 'dayCol', 'lowHigh', 'sunTimes', 'openAll', 'closeAll']) assert.ok(typeof t[key] === 'string' && t[key].length > 0, `${lang}.${key}`)
 })
 
 test('the units of the detail page follow the settings', async () => {
@@ -102,4 +102,74 @@ test('the units of the detail page follow the settings', async () => {
   assert.equal(c.temp(0), 32)
   assert.equal(c.decimal, ',')
   assert.equal(convFor({}).units.rain, 'mm')
+})
+
+test('sunrise and sunset: within two minutes of the times SMHI shows; no sun in the polar night', async () => {
+  const { sunTimes } = await load()
+  const zone = 'Europe/Stockholm'
+  const clock = (ms) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: zone, hourCycle: 'h23' }).format(ms)
+  const minutes = (text) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3))
+  // (Örebro, from the page of SMHI)
+  for (const [d, rise, set] of [[2, '08:30', '15:07'], [11, '08:45', '15:00']]) {
+    const s = sunTimes(2026, 12, d, 59.27, 15.21)
+    assert.ok(Math.abs(minutes(clock(s.rise)) - minutes(rise)) <= 2, `${d}: ${clock(s.rise)}`)
+    assert.ok(Math.abs(minutes(clock(s.set)) - minutes(set)) <= 2, `${d}: ${clock(s.set)}`)
+    assert.ok(s.rise < s.set)
+  }
+  // (summer: long days, the moments on the day of the place)
+  const june = sunTimes(2026, 6, 21, 59.27, 15.21)
+  assert.ok((june.set - june.rise) / 3600000 > 17 && (june.set - june.rise) / 3600000 < 19)
+  // (far in the east and the west the moment stays on the right day)
+  const east = sunTimes(2026, 12, 2, 43.2, 142.8)
+  assert.ok(east.rise < east.set && east.set - east.rise < 12 * 3600000)
+  assert.deepEqual(sunTimes(2026, 12, 2, 69.65, 18.96), { rise: null, set: null })
+  assert.deepEqual(Object.keys(sunTimes(2026, 6, 21, 69.65, 18.96)).sort(), ['rise', 'set'])
+})
+
+test('the symbol of a day: the most common one by day, but rain, snow or thunder wins over a dry sky', async () => {
+  const { symbolOfDay } = await load()
+  assert.equal(symbolOfDay([1, 1, 3, 4]), 1)
+  assert.equal(symbolOfDay([1, 1, 1, 18]), 18, 'one rainy step is the symbol of the day')
+  assert.equal(symbolOfDay([1, 18, 18, 25]), 18)
+  assert.equal(symbolOfDay([null, NaN]), null)
+  assert.equal(symbolOfDay([]), null)
+})
+
+test('a line for each day: the lowest and highest temperature, the wind of the day with its gust, the rain from the sums of the steps, the sun', async () => {
+  const { summaryOf, rainRange } = await load()
+  const zone = 'Europe/Stockholm'
+  const step = (iso, o) => ({ t: Date.parse(iso), from: Date.parse(iso) - HOUR, temp: 0, wind: 10, gust: 20, dir: 270, hum: 80, press: 1010, rain: 0, rainMin: 0, rainMax: 0, pop: 0, symbol: 1, cloud: 0, ...o })
+  const hours = [
+    step('2026-12-02T09:00:00Z', { temp: 1, wind: 8, gust: 14, dir: 350, symbol: 3, rain: 0.4, rainMin: 0.2, rainMax: 1, pop: 40 }),
+    step('2026-12-02T12:00:00Z', { temp: 6, wind: 12, gust: 30, dir: 10, symbol: 1, rain: 0.6, rainMin: 0.3, rainMax: 1.5, pop: 60 }),
+    step('2026-12-02T21:00:00Z', { temp: -2, wind: 4, gust: 9, dir: 20, symbol: 1 }),
+    step('2026-12-03T09:00:00Z', { temp: 3, symbol: 18, rain: 2, rainMin: 1, rainMax: 3, pop: 90, wind: null, gust: null, dir: null }),
+  ]
+  const days = summaryOf(hours, zone, 58.13, 14.58)
+  assert.equal(days.length, 2, 'a day each, in the time zone of the place')
+  const [a, b] = days
+  assert.equal(a.items.length, 3)
+  assert.equal(a.low, -2)
+  assert.equal(a.high, 6)
+  assert.equal(a.symbol, 3, 'by day (nine to six): the 22:00 step does not count')
+  assert.ok(Math.abs(a.wind - 8) < 1e-9, 'the mean of the day')
+  assert.equal(a.gust, 30)
+  assert.ok(a.dir < 20 || a.dir > 340, `north: ${a.dir}`)
+  assert.ok(Math.abs(a.rain - 1) < 1e-9)
+  // (the middle of the lowest and the highest sum 1.5, as wide as the steps are together: sqrt(0.4^2 + 0.6^2) = 0.72)
+  assert.ok(Math.abs(a.rainMin - (1.5 - Math.sqrt(0.52))) < 1e-9, a.rainMin)
+  assert.ok(Math.abs(a.rainMax - (1.5 + Math.sqrt(0.52))) < 1e-9, a.rainMax)
+  assert.equal(a.pop, 60)
+  assert.ok(a.rise > Date.parse('2026-12-02T06:00:00Z') && a.rise < Date.parse('2026-12-02T08:00:00Z'))
+  assert.ok(a.set > Date.parse('2026-12-02T14:00:00Z') && a.set < Date.parse('2026-12-02T15:30:00Z'))
+  assert.equal(b.symbol, 18)
+  assert.equal(b.wind, null)
+  assert.equal(b.dir, null)
+  // (the rain as SMHI writes it: whole millimetres, a range, "0" for next to nothing)
+  const { convFor } = await import('../display.js')
+  const conv = convFor({})
+  assert.equal(rainRange({ rainMin: 1.2, rainMax: 2.4 }, conv), '1 – 2')
+  assert.equal(rainRange({ rainMin: 2.1, rainMax: 2.4 }, conv), '2')
+  assert.equal(rainRange({ rainMin: 0, rainMax: 0.3 }, conv), '0')
+  assert.equal(rainRange({ rainMin: 2, rainMax: 6.4 }, conv), '2 – 6')
 })

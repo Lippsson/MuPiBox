@@ -1,6 +1,7 @@
 // The weather, detail page of the display part (SMHI only): the forecast of the next days as a table and as charts of the temperature,
 // the precipitation and the wind. It opens over the dials when you tap one of them (the temperature dial opens the temperature chart, the
-// rain dial the precipitation chart, the wind dials the wind chart, the others the table). The data come from the API part
+// rain dial the precipitation chart, the wind dials the wind chart, the others the table: a line for each day as on the page of SMHI, a
+// tap shows the hours of the day). The data come from the API part
 // (`/forecast`, see `smhiForecast` in api.js): one step per hour for the first days, later one per 3, 6 and 12 hours. A fifth tab, the
 // radar, is the map (map.js).
 
@@ -337,9 +338,10 @@ export function renderChart(o) {
 
 // ---------- the table ----------
 
-/** The table of the forecast: a head with the quantities and their units, a line for each step, a line for each new day. */
+/** The table of the forecast: a head with the quantities and their units, a line for each step, a line for each new day (not with `days: false`). */
 export function renderTable(o) {
   const { hours, conv, zone, lang, tx } = o
+  const withDays = o.days !== false
   const table = document.createElement('table')
   table.style.cssText = 'border-collapse:collapse;width:100%;font:500 16px/1.15 var(--ion-font-family,inherit);font-variant-numeric:tabular-nums'
   const head = document.createElement('thead')
@@ -357,9 +359,11 @@ export function renderTable(o) {
   const body = document.createElement('tbody')
   const td = (html, extra = '') => `<td style="padding:4px 6px;text-align:center;border-bottom:1px solid rgba(128,128,128,.22);white-space:nowrap;${extra}">${html}</td>`
   for (const day of groupByDay(hours, zone)) {
-    const sep = document.createElement('tr')
-    sep.innerHTML = `<td colspan="${cells.length}" style="padding:10px 6px 4px;font-weight:700;font-size:15px;background:rgba(128,128,128,.16)">${dayLabel(day.start, zone, lang)}</td>`
-    body.append(sep)
+    if (withDays) {
+      const sep = document.createElement('tr')
+      sep.innerHTML = `<td colspan="${cells.length}" style="padding:10px 6px 4px;font-weight:700;font-size:15px;background:rgba(128,128,128,.16)">${dayLabel(day.start, zone, lang)}</td>`
+      body.append(sep)
+    }
     for (const h of day.items) {
       const row = document.createElement('tr')
       const arrow = Number.isFinite(h.dir) ? `<span style="display:inline-block;transform:rotate(${Math.round(h.dir + 180)}deg);margin-left:6px">↑</span>` : ''
@@ -379,6 +383,236 @@ export function renderTable(o) {
   }
   table.append(body)
   return table
+}
+
+// ---------- the days (as on the page of SMHI: one line for each day, a tap shows the hours) ----------
+
+const mod = (a, n) => ((a % n) + n) % n
+
+/** The day of the month, the month and the year of a moment in the time zone: `{ y, m, d }`. */
+export function localDate(ms, zone) {
+  const options = { year: 'numeric', month: 'numeric', day: 'numeric' }
+  let parts
+  try {
+    parts = new Intl.DateTimeFormat('en-GB', zone ? { ...options, timeZone: zone } : options).formatToParts(ms)
+  } catch {
+    parts = new Intl.DateTimeFormat('en-GB', options).formatToParts(ms)
+  }
+  const get = (type) => Number(parts.find((p) => p.type === type)?.value)
+  return { y: get('year'), m: get('month'), d: get('day') }
+}
+
+/**
+ * Sunrise and sunset (ms; null where the sun does not rise or set that day) of a day (`y`, `m` 1 - 12, `d`) at a place: the almanac
+ * formula, good to a minute or two. The moments are those nearest to the middle of the day at the place.
+ */
+export function sunTimes(y, m, d, lat, lon) {
+  const rad = Math.PI / 180
+  const n = Math.floor((275 * m) / 9) - Math.floor((m + 9) / 12) * (1 + Math.floor((y - 4 * Math.floor(y / 4) + 2) / 3)) + d - 30
+  const lngHour = lon / 15
+  const noon = Date.UTC(y, m - 1, d, 12) - lngHour * HOUR_MS
+  const event = (rising) => {
+    const t = n + ((rising ? 6 : 18) - lngHour) / 24
+    const mean = 0.9856 * t - 3.289
+    const L = mod(mean + 1.916 * Math.sin(mean * rad) + 0.02 * Math.sin(2 * mean * rad) + 282.634, 360)
+    let ra = mod(Math.atan(0.91764 * Math.tan(L * rad)) / rad, 360)
+    ra = (ra + Math.floor(L / 90) * 90 - Math.floor(ra / 90) * 90) / 15
+    const sinDec = 0.39782 * Math.sin(L * rad)
+    const cosDec = Math.cos(Math.asin(sinDec))
+    const cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(lat * rad)) / (cosDec * Math.cos(lat * rad))
+    if (!(cosH >= -1 && cosH <= 1)) return null
+    const hour = (rising ? 360 - Math.acos(cosH) / rad : Math.acos(cosH) / rad) / 15
+    const ut = mod(hour + ra - 0.06571 * t - 6.622 - lngHour, 24)
+    let ms = Date.UTC(y, m - 1, d) + ut * HOUR_MS
+    while (ms - noon > 12 * HOUR_MS) ms -= DAY_MS
+    while (noon - ms > 12 * HOUR_MS) ms += DAY_MS
+    return ms
+  }
+  return { rise: event(true), set: event(false) }
+}
+
+/** The symbol that stands for a day: the one that comes most often by day, but a rain, snow or thunder symbol (8 and up) wins over a dry one. */
+export function symbolOfDay(symbols) {
+  const list = symbols.filter((s) => Number.isFinite(s))
+  const wet = list.filter((s) => s >= 8)
+  const from = wet.length > 0 ? wet : list
+  const count = new Map()
+  for (const s of from) count.set(s, (count.get(s) ?? 0) + 1)
+  let best = null
+  for (const [s, n] of count) if (best === null || n > count.get(best)) best = s
+  return best
+}
+
+/**
+ * The days of the forecast with what SMHI shows for each: `[{ start, items, low, high, symbol, wind, gust, dir, rain, rainMin, rainMax, pop,
+ * rise, set }]` in the units of the box's answer (°C, km/h, mm). The steps that end between nine and six o'clock stand for the day (all of
+ * them when there are none), the wind is the mean of the day with the gust of the day, the rain the sum of the steps with the range the
+ * model expects for the sum.
+ */
+export function summaryOf(hours, zone, lat, lon) {
+  return groupByDay(hours, zone).map(({ start, items }) => {
+    const col = (key) => items.map((h) => h[key]).filter((v) => Number.isFinite(v))
+    const temps = col('temp')
+    const day = items.filter((h) => {
+      const hour = localParts(h.t, zone).hour
+      return hour >= 9 && hour <= 18
+    })
+    const sample = day.length > 0 ? day : items
+    // (the direction: the mean of the wind vectors, so that a wind from 350 and one from 10 give north)
+    let x = 0
+    let y = 0
+    let speed = 0
+    let n = 0
+    for (const h of items) {
+      if (!Number.isFinite(h.wind)) continue
+      speed += h.wind
+      n++
+      if (Number.isFinite(h.dir)) {
+        x += Math.sin((h.dir * Math.PI) / 180) * (h.wind + 0.1)
+        y += Math.cos((h.dir * Math.PI) / 180) * (h.wind + 0.1)
+      }
+    }
+    const rain = col('rain').reduce((a, b) => a + b, 0)
+    // (the range of the rain: the middle of the lowest and the highest sum, as wide as the steps are together if their errors are independent -
+    // not the sum of all the highest, which no day reaches)
+    let mid = 0
+    let spread = 0
+    for (const h of items) {
+      const mean = Number.isFinite(h.rain) ? h.rain : 0
+      const lo = Number.isFinite(h.rainMin) ? h.rainMin : mean
+      const hi = Number.isFinite(h.rainMax) ? h.rainMax : mean
+      mid += (lo + hi) / 2
+      spread += ((hi - lo) / 2) ** 2
+    }
+    spread = Math.sqrt(spread)
+    const gusts = col('gust')
+    const pops = col('pop')
+    const date = localDate(start, zone)
+    const sun = Number.isFinite(lat) && Number.isFinite(lon) ? sunTimes(date.y, date.m, date.d, lat, lon) : { rise: null, set: null }
+    return {
+      start,
+      items,
+      low: temps.length > 0 ? Math.min(...temps) : null,
+      high: temps.length > 0 ? Math.max(...temps) : null,
+      symbol: symbolOfDay(sample.map((h) => h.symbol)),
+      wind: n > 0 ? speed / n : null,
+      gust: gusts.length > 0 ? Math.max(...gusts) : null,
+      dir: x === 0 && y === 0 ? null : mod((Math.atan2(x, y) * 180) / Math.PI, 360),
+      rain,
+      rainMin: Math.max(0, Math.min(mid - spread, rain)),
+      rainMax: Math.max(mid + spread, rain),
+      pop: pops.length > 0 ? Math.max(...pops) : null,
+      rise: sun.rise,
+      set: sun.set,
+    }
+  })
+}
+
+const capital = (text) => (text ? text[0].toLocaleUpperCase() + text.slice(1) : text)
+
+/** The time of day of a moment in a time zone ("08:30"), or "–". */
+function clockOf(ms, zone) {
+  if (!Number.isFinite(ms)) return '–'
+  const options = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+  try {
+    return new Intl.DateTimeFormat('en-GB', zone ? { ...options, timeZone: zone } : options).format(ms)
+  } catch {
+    return new Intl.DateTimeFormat('en-GB', options).format(ms)
+  }
+}
+
+/** The rain of a day as SMHI writes it: whole millimetres, "1 – 2" for a range, "0" when there is next to none. */
+export function rainRange(day, conv) {
+  const digits = conv.units.rain === 'mm' ? 0 : conv.decimals.rain
+  const lo = conv.rain(day.rainMin)
+  const hi = conv.rain(day.rainMax)
+  const a = formatNumber(lo, digits, conv.decimal)
+  const b = formatNumber(hi, digits, conv.decimal)
+  if (!(day.rainMax >= 0.5)) return '0'
+  return a === b ? a : `${a} – ${b}`
+}
+
+const CHEVRON = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+const ROW_COLUMNS = 'grid-template-columns:2.1fr .8fr 1fr 1.6fr 1.5fr 1.5fr 40px'
+
+/**
+ * The page of the days: a line for each day with the symbol, the lowest and the highest temperature, the wind with its gusts, the rain, the
+ * times of the sun; a tap on a line (or the button on top for all) shows the hours of the day. Not wider than a table should be, in the
+ * middle of the page. `o`: `{ hours, conv, zone, lang, tx, lat, lon }`.
+ */
+export function renderSummary(o) {
+  const { hours, conv, zone, lang, tx } = o
+  const wrap = document.createElement('div')
+  wrap.style.cssText = 'max-width:1120px;margin:0 auto;font:500 16px/1.2 var(--ion-font-family,inherit);font-variant-numeric:tabular-nums'
+  const all = document.createElement('button')
+  all.type = 'button'
+  all.style.cssText = 'margin:2px 0 8px;min-height:44px;padding:0 18px;border:1px solid rgba(128,128,128,.55);border-radius:6px;background:transparent;color:inherit;font:600 17px/1 var(--ion-font-family,inherit);-webkit-tap-highlight-color:transparent'
+  const head = document.createElement('div')
+  const cell = (html, align = 'center', extra = '') => `<div style="text-align:${align};${extra}">${html}</div>`
+  const unit = (text) => ` <span style="font-weight:500;opacity:.65;font-size:13px">${text}</span>`
+  head.style.cssText = `display:grid;${ROW_COLUMNS};align-items:center;padding:8px 6px;border-top:1px solid rgba(128,128,128,.4);border-bottom:1px solid rgba(128,128,128,.4);font-weight:700;font-size:15px`
+  head.innerHTML = [cell(tx.dayCol, 'left', 'padding-left:6px'), cell(''), cell(tx.lowHigh), cell(`${tx.windChart} (${tx.gusts})${unit(conv.units.wind)}`), cell(`${tx.precip}${unit(conv.units.rain)}`), cell(tx.sunTimes), cell('')].join('')
+  wrap.append(all, head)
+  const rows = []
+  const compass = Array.isArray(tx.compass) ? tx.compass : []
+  const names = (ms) => {
+    const make = (options) => {
+      try {
+        return new Intl.DateTimeFormat(lang, zone ? { ...options, timeZone: zone } : options).format(ms)
+      } catch {
+        return new Intl.DateTimeFormat('en', options).format(ms)
+      }
+    }
+    return { weekday: capital(make({ weekday: 'long' })), date: make({ day: 'numeric', month: 'long' }) }
+  }
+  for (const day of summaryOf(hours, zone, o.lat, o.lon)) {
+    const section = document.createElement('div')
+    section.style.cssText = 'border-bottom:1px solid rgba(128,128,128,.4)'
+    const line = document.createElement('div')
+    line.style.cssText = `display:grid;${ROW_COLUMNS};align-items:center;min-height:62px;padding:4px 6px;cursor:pointer;-webkit-tap-highlight-color:transparent`
+    const { weekday, date } = names(day.start)
+    const temp = (v) => (Number.isFinite(v) ? `${Math.round(conv.temp(v))}°` : '–')
+    const speed = Number.isFinite(day.wind) ? formatNumber(conv.wind(day.wind), 0, conv.decimal) : '–'
+    const gust = Number.isFinite(day.gust) ? ` (${formatNumber(conv.wind(day.gust), 0, conv.decimal)})` : ''
+    const from = Number.isFinite(day.dir) && compass.length > 0 ? compass[Math.round(day.dir / (360 / compass.length)) % compass.length] : ''
+    // (the arrow points the way the wind blows: from the west it points east)
+    const arrow = Number.isFinite(day.dir) ? `<span style="display:inline-block;transform:rotate(${Math.round(day.dir + 90)}deg);margin:0 6px">→</span>` : ' '
+    const rain = rainRange(day, conv)
+    const pop = rain !== '0' && Number.isFinite(day.pop) ? `<span style="opacity:.6;margin-right:12px">${Math.round(day.pop)}%</span>` : ''
+    line.innerHTML =
+      `<div style="padding-left:6px"><div style="font-weight:700">${weekday}</div><div>${date}</div></div>` +
+      cell(Number.isFinite(day.symbol) ? symbolSvg(day.symbol, 40) : '', 'center', 'line-height:0') +
+      cell(`${temp(day.low)} / ${temp(day.high)}`) +
+      cell(`${from}${arrow}${speed}${gust}`) +
+      cell(`${pop}${rain}`, 'center', rain === '0' ? 'opacity:.7' : '') +
+      cell(`${clockOf(day.rise, zone)} / ${clockOf(day.set, zone)}`) +
+      cell(`<span class="chev" style="display:inline-block;line-height:0;transition:transform .15s">${CHEVRON}</span>`)
+    const detail = document.createElement('div')
+    detail.style.cssText = 'display:none;padding:0 0 10px'
+    const row = { open: false, line, detail, built: false, day }
+    const toggle = (open) => {
+      row.open = open
+      if (open && !row.built) {
+        row.built = true
+        detail.append(renderTable({ hours: day.items, conv, zone, lang, tx, days: false }))
+      }
+      detail.style.display = open ? '' : 'none'
+      line.querySelector('.chev').style.transform = open ? 'rotate(180deg)' : ''
+      line.setAttribute('aria-expanded', String(open))
+      all.textContent = rows.every((r) => r.open) ? tx.closeAll : tx.openAll
+    }
+    row.toggle = toggle
+    line.addEventListener('click', () => toggle(!row.open))
+    section.append(line, detail)
+    wrap.append(section)
+    rows.push(row)
+  }
+  all.textContent = tx.openAll
+  all.addEventListener('click', () => {
+    const open = !rows.every((r) => r.open)
+    for (const r of rows) r.toggle(open)
+  })
+  return wrap
 }
 
 // ---------- the page ----------
@@ -495,7 +729,7 @@ export function mountDetail(parent, o) {
     if (tab === 'table') {
       const scroll = document.createElement('div')
       scroll.style.cssText = 'flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;padding:0 12px 8px;scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.5) transparent'
-      scroll.append(renderTable({ hours, conv, zone, lang, tx }))
+      scroll.append(renderSummary({ hours, conv, zone, lang, tx, lat: answer.lat, lon: answer.lon }))
       body.append(scroll)
       return
     }

@@ -408,14 +408,14 @@ test('the forecast of SMHI for the detail page: km/h, the interval of the rain, 
   const body = {
     createdTime: '2026-12-01T23:18:03Z',
     timeSeries: [
-      { time: '2026-12-02T00:00:00Z', intervalParametersStartTime: '2026-12-01T23:00:00Z', data: { air_temperature: 4.5, wind_speed: 5, wind_speed_of_gust: 12.5, wind_from_direction: 202, relative_humidity: 89, air_pressure_at_mean_sea_level: 1019.2, precipitation_amount_mean: 0.3, probability_of_precipitation: 20, symbol_code: 4, cloud_area_fraction: 8 } },
+      { time: '2026-12-02T00:00:00Z', intervalParametersStartTime: '2026-12-01T23:00:00Z', data: { air_temperature: 4.5, wind_speed: 5, wind_speed_of_gust: 12.5, wind_from_direction: 202, relative_humidity: 89, air_pressure_at_mean_sea_level: 1019.2, precipitation_amount_mean: 0.3, precipitation_amount_min: 0.1, precipitation_amount_max: 0.6, probability_of_precipitation: 20, symbol_code: 4, cloud_area_fraction: 8 } },
       { time: '2026-12-08T12:00:00Z', intervalParametersStartTime: '2026-12-08T00:00:00Z', data: { air_temperature: 9999, wind_speed: 9999, precipitation_amount_mean: 1.2, symbol_code: 6 } },
       { time: 'nonsense', data: {} },
     ],
   }
   const hours = _test.smhiForecast(body)
   assert.equal(hours.length, 2, 'a step without a time is dropped')
-  assert.deepEqual(hours[0], { t: Date.parse('2026-12-02T00:00:00Z'), from: Date.parse('2026-12-01T23:00:00Z'), temp: 4.5, wind: 18, gust: 45, dir: 202, hum: 89, press: 1019.2, rain: 0.3, pop: 20, symbol: 4, cloud: 8 })
+  assert.deepEqual(hours[0], { t: Date.parse('2026-12-02T00:00:00Z'), from: Date.parse('2026-12-01T23:00:00Z'), temp: 4.5, wind: 18, gust: 45, dir: 202, hum: 89, press: 1019.2, rain: 0.3, rainMin: 0.1, rainMax: 0.6, pop: 20, symbol: 4, cloud: 8 })
   // (a step of twelve hours: its rain fell over the twelve hours before it; what 9999 says is not there)
   assert.equal(hours[1].t - hours[1].from, 12 * 3600 * 1000)
   assert.equal(hours[1].temp, null)
