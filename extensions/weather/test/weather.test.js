@@ -558,8 +558,13 @@ test('the grid of the rain: the mm of each hour at each point, the hours from ha
   const point = (rains, extra = {}) => ({ timeSeries: rains.map((mm, i) => ({ time: at(i), intervalParametersStartTime: at(i - 1), data: { precipitation_amount_mean: mm, ...extra } })) })
   const grid = { cols: 2, rows: 2, dLat: 1, dLon: 2, hours: 3 }
   // (hours at 10:00, 11:00, 12:00, 13:00, 14:00: the first ended before the half hour, the last is too far ahead)
-  const answers = [point([0, 0.4, 1.2, 0, 9]), null, point([0, 0.1, 0, 0.55, 0]), point([0, 9999, 2, 0, 0])]
+  const answers = [point([0, 0.4, 1.2, 0, 9], { precipitation_frozen_part: 100, low_type_cloud_area_fraction: 3, medium_type_cloud_area_fraction: 9999, high_type_cloud_area_fraction: 8 }), null, point([0, 0.1, 0, 0.55, 0], { precipitation_frozen_part: -9, predominant_precipitation_type_at_surface: 7 }), point([0, 9999, 2, 0, 0])]
   const out = _test.precipGridOf(answers, grid, 58, 14, now)
+  // (the frozen part: from the model, else by the category of the precipitation, else none; the clouds in oktas, 9999 is none)
+  assert.deepEqual(out.frozen[0], [100, null, 50, null])
+  assert.deepEqual(out.low[0], [3, null, null, null])
+  assert.deepEqual(out.mid[0], [null, null, null, null])
+  assert.deepEqual(out.high[0], [8, null, null, null])
   assert.deepEqual(out.frames, [Date.parse(at(1)), Date.parse(at(2)), Date.parse(at(3))])
   assert.deepEqual(out.values[0], [0.4, null, 0.1, null], 'a value of 9999 is none')
   assert.deepEqual(out.values[1], [1.2, null, 0, 2])
@@ -591,7 +596,7 @@ test('/precipgrid: only with SMHI; the grid of points is asked for once an hour,
     if (away) return { ok: false, status: 503 }
     // (the north of the grid is outside of the area of the model)
     if (Number(/lat\/([\d.]+)/.exec(String(url))[1]) > 60.5) return { ok: false, status: 404 }
-    return { ok: true, headers: { get: () => null }, json: async () => ({ createdTime: new Date().toISOString(), timeSeries: [1, 2].map((h) => ({ time: hour(h), intervalParametersStartTime: hour(h - 1), data: { precipitation_amount_mean: h / 10 } })) }) }
+    return { ok: true, headers: { get: () => null }, json: async () => ({ createdTime: new Date().toISOString(), timeSeries: [1, 2].map((h) => ({ time: hour(h), intervalParametersStartTime: hour(h - 1), data: { precipitation_amount_mean: h / 10, precipitation_frozen_part: 100, high_type_cloud_area_fraction: h, air_temperature: 6.04 - h, symbol_code: 5 + h } })) }) }
   }
   try {
     const routes = {}
@@ -607,7 +612,16 @@ test('/precipgrid: only with SMHI; the grid of points is asked for once an hour,
     provider = 'smhi'
     const first = await ask()
     assert.equal(first.available, true)
-    assert.equal(asked.length, 121, '11 x 11 points')
+    const cities = _test.placesOnGrid({ cols: 11, rows: 11, dLat: 0.63, dLon: 1.2 }, 58.1333, 14.5833)
+    assert.ok(cities.length > 10 && cities.length <= 40 && cities.some((c) => c.name === 'Stockholm'), `${cities.length} cities`)
+    assert.equal(asked.length, 121 + cities.length, '11 x 11 points and the cities')
+    assert.equal(first.frozen[0][0], 100)
+    assert.equal(first.high[1][0], 2)
+    // (the cities with an answer: the temperature and the symbol of each moment; those in the north, outside of the model, are left out)
+    const stockholm = first.places.find((c) => c.name === 'Stockholm')
+    assert.deepEqual(stockholm.temp, [5, 4])
+    assert.deepEqual(stockholm.symbol, [6, 7])
+    assert.ok(!first.places.some((c) => c.lat > 60.5))
     assert.ok(most <= 4, `at most four at a time (${most})`)
     assert.equal(first.cols, 11)
     assert.equal(first.rows, 11)
@@ -617,7 +631,7 @@ test('/precipgrid: only with SMHI; the grid of points is asked for once an hour,
     assert.equal(first.values[0][120], null, 'the top row is outside of the area')
     assert.ok(first.west < 14.5833 && first.south < 58.1333)
     await ask()
-    assert.equal(asked.length, 121, 'kept for an hour')
+    assert.equal(asked.length, 121 + cities.length, 'kept for an hour')
   } finally {
     global.fetch = realFetch
   }

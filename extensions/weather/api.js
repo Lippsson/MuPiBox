@@ -6,8 +6,10 @@
 //   GET /api/ext/weather/places?q=name  -> [{ label, values: { placeName, lat, lon } }]
 //   GET /api/ext/weather/radarframes    -> { frames: [ms, ...] }  the moments of the radar pictures of the last three hours, oldest first (SMHI's, every five minutes)
 //   GET /api/ext/weather/radar?t=ms     -> the radar picture (PNG) of one of those moments
-//   GET /api/ext/weather/precipgrid     -> { available, frames: [ms, ...], cols, rows, west, south, dLon, dLat, values: [[mm an hour, row by row from the south], ...] }
-//                                            the forecast of the rain on a grid of points around the place, for the next day and a half (SMHI only)
+//   GET /api/ext/weather/precipgrid     -> { available, frames: [ms, ...], cols, rows, west, south, dLon, dLat, values, frozen, low, mid, high, places }
+//                                            the forecast for the map on a grid of points around the place, for the next day and a half (SMHI only):
+//                                            per frame and point the rain (mm an hour), the frozen part of it (%), the clouds (oktas) in three heights;
+//                                            places: [{ name, lat, lon, temp: [per frame], symbol: [per frame] }] for the cities on the grid
 //   GET /api/ext/weather/tile?z=&x=&y=  -> a tile (PNG) of the map of OpenStreetMap, kept on the box for a week
 //   GET /api/ext/weather/forecast       -> { available, zone, hours: [{ t, from, temp, wind, gust, dir, hum, press, rain, pop, symbol, cloud }] } (SMHI only: the
 //                                            steps of the next ten days for the detail page of the display; the wind in km/h, `available: false` for the others)
@@ -38,6 +40,12 @@ const RADAR_FRAMES = 36 // the last three hours
 // about 70 km apart, once an hour (one answer of the model holds for an hour); a point outside of the area of the model has no value.
 const GRID = { cols: 11, rows: 11, dLat: 0.63, dLon: 1.2, hours: 36 }
 const GRID_PARALLEL = 4
+const GRID_PARAMETERS = 'precipitation_amount_mean,precipitation_frozen_part,predominant_precipitation_type_at_surface,low_type_cloud_area_fraction,medium_type_cloud_area_fraction,high_type_cloud_area_fraction'
+const PLACE_PARAMETERS = 'air_temperature,symbol_code'
+const PLACES = require('./places.json') // [[name, lat, lon], ...] the most important first
+const PLACES_MAX = 40
+// (the frozen part of the precipitation by the category of the model, when the model gives no part)
+const FROZEN_BY_TYPE = { 1: 0, 2: 0, 3: 0, 11: 0, 12: 0, 4: 50, 5: 100, 6: 60, 7: 50, 8: 100, 9: 100, 10: 0 }
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47])
 
 async function getBuffer(url) {
@@ -78,22 +86,28 @@ async function mapLimit(items, limit, fn) {
 }
 
 /**
- * The grid of the rain: `answers` are the point forecasts of SMHI, row by row from the south (null where there is none). Every hour that
- * ends between half an hour ago and `GRID.hours` ahead is a frame; its numbers are the mm of that hour at each point (null: none).
+ * The grid for the map: `answers` are the point forecasts of SMHI, row by row from the south (null where there is none). Every hour that
+ * ends between half an hour ago and `GRID.hours` ahead is a frame; for each of them the numbers at each point (null: none): `values` the
+ * mm of that hour, `frozen` the frozen part of it in percent (snow 100, rain 0), `low`, `mid` and `high` the clouds of the three heights in oktas.
  */
 function precipGridOf(answers, grid, lat, lon, now = Date.now()) {
+  const num = (v, lo, hi) => (Number.isFinite(v) && v >= lo && v <= hi ? v : null)
   const maps = answers.map((body) => {
     const m = new Map()
     for (const entry of Array.isArray(body?.timeSeries) ? body.timeSeries : []) {
       const t = Date.parse(entry?.time)
       const from = Date.parse(entry?.intervalParametersStartTime)
-      const mm = entry?.data?.precipitation_amount_mean
-      if (Number.isFinite(t) && t - from === HOUR_MS && Number.isFinite(mm) && Math.abs(mm) < 9000) m.set(t, mm)
+      const d = entry?.data ?? {}
+      const mm = d.precipitation_amount_mean
+      if (!(Number.isFinite(t) && t - from === HOUR_MS && Number.isFinite(mm) && Math.abs(mm) < 9000)) continue
+      const frozen = num(d.precipitation_frozen_part, 0, 100) ?? FROZEN_BY_TYPE[d.predominant_precipitation_type_at_surface] ?? null
+      m.set(t, { mm, frozen, low: num(d.low_type_cloud_area_fraction, 0, 8), mid: num(d.medium_type_cloud_area_fraction, 0, 8), high: num(d.high_type_cloud_area_fraction, 0, 8) })
     }
     return m
   })
   const times = [...new Set(maps.flatMap((m) => [...m.keys()]))].filter((t) => t > now - HALF_HOUR_MS && t <= now + grid.hours * HOUR_MS).sort((a, b) => a - b)
   if (times.length === 0 || maps.filter((m) => m.size > 0).length < answers.length * 0.3) throw new Error('no grid')
+  const layer = (key) => times.map((t) => maps.map((m) => (m.get(t)?.[key] ?? null)))
   return {
     frames: times,
     cols: grid.cols,
@@ -102,8 +116,39 @@ function precipGridOf(answers, grid, lat, lon, now = Date.now()) {
     south: round(lat - ((grid.rows - 1) / 2) * grid.dLat, 4),
     dLon: grid.dLon,
     dLat: grid.dLat,
-    values: times.map((t) => maps.map((m) => (m.has(t) ? round(m.get(t), 2) : null))),
+    values: times.map((t) => maps.map((m) => (m.has(t) ? round(m.get(t).mm, 2) : null))),
+    frozen: layer('frozen'),
+    low: layer('low'),
+    mid: layer('mid'),
+    high: layer('high'),
   }
+}
+
+/** The cities that lie on the grid (the most important first, at most `PLACES_MAX`): `[{ name, lat, lon }]`. */
+function placesOnGrid(grid, lat, lon) {
+  const west = lon - ((grid.cols - 1) / 2) * grid.dLon
+  const south = lat - ((grid.rows - 1) / 2) * grid.dLat
+  const east = west + (grid.cols - 1) * grid.dLon
+  const north = south + (grid.rows - 1) * grid.dLat
+  return PLACES.filter(([, la, lo]) => la >= south && la <= north && lo >= west && lo <= east)
+    .slice(0, PLACES_MAX)
+    .map(([name, la, lo]) => ({ name, lat: la, lon: lo }))
+}
+
+/** The temperature and the weather symbol of the cities at the moments of the frames (null where there is none); a city without an answer is left out. */
+function placesOf(answers, places, frames) {
+  const out = []
+  places.forEach((place, i) => {
+    const series = new Map()
+    for (const entry of Array.isArray(answers[i]?.timeSeries) ? answers[i].timeSeries : []) {
+      const d = entry?.data ?? {}
+      series.set(Date.parse(entry?.time), [Number.isFinite(d.air_temperature) && Math.abs(d.air_temperature) < 9000 ? round(d.air_temperature, 1) : null, Number.isFinite(d.symbol_code) && d.symbol_code >= 1 && d.symbol_code <= 27 ? d.symbol_code : null])
+    }
+    const temp = frames.map((t) => series.get(t)?.[0] ?? null)
+    if (temp.every((v) => v === null)) return
+    out.push({ ...place, temp, symbol: frames.map((t) => series.get(t)?.[1] ?? null) })
+  })
+  return out
 }
 
 /** The name of the picture of SMHI's radar for a moment (ms): `2026/12/01/radar_2612012330.png`, in UTC. */
@@ -630,7 +675,7 @@ exports.activate = (host) => {
     let created = 0
     const promise = mapLimit(points, GRID_PARALLEL, async ([la, lo]) => {
       try {
-        const body = await getJson(`https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/${lo.toFixed(4)}/lat/${la.toFixed(4)}/data.json?timeseries=${GRID.hours + 4}&parameters=precipitation_amount_mean`)
+        const body = await getJson(`https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/${lo.toFixed(4)}/lat/${la.toFixed(4)}/data.json?timeseries=${GRID.hours + 4}&parameters=${GRID_PARAMETERS}`)
         const made = Date.parse(body?.createdTime ?? '')
         if (Number.isFinite(made)) created = Math.max(created, made)
         return body
@@ -639,8 +684,18 @@ exports.activate = (host) => {
         return null
       }
     })
-      .then((answers) => {
+      .then(async (answers) => {
         const data = precipGridOf(answers, GRID, lat, lon)
+        // (the cities: their own questions, the same hours; one that does not answer is left out)
+        const cities = placesOnGrid(GRID, lat, lon)
+        const asked = await mapLimit(cities, GRID_PARALLEL, async (c) => {
+          try {
+            return await getJson(`https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/${c.lon.toFixed(4)}/lat/${c.lat.toFixed(4)}/data.json?timeseries=${GRID.hours + 4}&parameters=${PLACE_PARAMETERS}`)
+          } catch {
+            return null
+          }
+        })
+        data.places = placesOf(asked, cities, data.frames)
         gridCache = { key, at: Date.now(), created: created || Date.now(), data }
         return data
       })
@@ -837,4 +892,4 @@ exports.activate = (host) => {
   })
 }
 
-exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, smhiForecast, radarFileOf, precipGridOf, parseBrightSky, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }
+exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, smhiForecast, radarFileOf, precipGridOf, placesOnGrid, placesOf, parseBrightSky, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }

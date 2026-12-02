@@ -1,9 +1,13 @@
 // The weather, map of the detail page (SMHI only): the rain radar of SMHI over a map of OpenStreetMap, centred on the place, with the
-// last three hours and the forecast of the rain for the next day and a half as a film, and a slider over the map as on the page of SMHI. The box fetches the tiles and the radar pictures (api.js: /tile, /radar, /radarframes) and keeps them, so the
-// display asks the box, not the internet; the map is drawn here on a canvas.
+// last three hours of radar and the forecast of the next day and a half (clouds in three heights, rain, snow or sleet, and the weather
+// symbol and temperature of the cities) as a film, in the colours and with the legend of the weather map of SMHI, and a slider over the
+// map as on the page of SMHI. The box fetches the tiles, the radar pictures and the forecast (api.js: /tile, /radar, /radarframes,
+// /precipgrid) and keeps them, so the display asks the box, not the internet; the map is drawn here on a canvas.
 //
 // The radar picture of SMHI is a PNG of 471 x 887 pixels, 2 km each, in SWEREF 99 TM (UTM zone 33 N, GRS 80: the GeoTIFF of the same
 // picture says so); the pixels with an echo are turned into squares on the map (only they are drawn: a picture is mostly empty).
+
+import { symbolSvg } from './symbols.js'
 
 export const TILE = 256
 /** The radar picture of Sweden: the corner of its first pixel (SWEREF 99 TM metres) and the size of a pixel. */
@@ -76,28 +80,52 @@ export function lonLatOf(x, y) {
 /**
  * The squares of a radar picture: from its pixels (RGBA, `width` x `height`) those that show an echo, with their place on the world map
  * and their size (as fractions of the map's width), in groups of one colour: `[{ color, squares: Float32Array [x, y, size, ...] }]`.
- * Transparent pixels, the faint shading of the area the radars reach and the black of the SMHI logo are not echoes.
+ * The colours are those of the legend of SMHI's weather map (see `radarRate`). Transparent pixels, the faint shading of the area the radars
+ * reach and the grey and black of the SMHI logo are not echoes.
  */
 export function radarEchoes(rgba, width = RADAR.width, height = RADAR.height) {
   const groups = new Map()
   for (let j = 0; j < height; j++) {
     for (let i = 0; i < width; i++) {
       const at = (j * width + i) * 4
-      const a = rgba[at + 3]
-      const r = rgba[at]
-      const g = rgba[at + 1]
-      const b = rgba[at + 2]
-      if (a < 100 || (r === 0 && g === 0 && b === 0)) continue
+      if (rgba[at + 3] < 100) continue
+      const rate = radarRate(rgba[at], rgba[at + 1], rgba[at + 2])
+      if (rate === null) continue
       const { lat, lon } = fromSweref(RADAR.x0 + (i + 0.5) * RADAR.size, RADAR.y0 - (j + 0.5) * RADAR.size)
       const w = worldOf(lat, lon)
       const size = RADAR.size / (40075016.686 * Math.cos(lat * RAD))
-      const key = (r << 16) | (g << 8) | b
+      const key = Math.round(Math.log(rate) * 8)
       let list = groups.get(key)
       if (!list) groups.set(key, (list = []))
       list.push(w.x, w.y, size)
     }
   }
-  return [...groups.entries()].map(([key, list]) => ({ color: `rgb(${key >> 16},${(key >> 8) & 255},${key & 255})`, squares: Float32Array.from(list) }))
+  return [...groups.entries()].map(([key, list]) => {
+    const [r, g, b, a] = precipColor(Math.exp(key / 8))
+    return { color: `rgba(${r},${g},${b},${a})`, squares: Float32Array.from(list) }
+  })
+}
+
+// The radar picture of SMHI has colours of its own: from weak to strong rain blue (light to deep), green (dark to bright), yellow to
+// orange, red and magenta. The map shows the radar in the colours of the legend of the weather map of SMHI, so that the radar and the
+// forecast look alike. The picture does not say mm: the colours are put in their order on the steps of the legend.
+const RADAR_STEPS = [[0, 0.12], [0.15, 0.3], [0.4, 1], [0.7, 4], [0.9, 10], [1, 14]] // [place in the order of the colours, mm an hour]
+const clamp01 = (v) => Math.max(0, Math.min(1, v))
+
+/** The rainfall (mm an hour) a colour of the radar picture stands for, or null for a colour that is no echo (grey, white, black). */
+export function radarRate(r, g, b) {
+  let p
+  if (r < 30 && b > 200 && g <= 175) p = 0.15 * clamp01((170 - g) / 120)
+  else if (r < 30 && b < 30 && g >= 100) p = 0.15 + 0.25 * clamp01((g - 128) / 120)
+  else if (r >= 240 && b < 60 && g >= 60) p = 0.4 + 0.3 * clamp01((255 - g) / 195)
+  else if (r >= 100 && g < 60 && b < 60) p = 0.7 + 0.2 * clamp01((255 - r) / 100)
+  else if (r > 150 && g < 30 && b > 150) p = 1
+  else return null
+  const k = RADAR_STEPS.findIndex(([at]) => p <= at)
+  if (k <= 0) return RADAR_STEPS[0][1]
+  const [p0, m0] = RADAR_STEPS[k - 1]
+  const [p1, m1] = RADAR_STEPS[k]
+  return Math.exp(Math.log(m0) + ((p - p0) / (p1 - p0)) * (Math.log(m1) - Math.log(m0)))
 }
 
 /** The tiles a view needs: `{ z, x, y, left, top }` with the place of each on the canvas, for a view whose top left is at (`left`, `top`) world pixels. */
@@ -113,31 +141,62 @@ export function tilesFor(z, left, top, width, height) {
   return out
 }
 
-// ---------- the forecast of the rain ----------
+// ---------- the forecast ----------
+
+// The legend of the weather map of SMHI: the colour of the rain from "light" (0.2 mm an hour) over green, yellow and red to dark red
+// (10 mm an hour and more), the clouds of three heights in grey (the thicker the cover, the less transparent), the type of the precipitation
+// as marks over the colour: dashes for rain, flakes for snow, both for sleet.
+const RATE_STOPS = [[0.2, [9, 155, 228]], [0.5, [126, 208, 48]], [1, [240, 240, 26]], [4, [255, 80, 80]], [10, [100, 0, 0]]]
+export const LEGEND_RATES = RATE_STOPS.map(([mm]) => mm)
+/** The clouds of the legend: `[r, g, b, the alpha of a sky that is covered all over]`. */
+export const CLOUDS = { high: [243, 244, 246, 0.55], mid: [95, 107, 115, 0.75], low: [168, 178, 186, 0.7] }
 
 /**
- * The colour of a rainfall in mm an hour, as `[r, g, b, alpha]` (alpha 0 - 1), or null for less than a tenth of a millimetre: pale blue for
- * a drizzle, over blue and green to yellow, orange and red for a downpour.
+ * The colour of a rainfall in mm an hour, as `[r, g, b, alpha]` (alpha 0 - 1), or null for less than a tenth of a millimetre: from the blue of
+ * "light" over green and yellow to red and dark red, the colours blended between the steps of the legend.
  */
 export function precipColor(mm) {
   if (!Number.isFinite(mm) || mm < 0.1) return null
-  const steps = [
-    [0.2, [150, 205, 255, 0.55]],
-    [0.5, [90, 160, 250, 0.7]],
-    [1, [40, 105, 225, 0.78]],
-    [2, [30, 170, 90, 0.8]],
-    [4, [235, 215, 40, 0.82]],
-    [8, [245, 140, 30, 0.85]],
-  ]
-  return (steps.find(([limit]) => mm < limit) ?? [0, [220, 40, 40, 0.88]])[1]
+  const first = RATE_STOPS[0]
+  const last = RATE_STOPS.at(-1)
+  let rgb
+  if (mm <= first[0]) rgb = first[1]
+  else if (mm >= last[0]) rgb = last[1]
+  else {
+    const k = RATE_STOPS.findIndex(([limit]) => mm < limit)
+    const [from, c0] = RATE_STOPS[k - 1]
+    const [to, c1] = RATE_STOPS[k]
+    const t = Math.log(mm / from) / Math.log(to / from)
+    rgb = c0.map((v, i) => Math.round(v + (c1[i] - v) * t))
+  }
+  const alpha = mm >= 0.2 ? 0.85 : 0.45 + 4 * (mm - 0.1)
+  return [rgb[0], rgb[1], rgb[2], Math.round(alpha * 100) / 100]
+}
+
+/** The colour of the sky from the clouds of the three heights (oktas, 0 - 8): high, then medium, then low clouds laid over each other; null for a clear sky. */
+export function cloudColor(low, mid, high) {
+  let r = 0
+  let g = 0
+  let b = 0
+  let a = 0
+  for (const [oktas, [cr, cg, cb, max]] of [[high, CLOUDS.high], [mid, CLOUDS.mid], [low, CLOUDS.low]]) {
+    if (!Number.isFinite(oktas) || oktas <= 0) continue
+    const al = Math.min(1, oktas / 8) * max
+    const next = al + a * (1 - al)
+    r = (cr * al + r * a * (1 - al)) / next
+    g = (cg * al + g * a * (1 - al)) / next
+    b = (cb * al + b * a * (1 - al)) / next
+    a = next
+  }
+  return a < 0.02 ? null : [Math.round(r), Math.round(g), Math.round(b), Math.round(a * 100) / 100]
 }
 
 /**
- * The rainfall at a place, from the grid of the forecast: `grid` is `{ cols, rows, west, south, dLon, dLat }` and `values` the numbers of
- * one hour (row by row from the south, null where the model has none). Counted between the four points around the place; null outside of
- * the grid or where one of the four is missing. `edge` (0 - 1) is how far from the edge of the grid it is (0 on it, 1 a point inside).
+ * The four points of the grid around a place and how much each counts (bilinear): `grid` is `{ cols, rows, west, south, dLon, dLat }`;
+ * null outside of the grid. `edge` (0 - 1) is how far from the edge of the grid the place is (0 on it, 1 a point inside). `out` can be a
+ * `{ idx: [4], w: [4], edge }` to fill (so that a view of thousands of squares makes no garbage).
  */
-export function precipAt(grid, values, lat, lon) {
+export function weightsAt(grid, lat, lon, out = { idx: [0, 0, 0, 0], w: [0, 0, 0, 0], edge: 0 }) {
   const x = (lon - grid.west) / grid.dLon
   const y = (lat - grid.south) / grid.dLat
   if (!(x >= 0 && y >= 0 && x <= grid.cols - 1 && y <= grid.rows - 1)) return null
@@ -145,14 +204,64 @@ export function precipAt(grid, values, lat, lon) {
   const r = Math.min(Math.floor(y), grid.rows - 2)
   const fx = x - c
   const fy = y - r
-  const v = (cc, rr) => values[rr * grid.cols + cc]
-  const a = v(c, r)
-  const b = v(c + 1, r)
-  const d = v(c, r + 1)
-  const e = v(c + 1, r + 1)
-  if (![a, b, d, e].every((n) => Number.isFinite(n))) return null
-  const mm = a * (1 - fx) * (1 - fy) + b * fx * (1 - fy) + d * (1 - fx) * fy + e * fx * fy
-  return { mm, edge: Math.min(1, x, grid.cols - 1 - x, y, grid.rows - 1 - y) }
+  const i0 = r * grid.cols + c
+  out.idx[0] = i0
+  out.idx[1] = i0 + 1
+  out.idx[2] = i0 + grid.cols
+  out.idx[3] = i0 + grid.cols + 1
+  out.w[0] = (1 - fx) * (1 - fy)
+  out.w[1] = fx * (1 - fy)
+  out.w[2] = (1 - fx) * fy
+  out.w[3] = fx * fy
+  out.edge = Math.min(1, x, grid.cols - 1 - x, y, grid.rows - 1 - y)
+  return out
+}
+
+/** The value at a place from the numbers of the four points: the points without a number are left out (`strict`: null if one is missing); null if there is none. */
+export function blendAt(wts, values, strict = false) {
+  let sum = 0
+  let weight = 0
+  for (let k = 0; k < 4; k++) {
+    const v = values?.[wts.idx[k]]
+    if (Number.isFinite(v)) {
+      sum += v * wts.w[k]
+      weight += wts.w[k]
+    } else if (strict) return null
+  }
+  return weight > 1e-9 ? sum / weight : null
+}
+
+/**
+ * The rainfall at a place, from the grid of the forecast: `values` are the numbers of one hour (row by row from the south, null where the
+ * model has none). Counted between the four points around the place; null outside of the grid or where one of the four is missing.
+ */
+export function precipAt(grid, values, lat, lon) {
+  const wts = weightsAt(grid, lat, lon)
+  if (!wts) return null
+  const mm = blendAt(wts, values, true)
+  return mm === null ? null : { mm, edge: wts.edge }
+}
+
+/** The frozen part (0 - 1) of the precipitation around a place: counted by the rain of the four points (a point without rain has no say). */
+export function frozenAt(wts, mm, frozen) {
+  let sum = 0
+  let weight = 0
+  for (let k = 0; k < 4; k++) {
+    const m = mm?.[wts.idx[k]]
+    const f = frozen?.[wts.idx[k]]
+    if (!Number.isFinite(m) || !Number.isFinite(f)) continue
+    const w = wts.w[k] * (m + 0.02)
+    sum += w * f
+    weight += w
+  }
+  return weight > 1e-9 ? clamp01(sum / weight / 100) : 0
+}
+
+/** How much of a precipitation is rain, sleet and snow from its frozen part (0 - 1): `[rain, sleet, snow]`, together 1. */
+export function typeWeights(frozen) {
+  const rain = clamp01((0.6 - frozen) / 0.4)
+  const snow = clamp01((frozen - 0.4) / 0.4)
+  return [rain, Math.max(0, 1 - rain - snow), snow]
 }
 
 // ---------- the time line ----------
@@ -221,15 +330,65 @@ const BLUE = '#0b6fcf'
 const PLAY = `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M6 4.5v15l13-7.5z" fill="none" stroke="${BLUE}" stroke-width="2" stroke-linejoin="round"/></svg>`
 const PAUSE = `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M7 5v14M17 5v14" fill="none" stroke="${BLUE}" stroke-width="3.5" stroke-linecap="round"/></svg>`
 const CELL = 5 // the squares the forecast is drawn in (pixels)
+const MARKS = 'rgba(255,255,255,.92)'
+
+// The marks over the precipitation (as in the legend of SMHI): short dashes for rain, flakes for snow, both for sleet; a tile that repeats.
+const patterns = {}
+function patternTile(kind) {
+  if (patterns[kind]) return patterns[kind]
+  const size = kind === 'rain' ? 14 : 20
+  const tile = document.createElement('canvas')
+  tile.width = size
+  tile.height = size
+  const c = tile.getContext('2d')
+  c.strokeStyle = MARKS
+  c.fillStyle = MARKS
+  c.lineCap = 'round'
+  const dash = (x, y) => {
+    c.lineWidth = 1.8
+    c.beginPath()
+    c.moveTo(x, y)
+    c.lineTo(x - 1, y + 6)
+    c.stroke()
+  }
+  const flake = (x, y, r) => {
+    c.lineWidth = 1.3
+    c.beginPath()
+    for (let a = 0; a < 3; a++) {
+      const t = (a * Math.PI) / 3
+      c.moveTo(x - Math.cos(t) * r, y - Math.sin(t) * r)
+      c.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r)
+    }
+    c.stroke()
+  }
+  if (kind === 'rain') {
+    dash(4, 2)
+    dash(11, 8)
+  } else if (kind === 'snow') {
+    flake(5, 5, 3.6)
+    flake(14.5, 14, 3.6)
+    c.beginPath()
+    c.arc(15, 4, 1, 0, 2 * Math.PI)
+    c.fill()
+  } else {
+    dash(5, 2)
+    dash(13, 12)
+    flake(14, 5, 3)
+    flake(5, 14, 3)
+  }
+  patterns[kind] = tile
+  return tile
+}
 
 /**
- * The map in `container`: `o` is `{ lat, lon, zone, lang, tx, apiUrl, fetchApi }`. It shows the place with the radar of the last three hours
- * and the forecast of the rain for the next day and a half as a film, with a slider over the map as on the page of SMHI (the picture in the
- * thumb's place, a line where the radar ends and the forecast begins; a drag shows the others, the button plays and stops the film), zoom
- * buttons and a drag with the finger; returns `{ destroy }`.
+ * The map in `container`: `o` is `{ lat, lon, zone, lang, tx, apiUrl, fetchApi, conv }` (`conv` counts the temperature over). It shows the
+ * place with the radar of the last three hours and the forecast of the next day and a half (clouds, rain, snow, cities with their weather
+ * symbol and temperature) as a film, with a slider over the map as on the page of SMHI (the picture in the thumb's place, a line where the
+ * radar ends and the forecast begins; a drag shows the others, the button plays and stops the film), a legend, zoom buttons and a drag
+ * with the finger; returns `{ destroy }`.
  */
 export function mountMap(container, o) {
-  const { lat, lon, zone, lang, tx, apiUrl, fetchApi } = o
+  const { lat, lon, zone, lang, tx, apiUrl, fetchApi, conv } = o
   const place = worldOf(lat, lon)
   const base = `${apiUrl}/ext/weather`
   let z = ZOOMS.start
@@ -238,8 +397,11 @@ export function mountMap(container, o) {
   let radarDone = false
   const loaded = new Map() // moment -> groups of echoes
   let grid = null // the forecast: { cols, rows, west, south, dLon, dLat }
-  let lowRes = null // the canvas the forecast is drawn on before it is drawn up
-  const forecast = new Map() // moment -> the numbers of that hour
+  const lowRes = {} // the canvases the forecast is drawn on before it is drawn up: cloud, rain, masks of the marks
+  let overlay = null // the canvas for the marks over the precipitation
+  const forecast = new Map() // moment -> { mm, frozen, low, mid, high }: the numbers of that hour, a number for each point of the grid
+  let places = [] // the cities: [{ name, lat, lon, temp: [per moment], symbol: [per moment] }]
+  let placeTimes = [] // the moments of the numbers of the cities
   let slots = []
   let shownAt = null // the moment on show
   let playing = true
@@ -302,7 +464,13 @@ export function mountMap(container, o) {
   play.setAttribute('aria-label', 'play')
   play.style.cssText = 'flex:none;width:44px;border:1px solid rgba(160,168,178,.55);border-radius:4px;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent'
   panel.append(middle, play)
-  root.append(controls, panel, note, credit)
+  const placesLayer = document.createElement('div')
+  placesLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'
+  const legend = document.createElement('div')
+  legend.style.cssText = 'position:absolute;left:10px;top:64px;max-width:calc(100% - 90px);box-sizing:border-box;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.95);color:#10202e;font:13px/1.2 var(--ion-font-family,sans-serif);box-shadow:0 2px 10px rgba(0,0,0,.35);display:none;gap:22px;align-items:flex-start'
+  legend.addEventListener('pointerdown', (e) => e.stopPropagation())
+  legend.addEventListener('click', () => (legend.style.display = 'none'))
+  root.append(placesLayer, controls, legend, panel, note, credit)
   container.append(root)
 
   // tiles: pictures the box serves (kept as they come, a few hundred at most)
@@ -355,35 +523,83 @@ export function mountMap(container, o) {
     thumb.style.left = `${fractionOf(shownAt, slots[0], slots.at(-1)) * 100}%`
   }
 
-  // the forecast of one hour: the squares of the map, the rain between the points of the grid in the colours of the radar
-  const drawForecast = (c, values, left, top, w, h, S) => {
+  // the forecast of one hour: the clouds, then the rain in the colours of the legend, then the marks of rain, sleet and snow over it. Each is a
+  // picture of one pixel for each square of the map, drawn up smoothed (no blocks at the edges of the clouds and of the rain).
+  const scratch = { idx: [0, 0, 0, 0], w: [0, 0, 0, 0], edge: 0 }
+  const drawForecast = (c, hour, left, top, w, h, S) => {
     const cols = Math.ceil(w / CELL)
     const rows = Math.ceil(h / CELL)
     const lons = Array.from({ length: cols }, (_, i) => ((left + i * CELL + CELL / 2) / S) * 360 - 180)
-    // (one pixel for each square, drawn up smoothed: no blocks at the edges of the rain)
-    if (!lowRes) lowRes = document.createElement('canvas')
-    lowRes.width = cols
-    lowRes.height = rows
-    const lc = lowRes.getContext('2d')
-    const image = lc.createImageData(cols, rows)
+    const kinds = ['cloud', 'rain', 'rainMask', 'sleetMask', 'snowMask']
+    const images = {}
+    for (const kind of kinds) {
+      const canvas = (lowRes[kind] ??= document.createElement('canvas'))
+      canvas.width = cols
+      canvas.height = rows
+      images[kind] = canvas.getContext('2d').createImageData(cols, rows)
+    }
+    const used = [false, false, false]
     for (let j = 0; j < rows; j++) {
       const la = lonLatOf(0, (top + j * CELL + CELL / 2) / S).lat
       for (let i = 0; i < cols; i++) {
-        const found = precipAt(grid, values, la, lons[i])
-        if (!found) continue
-        const color = precipColor(found.mm)
-        if (!color) continue
+        const wts = weightsAt(grid, la, lons[i], scratch)
+        if (!wts) continue
         const k = (j * cols + i) * 4
-        image.data[k] = color[0]
-        image.data[k + 1] = color[1]
-        image.data[k + 2] = color[2]
-        image.data[k + 3] = Math.round(color[3] * found.edge * 255)
+        const sky = cloudColor(blendAt(wts, hour.low), blendAt(wts, hour.mid), blendAt(wts, hour.high))
+        if (sky) {
+          const d = images.cloud.data
+          d[k] = sky[0]
+          d[k + 1] = sky[1]
+          d[k + 2] = sky[2]
+          d[k + 3] = Math.round(sky[3] * wts.edge * 255)
+        }
+        const mm = blendAt(wts, hour.mm, true)
+        const color = mm === null ? null : precipColor(mm)
+        if (!color) continue
+        const d = images.rain.data
+        d[k] = color[0]
+        d[k + 1] = color[1]
+        d[k + 2] = color[2]
+        d[k + 3] = Math.round(color[3] * wts.edge * 255)
+        // (the marks fade where the rain is thin)
+        const strength = clamp01(mm / 0.4) * wts.edge * 255
+        typeWeights(frozenAt(wts, hour.mm, hour.frozen)).forEach((share, n) => {
+          if (share <= 0.01) return
+          const m = images[kinds[2 + n]].data
+          m[k] = m[k + 1] = m[k + 2] = 255
+          m[k + 3] = Math.round(share * strength)
+          used[n] = true
+        })
       }
     }
-    lc.putImageData(image, 0, 0)
+    for (const kind of kinds) lowRes[kind].getContext('2d').putImageData(images[kind], 0, 0)
     c.imageSmoothingEnabled = true
     c.imageSmoothingQuality = 'high'
-    c.drawImage(lowRes, 0, 0, cols * CELL, rows * CELL)
+    c.drawImage(lowRes.cloud, 0, 0, cols * CELL, rows * CELL)
+    c.drawImage(lowRes.rain, 0, 0, cols * CELL, rows * CELL)
+    if (!used.some(Boolean)) return
+    overlay ??= document.createElement('canvas')
+    if (overlay.width !== Math.ceil(w) || overlay.height !== Math.ceil(h)) {
+      overlay.width = Math.ceil(w)
+      overlay.height = Math.ceil(h)
+    }
+    const oc = overlay.getContext('2d')
+    oc.imageSmoothingEnabled = true
+    ;['rain', 'sleet', 'snow'].forEach((kind, n) => {
+      if (!used[n]) return
+      const tile = patternTile(kind)
+      oc.globalCompositeOperation = 'source-over'
+      oc.setTransform(1, 0, 0, 1, 0, 0)
+      oc.clearRect(0, 0, overlay.width, overlay.height)
+      // (the marks move with the map)
+      oc.translate(-(((left % tile.width) + tile.width) % tile.width), -(((top % tile.height) + tile.height) % tile.height))
+      oc.fillStyle = oc.createPattern(tile, 'repeat')
+      oc.fillRect(0, 0, overlay.width + tile.width, overlay.height + tile.height)
+      oc.setTransform(1, 0, 0, 1, 0, 0)
+      oc.globalCompositeOperation = 'destination-in'
+      oc.drawImage(lowRes[`${kind}Mask`], 0, 0, cols * CELL, rows * CELL)
+      c.drawImage(overlay, 0, 0, overlay.width, overlay.height)
+    })
   }
 
   const draw = () => {
@@ -413,7 +629,6 @@ export function mountMap(container, o) {
     const groups = shownAt === null ? null : loaded.get(shownAt)
     const hour = shownAt === null || groups ? null : forecast.get(shownAt)
     if (groups) {
-      c.globalAlpha = 0.82
       for (const g of groups) {
         c.fillStyle = g.color
         const s = g.squares
@@ -425,10 +640,10 @@ export function mountMap(container, o) {
           c.fillRect(px - side / 2, py - side / 2, side, side)
         }
       }
-      c.globalAlpha = 1
     } else if (hour && grid) {
       drawForecast(c, hour, left, top, w, h, S)
     }
+    drawPlaces(c, left, top, w, h, S)
     // the place
     const mx = place.x * S - left
     const my = place.y * S - top
@@ -444,6 +659,115 @@ export function mountMap(container, o) {
     note.textContent = failed && !shown ? tx.noRadar : radarTimes.length === 0 && !failed ? tx.loading : ''
     note.style.display = note.textContent ? '' : 'none'
     panel.style.display = slots.length > 1 ? 'flex' : 'none'
+  }
+
+  // the legend, as on the page of SMHI: the clouds, the intensity of the precipitation, its type
+  function buildLegend() {
+    const number = (v) => {
+      try {
+        return new Intl.NumberFormat(lang).format(v)
+      } catch {
+        return String(v)
+      }
+    }
+    const column = () => {
+      const c = document.createElement('div')
+      c.style.cssText = 'display:flex;flex-direction:column;gap:4px'
+      return c
+    }
+    const heading = (parent, name) => {
+      const h = document.createElement('div')
+      h.textContent = name
+      h.style.cssText = 'font:700 14px/1.2 var(--ion-font-family,sans-serif);margin:0 0 2px'
+      parent.append(h)
+    }
+    const row = (parent, swatch, name) => {
+      const r = document.createElement('div')
+      r.style.cssText = 'display:flex;align-items:center;gap:8px'
+      const s = document.createElement('div')
+      s.style.cssText = 'flex:none;width:30px;height:22px;border:1px solid rgba(0,0,0,.15);box-sizing:border-box;overflow:hidden;line-height:0'
+      if (typeof swatch === 'string') s.style.background = swatch
+      else s.append(swatch)
+      const t = document.createElement('div')
+      t.textContent = name
+      r.append(s, t)
+      parent.append(r)
+    }
+    const marks = (kind) => {
+      const c = document.createElement('canvas')
+      c.width = 30
+      c.height = 22
+      const g = c.getContext('2d')
+      g.fillStyle = '#4a4a4a'
+      g.fillRect(0, 0, 30, 22)
+      g.fillStyle = g.createPattern(patternTile(kind), 'repeat')
+      g.fillRect(0, 0, 30, 22)
+      return c
+    }
+    const left = column()
+    heading(left, tx.legendClouds)
+    for (const [key, name] of [['high', tx.legendHigh], ['mid', tx.legendMid], ['low', tx.legendLow]]) {
+      const [r, g, b] = CLOUDS[key]
+      row(left, `rgb(${r},${g},${b})`, name)
+    }
+    const type = document.createElement('div')
+    type.style.cssText = 'margin-top:8px;display:flex;flex-direction:column;gap:4px'
+    heading(type, tx.legendType)
+    row(type, marks('snow'), tx.legendSnow)
+    row(type, marks('sleet'), tx.legendSleet)
+    row(type, marks('rain'), tx.legendRain)
+    left.append(type)
+    const right = column()
+    heading(right, tx.legendRate)
+    const names = [`${number(0.2)} – ${tx.legendLight}`, `${number(0.5)} – ${tx.legendModerate}`, number(1), `${number(4)} – ${tx.legendHeavy}`, `>${number(10)} – ${tx.legendVeryHeavy}`]
+    LEGEND_RATES.forEach((mm, i) => {
+      const [r, g, b] = precipColor(mm)
+      row(right, `rgb(${r},${g},${b})`, names[i])
+    })
+    legend.append(left, right)
+  }
+
+  // the cities: a circle with the weather symbol over a dot, the name and the temperature under it (as on the map of SMHI); of the
+  // cities that would cover each other the most important one is shown (the list is in that order)
+  const placeViews = new Map()
+  const tempText = (v) => (Number.isFinite(v) ? `${Math.round(conv?.temp ? conv.temp(v) : v)}${conv?.units?.temp ?? '°C'}` : '')
+  const drawPlaces = (c, left, top, w, h, S) => {
+    const index = placeTimes.length === 0 || shownAt === null ? -1 : placeTimes.reduce((best, t, i) => (Math.abs(t - shownAt) < Math.abs(placeTimes[best] - shownAt) ? i : best), 0)
+    const kept = []
+    places.forEach((p, i) => {
+      let view = placeViews.get(i)
+      if (!view) {
+        const el = document.createElement('div')
+        el.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;display:none'
+        const bubble = document.createElement('div')
+        bubble.style.cssText = 'position:absolute;left:-17px;top:-47px;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;line-height:0'
+        const dot = document.createElement('div')
+        dot.style.cssText = 'position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#111'
+        const label = document.createElement('div')
+        label.style.cssText = `position:absolute;left:0;top:5px;transform:translateX(-50%);white-space:nowrap;font:700 13px/1.1 var(--ion-font-family,sans-serif);color:#111;${HALO}`
+        el.append(bubble, dot, label)
+        placesLayer.append(el)
+        view = { el, bubble, label, key: '' }
+        placeViews.set(i, view)
+      }
+      const w0 = worldOf(p.lat, p.lon)
+      const x = w0.x * S - left
+      const y = w0.y * S - top
+      const symbol = index >= 0 ? p.symbol?.[index] : null
+      const temp = index >= 0 ? p.temp?.[index] : null
+      const visible = index >= 0 && x > 20 && x < w - 70 && y > 70 && y < h - 92 && !kept.some((k) => Math.abs(k.x - x) < 120 && Math.abs(k.y - y) < 64)
+      view.el.style.display = visible ? '' : 'none'
+      if (!visible) return
+      kept.push({ x, y })
+      view.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`
+      const key = `${symbol}|${temp}`
+      if (view.key !== key) {
+        view.key = key
+        view.bubble.innerHTML = Number.isFinite(symbol) ? symbolSvg(symbol, 28) : ''
+        view.bubble.style.display = Number.isFinite(symbol) ? 'flex' : 'none'
+        view.label.textContent = `${p.name} ${tempText(temp)}`.trim()
+      }
+    })
   }
 
   // the film: the pictures one after the other (the radar quickly, the forecast hours a little slower), the last one a little longer
@@ -500,6 +824,14 @@ export function mountMap(container, o) {
     center = { ...place }
     schedule()
   })
+  button('i', tx.legend, () => {
+    if (legend.style.display !== 'none') {
+      legend.style.display = 'none'
+      return
+    }
+    if (!legend.firstChild) buildLegend()
+    legend.style.display = 'flex'
+  }).style.font = 'italic 700 24px/1 Georgia,serif'
 
   // a drag moves the map
   let drag = null
@@ -582,8 +914,10 @@ export function mountMap(container, o) {
     if (answer?.available && Array.isArray(answer.frames) && Array.isArray(answer.values)) {
       grid = { cols: answer.cols, rows: answer.rows, west: answer.west, south: answer.south, dLon: answer.dLon, dLat: answer.dLat }
       answer.frames.forEach((t, i) => {
-        if (Array.isArray(answer.values[i])) forecast.set(t, answer.values[i])
+        if (Array.isArray(answer.values[i])) forecast.set(t, { mm: answer.values[i], frozen: answer.frozen?.[i], low: answer.low?.[i], mid: answer.mid?.[i], high: answer.high?.[i] })
       })
+      places = Array.isArray(answer.places) ? answer.places.filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) : []
+      placeTimes = answer.frames
     }
     rebuild()
     renderTicks()
@@ -622,6 +956,7 @@ export function mountMap(container, o) {
       destroyed = true
       clearTimeout(timer)
       observer?.disconnect()
+      placeViews.clear()
       root.remove()
     },
   }
