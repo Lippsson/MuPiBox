@@ -1,5 +1,5 @@
 // The weather, map of the detail page (SMHI only): the rain radar of SMHI over a map of OpenStreetMap, centred on the place, with the
-// last three hours as a film and a slider over the map as on the page of SMHI. The box fetches the tiles and the radar pictures (api.js: /tile, /radar, /radarframes) and keeps them, so the
+// last three hours and the forecast of the rain for the next day and a half as a film, and a slider over the map as on the page of SMHI. The box fetches the tiles and the radar pictures (api.js: /tile, /radar, /radarframes) and keeps them, so the
 // display asks the box, not the internet; the map is drawn here on a canvas.
 //
 // The radar picture of SMHI is a PNG of 471 x 887 pixels, 2 km each, in SWEREF 99 TM (UTM zone 33 N, GRS 80: the GeoTIFF of the same
@@ -113,6 +113,48 @@ export function tilesFor(z, left, top, width, height) {
   return out
 }
 
+// ---------- the forecast of the rain ----------
+
+/**
+ * The colour of a rainfall in mm an hour, as `[r, g, b, alpha]` (alpha 0 - 1), or null for less than a tenth of a millimetre: pale blue for
+ * a drizzle, over blue and green to yellow, orange and red for a downpour.
+ */
+export function precipColor(mm) {
+  if (!Number.isFinite(mm) || mm < 0.1) return null
+  const steps = [
+    [0.2, [150, 205, 255, 0.55]],
+    [0.5, [90, 160, 250, 0.7]],
+    [1, [40, 105, 225, 0.78]],
+    [2, [30, 170, 90, 0.8]],
+    [4, [235, 215, 40, 0.82]],
+    [8, [245, 140, 30, 0.85]],
+  ]
+  return (steps.find(([limit]) => mm < limit) ?? [0, [220, 40, 40, 0.88]])[1]
+}
+
+/**
+ * The rainfall at a place, from the grid of the forecast: `grid` is `{ cols, rows, west, south, dLon, dLat }` and `values` the numbers of
+ * one hour (row by row from the south, null where the model has none). Counted between the four points around the place; null outside of
+ * the grid or where one of the four is missing. `edge` (0 - 1) is how far from the edge of the grid it is (0 on it, 1 a point inside).
+ */
+export function precipAt(grid, values, lat, lon) {
+  const x = (lon - grid.west) / grid.dLon
+  const y = (lat - grid.south) / grid.dLat
+  if (!(x >= 0 && y >= 0 && x <= grid.cols - 1 && y <= grid.rows - 1)) return null
+  const c = Math.min(Math.floor(x), grid.cols - 2)
+  const r = Math.min(Math.floor(y), grid.rows - 2)
+  const fx = x - c
+  const fy = y - r
+  const v = (cc, rr) => values[rr * grid.cols + cc]
+  const a = v(c, r)
+  const b = v(c + 1, r)
+  const d = v(c, r + 1)
+  const e = v(c + 1, r + 1)
+  if (![a, b, d, e].every((n) => Number.isFinite(n))) return null
+  const mm = a * (1 - fx) * (1 - fy) + b * fx * (1 - fy) + d * (1 - fx) * fy + e * fx * fy
+  return { mm, edge: Math.min(1, x, grid.cols - 1 - x, y, grid.rows - 1 - y) }
+}
+
 // ---------- the time line ----------
 
 const partsOf = (ms, zone) => {
@@ -135,26 +177,34 @@ export const clockOf = (ms, zone) => {
   return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`
 }
 
-/** The name of the day of a moment in the language of the box, as on the page of SMHI: "Today", "Yesterday", else the short weekday. */
+/** The name of the day of a moment in the language of the box, as on the page of SMHI: "Today", "Yesterday", "Tomorrow", else the short weekday. */
 export function dayName(ms, now, zone, lang) {
-  const a = partsOf(ms, zone)
-  const b = partsOf(now, zone)
-  const dayDiff = a.month === b.month && a.day === b.day ? 0 : partsOf(ms + 24 * 3600 * 1000, zone).day === b.day && partsOf(ms + 24 * 3600 * 1000, zone).month === b.month ? -1 : null
+  const same = (a, b) => a.month === b.month && a.day === b.day
+  const today = partsOf(now, zone)
+  const day = partsOf(ms, zone)
+  const offset = same(day, today) ? 0 : same(partsOf(ms + 24 * 3600 * 1000, zone), today) ? -1 : same(partsOf(ms - 24 * 3600 * 1000, zone), today) ? 1 : null
   try {
-    if (dayDiff !== null) return capital(new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(dayDiff, 'day'))
+    if (offset !== null) return capital(new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(offset, 'day'))
     return capital(new Intl.DateTimeFormat(lang, zone ? { weekday: 'short', timeZone: zone } : { weekday: 'short' }).format(ms))
   } catch {
     return ''
   }
 }
 
-/** The line under the slider: a tick for every picture, the hours a little longer and named (at midnight with the day). */
-export function ticksOf(times, zone, lang) {
-  return times.map((t) => {
+/**
+ * The line under the slider: a tick for every full hour of the moments, the hours that divide by `every` named (midnight with the day).
+ * The pictures between (the radar has one every five minutes) have no tick of their own.
+ */
+export function ticksOf(times, zone, lang, every = 3) {
+  const out = []
+  for (const t of times) {
     const p = partsOf(t, zone)
-    const full = p.minute === 0
-    return { t, major: full, label: full ? (p.hour === 0 ? new Intl.DateTimeFormat(lang, zone ? { weekday: 'short', timeZone: zone } : { weekday: 'short' }).format(t) : String(p.hour).padStart(2, '0')) : '' }
-  })
+    if (p.minute !== 0) continue
+    const named = p.hour % every === 0
+    const label = !named ? '' : p.hour === 0 ? new Intl.DateTimeFormat(lang, zone ? { weekday: 'short', timeZone: zone } : { weekday: 'short' }).format(t) : String(p.hour).padStart(2, '0')
+    out.push({ t, major: named, label })
+  }
+  return out
 }
 
 /** Where on the slider (0 - 1) a moment lies, and the picture a place on it (0 - 1) is nearest to. */
@@ -170,11 +220,13 @@ export function nearestTime(fraction, times, first = times[0], last = times.at(-
 const BLUE = '#0b6fcf'
 const PLAY = `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M6 4.5v15l13-7.5z" fill="none" stroke="${BLUE}" stroke-width="2" stroke-linejoin="round"/></svg>`
 const PAUSE = `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M7 5v14M17 5v14" fill="none" stroke="${BLUE}" stroke-width="3.5" stroke-linecap="round"/></svg>`
+const CELL = 5 // the squares the forecast is drawn in (pixels)
 
 /**
- * The map in `container`: `o` is `{ lat, lon, zone, lang, tx, apiUrl, fetchApi }`. It shows the place with the radar of the last hours as a
- * film, with a slider over the map as on the page of SMHI (the picture in the thumb's place; a drag shows the others, the button plays
- * and stops the film), zoom buttons and a drag with the finger; returns `{ destroy }`.
+ * The map in `container`: `o` is `{ lat, lon, zone, lang, tx, apiUrl, fetchApi }`. It shows the place with the radar of the last three hours
+ * and the forecast of the rain for the next day and a half as a film, with a slider over the map as on the page of SMHI (the picture in the
+ * thumb's place, a line where the radar ends and the forecast begins; a drag shows the others, the button plays and stops the film), zoom
+ * buttons and a drag with the finger; returns `{ destroy }`.
  */
 export function mountMap(container, o) {
   const { lat, lon, zone, lang, tx, apiUrl, fetchApi } = o
@@ -182,8 +234,13 @@ export function mountMap(container, o) {
   const base = `${apiUrl}/ext/weather`
   let z = ZOOMS.start
   let center = { ...place }
-  let slots = [] // the moments of the pictures the box offers, oldest first
+  let radarTimes = [] // the moments of the radar pictures the box offers, oldest first
+  let radarDone = false
   const loaded = new Map() // moment -> groups of echoes
+  let grid = null // the forecast: { cols, rows, west, south, dLon, dLat }
+  let lowRes = null // the canvas the forecast is drawn on before it is drawn up
+  const forecast = new Map() // moment -> the numbers of that hour
+  let slots = []
   let shownAt = null // the moment on show
   let playing = true
   let destroyed = false
@@ -214,14 +271,15 @@ export function mountMap(container, o) {
     return b
   }
 
-  // the slider over the map: the day and time of the picture, the track with a tick for each picture, the button
+  // the slider over the map: the day and time of the picture, the track with a tick for each hour, the button
+  const HALO = 'text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff'
   const panel = document.createElement('div')
   panel.style.cssText = 'position:absolute;left:10px;right:10px;bottom:20px;display:flex;align-items:stretch;gap:10px;padding:4px 6px 2px 12px;border:1px solid rgba(160,168,178,.55);border-radius:6px;background:rgba(255,255,255,.25);color:#10202e;font-family:var(--ion-font-family,sans-serif)'
   panel.addEventListener('pointerdown', (e) => e.stopPropagation())
   const middle = document.createElement('div')
   middle.style.cssText = 'flex:1;min-width:0;display:flex;align-items:center;gap:12px'
   const title = document.createElement('div')
-  title.style.cssText = 'flex:none;width:122px;font:700 16px/1.1 var(--ion-font-family,sans-serif);white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff'
+  title.style.cssText = `flex:none;width:176px;font:700 16px/1.1 var(--ion-font-family,sans-serif);white-space:nowrap;${HALO}`
   const line = document.createElement('div')
   // (the track is a little shorter than the line, so that the thumb at its ends stays inside)
   line.style.cssText = 'position:relative;flex:1;height:40px;margin:0 10px;touch-action:none;cursor:pointer'
@@ -229,12 +287,15 @@ export function mountMap(container, o) {
   track.style.cssText = 'position:absolute;left:-10px;right:-10px;top:9px;height:5px;border-radius:3px;background:rgba(120,128,138,.65)'
   const ticks = document.createElement('div')
   ticks.style.cssText = 'position:absolute;inset:0;pointer-events:none'
+  // (the line where the radar ends and the forecast begins, as on the page of SMHI)
+  const nowMark = document.createElement('div')
+  nowMark.style.cssText = `position:absolute;top:0;width:2px;height:26px;margin-left:-1px;background:${BLUE};display:none;pointer-events:none`
   const thumb = document.createElement('div')
   thumb.style.cssText = `position:absolute;top:2px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:${BLUE};box-shadow:0 0 0 1px #fff;pointer-events:none`
   const dot = document.createElement('div')
   dot.style.cssText = 'position:absolute;left:7px;top:7px;width:6px;height:6px;border-radius:50%;background:#fff'
   thumb.append(dot)
-  line.append(track, ticks, thumb)
+  line.append(track, ticks, nowMark, thumb)
   middle.append(title, line)
   const play = document.createElement('button')
   play.type = 'button'
@@ -263,7 +324,15 @@ export function mountMap(container, o) {
     return entry.ready ? entry.image : null
   }
 
-  const have = () => slots.filter((t) => loaded.has(t))
+  // the moments that have a picture, oldest first: the radar pictures that came, then the hours of the forecast
+  const rebuild = () => {
+    const radar = radarDone ? radarTimes.filter((t) => loaded.has(t)) : radarTimes
+    const lastRadar = radar.length > 0 ? radar.at(-1) : -Infinity
+    const ahead = [...forecast.keys()].filter((t) => t > lastRadar).sort((a, b) => a - b)
+    slots = [...radar, ...ahead]
+  }
+  const have = () => slots.filter((t) => loaded.has(t) || forecast.has(t))
+  const lastRadarAt = () => radarTimes.filter((t) => loaded.has(t)).at(-1) ?? null
 
   let pending = false
   const schedule = () => {
@@ -276,13 +345,45 @@ export function mountMap(container, o) {
   }
 
   const showTime = () => {
-    if (shownAt === null) {
+    if (shownAt === null || slots.length === 0) {
       title.textContent = ''
       thumb.style.left = '0%'
       return
     }
-    title.textContent = `${dayName(shownAt, Date.now(), zone, lang)} ${clockOf(shownAt, zone)}`.trim()
+    const ahead = forecast.has(shownAt) && !loaded.has(shownAt)
+    title.textContent = `${dayName(shownAt, Date.now(), zone, lang)} ${clockOf(shownAt, zone)}${ahead ? ` · ${tx.prognosis}` : ''}`.trim()
     thumb.style.left = `${fractionOf(shownAt, slots[0], slots.at(-1)) * 100}%`
+  }
+
+  // the forecast of one hour: the squares of the map, the rain between the points of the grid in the colours of the radar
+  const drawForecast = (c, values, left, top, w, h, S) => {
+    const cols = Math.ceil(w / CELL)
+    const rows = Math.ceil(h / CELL)
+    const lons = Array.from({ length: cols }, (_, i) => ((left + i * CELL + CELL / 2) / S) * 360 - 180)
+    // (one pixel for each square, drawn up smoothed: no blocks at the edges of the rain)
+    if (!lowRes) lowRes = document.createElement('canvas')
+    lowRes.width = cols
+    lowRes.height = rows
+    const lc = lowRes.getContext('2d')
+    const image = lc.createImageData(cols, rows)
+    for (let j = 0; j < rows; j++) {
+      const la = lonLatOf(0, (top + j * CELL + CELL / 2) / S).lat
+      for (let i = 0; i < cols; i++) {
+        const found = precipAt(grid, values, la, lons[i])
+        if (!found) continue
+        const color = precipColor(found.mm)
+        if (!color) continue
+        const k = (j * cols + i) * 4
+        image.data[k] = color[0]
+        image.data[k + 1] = color[1]
+        image.data[k + 2] = color[2]
+        image.data[k + 3] = Math.round(color[3] * found.edge * 255)
+      }
+    }
+    lc.putImageData(image, 0, 0)
+    c.imageSmoothingEnabled = true
+    c.imageSmoothingQuality = 'high'
+    c.drawImage(lowRes, 0, 0, cols * CELL, rows * CELL)
   }
 
   const draw = () => {
@@ -310,6 +411,7 @@ export function mountMap(container, o) {
     }
     c.restore()
     const groups = shownAt === null ? null : loaded.get(shownAt)
+    const hour = shownAt === null || groups ? null : forecast.get(shownAt)
     if (groups) {
       c.globalAlpha = 0.82
       for (const g of groups) {
@@ -324,6 +426,8 @@ export function mountMap(container, o) {
         }
       }
       c.globalAlpha = 1
+    } else if (hour && grid) {
+      drawForecast(c, hour, left, top, w, h, S)
     }
     // the place
     const mx = place.x * S - left
@@ -336,27 +440,28 @@ export function mountMap(container, o) {
     c.strokeStyle = '#fff'
     c.stroke()
     showTime()
-    note.textContent = failed && !groups ? tx.noRadar : slots.length === 0 && !failed ? tx.loading : ''
+    const shown = groups || hour
+    note.textContent = failed && !shown ? tx.noRadar : radarTimes.length === 0 && !failed ? tx.loading : ''
     note.style.display = note.textContent ? '' : 'none'
     panel.style.display = slots.length > 1 ? 'flex' : 'none'
   }
 
-  // the film: the pictures one after the other, the newest a little longer
+  // the film: the pictures one after the other (the radar quickly, the forecast hours a little slower), the last one a little longer
   const tick = () => {
     clearTimeout(timer)
     const times = have()
     if (destroyed || !playing || times.length < 2) return
-    const next = times[(times.indexOf(shownAt) + 1) % times.length]
+    const next = times[(Math.max(0, times.indexOf(shownAt)) + 1) % times.length]
     shownAt = next
     schedule()
-    timer = setTimeout(tick, next === times.at(-1) ? 1800 : 600)
+    timer = setTimeout(tick, next === times.at(-1) ? 1800 : loaded.has(next) ? 250 : 500)
   }
   const setPlaying = (on) => {
     playing = on
     play.innerHTML = playing ? PAUSE : PLAY
     play.setAttribute('aria-label', playing ? 'pause' : 'play')
     clearTimeout(timer)
-    if (playing) timer = setTimeout(tick, 600)
+    if (playing) timer = setTimeout(tick, 400)
   }
   play.addEventListener('click', () => setPlaying(!playing))
   play.innerHTML = PAUSE
@@ -420,8 +525,30 @@ export function mountMap(container, o) {
   observer?.observe(root)
   schedule()
 
+  // the ticks under the slider and the line between the radar and the forecast (when the pictures are there)
+  function renderTicks() {
+    ticks.textContent = ''
+    if (slots.length < 2) return
+    for (const t of ticksOf(slots, zone, lang)) {
+      const x = fractionOf(t.t, slots[0], slots.at(-1)) * 100
+      const tick = document.createElement('div')
+      tick.style.cssText = `position:absolute;left:${x}%;top:${t.major ? 15 : 17}px;width:1px;height:${t.major ? 8 : 5}px;background:#46505b`
+      ticks.append(tick)
+      if (t.label) {
+        const text = document.createElement('div')
+        text.textContent = t.label
+        text.style.cssText = `position:absolute;left:${x}%;top:24px;transform:translateX(-50%);font:700 13px/1 var(--ion-font-family,sans-serif);color:#10202e;white-space:nowrap;${HALO}`
+        ticks.append(text)
+      }
+    }
+    const lastRadar = lastRadarAt()
+    const hasForecast = slots.some((t) => forecast.has(t) && !loaded.has(t))
+    nowMark.style.display = lastRadar !== null && hasForecast ? '' : 'none'
+    if (lastRadar !== null) nowMark.style.left = `${fractionOf(lastRadar, slots[0], slots.at(-1)) * 100}%`
+  }
+
   // the radar pictures: the list from the box, then the pictures three at a time, the newest first so that something is there at once
-  // (one that is missing is left out); the film starts when they are all there
+  // (one that is missing is left out); the forecast of the rain comes in the meantime and is added to the slider when it is there
   const loadFrame = async (t) => {
     try {
       const response = await fetch(`${base}/radar?t=${t}`)
@@ -437,11 +564,38 @@ export function mountMap(container, o) {
       return null
     }
   }
+  let started = false
+  const start = () => {
+    // (the film begins when the radar is there; the forecast joins it when it comes)
+    if (started || !radarDone) return
+    started = true
+    failed = slots.length === 0
+    schedule()
+    if (!failed) {
+      shownAt = slots[0]
+      setPlaying(true)
+    }
+  }
+  void (async () => {
+    const answer = await fetchApi('/precipgrid')
+    if (destroyed) return
+    if (answer?.available && Array.isArray(answer.frames) && Array.isArray(answer.values)) {
+      grid = { cols: answer.cols, rows: answer.rows, west: answer.west, south: answer.south, dLon: answer.dLon, dLat: answer.dLat }
+      answer.frames.forEach((t, i) => {
+        if (Array.isArray(answer.values[i])) forecast.set(t, answer.values[i])
+      })
+    }
+    rebuild()
+    renderTicks()
+    schedule()
+    start()
+  })()
   void (async () => {
     const list = await fetchApi('/radarframes')
     const times = Array.isArray(list?.frames) ? list.frames.filter((t) => Number.isFinite(t)).sort((a, b) => a - b) : []
     if (destroyed) return
-    slots = times
+    radarTimes = times
+    rebuild()
     for (let i = 0; i < times.length && !destroyed; i += 3) {
       const batch = times.slice(Math.max(0, times.length - i - 3), times.length - i).reverse()
       await Promise.all(
@@ -456,33 +610,12 @@ export function mountMap(container, o) {
     }
     if (destroyed) return
     // (the moments that are missing are no slots: the slider spans the pictures there are)
-    slots = slots.filter((t) => loaded.has(t))
-    failed = slots.length === 0
+    radarDone = true
+    rebuild()
+    renderTicks()
+    start()
     schedule()
-    if (!failed) {
-      shownAt = slots.at(-1)
-      renderTicks()
-      setPlaying(true)
-      timer = setTimeout(tick, 1800)
-    }
   })()
-
-  // the ticks under the slider (when the pictures are there)
-  function renderTicks() {
-    ticks.textContent = ''
-    for (const t of ticksOf(slots, zone, lang)) {
-      const x = fractionOf(t.t, slots[0], slots.at(-1)) * 100
-      const tick = document.createElement('div')
-      tick.style.cssText = `position:absolute;left:${x}%;top:${t.major ? 15 : 17}px;width:1px;height:${t.major ? 8 : 5}px;background:#46505b`
-      ticks.append(tick)
-      if (t.label) {
-        const text = document.createElement('div')
-        text.textContent = t.label
-        text.style.cssText = `position:absolute;left:${x}%;top:24px;transform:translateX(-50%);font:700 13px/1 var(--ion-font-family,sans-serif);color:#10202e;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff`
-        ticks.append(text)
-      }
-    }
-  }
 
   return {
     destroy() {

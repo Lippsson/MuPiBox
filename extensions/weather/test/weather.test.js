@@ -551,3 +551,74 @@ test('/tile: only real tiles, from OpenStreetMap once, then from the memory; no 
     global.fetch = realFetch
   }
 })
+
+test('the grid of the rain: the mm of each hour at each point, the hours from half an hour ago to a day and a half ahead, none where a point has no answer', () => {
+  const now = Date.parse('2026-12-02T10:35:00Z')
+  const at = (h) => new Date(Date.parse('2026-12-02T10:00:00Z') + h * 3600 * 1000).toISOString()
+  const point = (rains, extra = {}) => ({ timeSeries: rains.map((mm, i) => ({ time: at(i), intervalParametersStartTime: at(i - 1), data: { precipitation_amount_mean: mm, ...extra } })) })
+  const grid = { cols: 2, rows: 2, dLat: 1, dLon: 2, hours: 3 }
+  // (hours at 10:00, 11:00, 12:00, 13:00, 14:00: the first ended before the half hour, the last is too far ahead)
+  const answers = [point([0, 0.4, 1.2, 0, 9]), null, point([0, 0.1, 0, 0.55, 0]), point([0, 9999, 2, 0, 0])]
+  const out = _test.precipGridOf(answers, grid, 58, 14, now)
+  assert.deepEqual(out.frames, [Date.parse(at(1)), Date.parse(at(2)), Date.parse(at(3))])
+  assert.deepEqual(out.values[0], [0.4, null, 0.1, null], 'a value of 9999 is none')
+  assert.deepEqual(out.values[1], [1.2, null, 0, 2])
+  assert.equal(out.cols, 2)
+  assert.equal(out.west, 13, 'the grid is centred on the place')
+  assert.equal(out.south, 57.5)
+  assert.equal(out.dLon, 2)
+  // (a step that is not a whole hour - the forecast further ahead is in steps of three hours - is not a frame)
+  const coarse = { timeSeries: [{ time: at(1), intervalParametersStartTime: at(-2), data: { precipitation_amount_mean: 1 } }] }
+  assert.throws(() => _test.precipGridOf([coarse, coarse, coarse, coarse], grid, 58, 14, now), /no grid/)
+  // (too few points answered)
+  assert.throws(() => _test.precipGridOf([point([1, 1, 1, 1]), null, null, null], { ...grid, hours: 3 }, 58, 14, now), /no grid/)
+})
+
+test('/precipgrid: only with SMHI; the grid of points is asked for once an hour, four at a time; the last answer is kept when SMHI is away', async () => {
+  const realFetch = global.fetch
+  const asked = []
+  let running = 0
+  let most = 0
+  let away = false
+  const now = Date.now()
+  const hour = (h) => new Date(Math.floor(now / 3600000) * 3600000 + h * 3600000).toISOString()
+  global.fetch = async (url) => {
+    asked.push(String(url))
+    running++
+    most = Math.max(most, running)
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    running--
+    if (away) return { ok: false, status: 503 }
+    // (the north of the grid is outside of the area of the model)
+    if (Number(/lat\/([\d.]+)/.exec(String(url))[1]) > 60.5) return { ok: false, status: 404 }
+    return { ok: true, headers: { get: () => null }, json: async () => ({ createdTime: new Date().toISOString(), timeSeries: [1, 2].map((h) => ({ time: hour(h), intervalParametersStartTime: hour(h - 1), data: { precipitation_amount_mean: h / 10 } })) }) }
+  }
+  try {
+    const routes = {}
+    let provider = 'metno'
+    require('../api.js').activate({ route: (_m, path, handler) => (routes[path] = handler), settings: async () => ({ provider, lat: 58.1333, lon: 14.5833 }), log: { warn() {} } })
+    const ask = async () => {
+      let out
+      await routes['/precipgrid']({}, { set() { return this }, status() { return this }, json: (v) => (out = v) })
+      return out
+    }
+    assert.deepEqual(await ask(), { available: false })
+    assert.equal(asked.length, 0)
+    provider = 'smhi'
+    const first = await ask()
+    assert.equal(first.available, true)
+    assert.equal(asked.length, 121, '11 x 11 points')
+    assert.ok(most <= 4, `at most four at a time (${most})`)
+    assert.equal(first.cols, 11)
+    assert.equal(first.rows, 11)
+    assert.equal(first.frames.length, 2)
+    assert.equal(first.values[0].length, 121)
+    assert.equal(first.values[0][0], 0.1)
+    assert.equal(first.values[0][120], null, 'the top row is outside of the area')
+    assert.ok(first.west < 14.5833 && first.south < 58.1333)
+    await ask()
+    assert.equal(asked.length, 121, 'kept for an hour')
+  } finally {
+    global.fetch = realFetch
+  }
+})

@@ -41,6 +41,7 @@ export const TEXTS = {
     "noForecast": "Keine Vorhersage für diesen Ort.",
     "radar": "Radar",
     "noRadar": "Kein Radarbild verfügbar.",
+    "prognosis": "Prognose",
     "title": "Wetter",
     "settings": "Einstellungen",
     "decimal": ","
@@ -84,6 +85,7 @@ export const TEXTS = {
     "noForecast": "No forecast for this place.",
     "radar": "Radar",
     "noRadar": "No radar image available.",
+    "prognosis": "Forecast",
     "title": "Weather",
     "settings": "Settings",
     "decimal": "."
@@ -127,6 +129,7 @@ export const TEXTS = {
     "noForecast": "Pas de prévision pour ce lieu.",
     "radar": "Radar",
     "noRadar": "Aucune image radar disponible.",
+    "prognosis": "Prévision",
     "title": "Météo",
     "settings": "Réglages",
     "decimal": ","
@@ -170,6 +173,7 @@ export const TEXTS = {
     "noForecast": "No hay previsión para este lugar.",
     "radar": "Radar",
     "noRadar": "No hay imagen de radar disponible.",
+    "prognosis": "Previsión",
     "title": "Tiempo",
     "settings": "Ajustes",
     "decimal": ","
@@ -213,6 +217,7 @@ export const TEXTS = {
     "noForecast": "Nessuna previsione per questo luogo.",
     "radar": "Radar",
     "noRadar": "Nessuna immagine radar disponibile.",
+    "prognosis": "Previsione",
     "title": "Meteo",
     "settings": "Impostazioni",
     "decimal": ","
@@ -256,6 +261,7 @@ export const TEXTS = {
     "noForecast": "Geen voorspelling voor deze plaats.",
     "radar": "Radar",
     "noRadar": "Geen radarbeeld beschikbaar.",
+    "prognosis": "Voorspelling",
     "title": "Weer",
     "settings": "Instellingen",
     "decimal": ","
@@ -299,6 +305,7 @@ export const TEXTS = {
     "noForecast": "Ingen prognos för den här platsen.",
     "radar": "Radar",
     "noRadar": "Ingen radarbild tillgänglig.",
+    "prognosis": "Prognos",
     "title": "Väder",
     "settings": "Inställningar",
     "decimal": ","
@@ -342,6 +349,7 @@ export const TEXTS = {
     "noForecast": "Ingen prognose for dette sted.",
     "radar": "Radar",
     "noRadar": "Intet radarbillede tilgængeligt.",
+    "prognosis": "Prognose",
     "title": "Vejr",
     "settings": "Indstillinger",
     "decimal": ","
@@ -385,6 +393,7 @@ export const TEXTS = {
     "noForecast": "Ingen prognose for dette stedet.",
     "radar": "Radar",
     "noRadar": "Ingen radarbilder tilgjengelig.",
+    "prognosis": "Prognose",
     "title": "Vær",
     "settings": "Innstillinger",
     "decimal": ","
@@ -428,6 +437,7 @@ export const TEXTS = {
     "noForecast": "Tälle paikalle ei ole ennustetta.",
     "radar": "Tutka",
     "noRadar": "Tutkakuvaa ei ole saatavilla.",
+    "prognosis": "Ennuste",
     "title": "Sää",
     "settings": "Asetukset",
     "decimal": ","
@@ -471,6 +481,7 @@ export const TEXTS = {
     "noForecast": "Brak prognozy dla tego miejsca.",
     "radar": "Radar",
     "noRadar": "Brak obrazu radarowego.",
+    "prognosis": "Prognoza",
     "title": "Pogoda",
     "settings": "Ustawienia",
     "decimal": ","
@@ -514,6 +525,7 @@ export const TEXTS = {
     "noForecast": "Sem previsão para este local.",
     "radar": "Radar",
     "noRadar": "Nenhuma imagem de radar disponível.",
+    "prognosis": "Previsão",
     "title": "Meteorologia",
     "settings": "Definições",
     "decimal": ","
@@ -557,6 +569,7 @@ export const TEXTS = {
     "noForecast": "Bu yer için tahmin yok.",
     "radar": "Radar",
     "noRadar": "Radar görüntüsü yok.",
+    "prognosis": "Tahmin",
     "title": "Hava durumu",
     "settings": "Ayarlar",
     "decimal": ","
@@ -600,6 +613,7 @@ export const TEXTS = {
     "noForecast": "Немає прогнозу для цього місця.",
     "radar": "Радар",
     "noRadar": "Зображення радара недоступне.",
+    "prognosis": "Прогноз",
     "title": "Погода",
     "settings": "Налаштування",
     "decimal": ","
@@ -643,6 +657,7 @@ export const TEXTS = {
     "noForecast": "Для этого места нет прогноза.",
     "radar": "Радар",
     "noRadar": "Радиолокационное изображение недоступно.",
+    "prognosis": "Прогноз",
     "title": "Погода",
     "settings": "Настройки",
     "decimal": ","
@@ -686,6 +701,7 @@ export const TEXTS = {
     "noForecast": "Pro toto místo není předpověď.",
     "radar": "Radar",
     "noRadar": "Radarový snímek není k dispozici.",
+    "prognosis": "Předpověď",
     "title": "Počasí",
     "settings": "Nastavení",
     "decimal": ","
@@ -729,6 +745,7 @@ export const TEXTS = {
     "noForecast": "Δεν υπάρχει πρόγνωση για αυτό το μέρος.",
     "radar": "Ραντάρ",
     "noRadar": "Δεν υπάρχει εικόνα ραντάρ.",
+    "prognosis": "Πρόγνωση",
     "title": "Καιρός",
     "settings": "Ρυθμίσεις",
     "decimal": ","

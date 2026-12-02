@@ -6,6 +6,8 @@
 //   GET /api/ext/weather/places?q=name  -> [{ label, values: { placeName, lat, lon } }]
 //   GET /api/ext/weather/radarframes    -> { frames: [ms, ...] }  the moments of the radar pictures of the last three hours, oldest first (SMHI's, every five minutes)
 //   GET /api/ext/weather/radar?t=ms     -> the radar picture (PNG) of one of those moments
+//   GET /api/ext/weather/precipgrid     -> { available, frames: [ms, ...], cols, rows, west, south, dLon, dLat, values: [[mm an hour, row by row from the south], ...] }
+//                                            the forecast of the rain on a grid of points around the place, for the next day and a half (SMHI only)
 //   GET /api/ext/weather/tile?z=&x=&y=  -> a tile (PNG) of the map of OpenStreetMap, kept on the box for a week
 //   GET /api/ext/weather/forecast       -> { available, zone, hours: [{ t, from, temp, wind, gust, dir, hum, press, rain, pop, symbol, cloud }] } (SMHI only: the
 //                                            steps of the next ten days for the detail page of the display; the wind in km/h, `available: false` for the others)
@@ -31,6 +33,11 @@ const SMHI_RADAR = 'https://opendata-download-radar.smhi.se/api/version/latest/a
 const TILE_MAX_AGE_MS = 7 * 24 * HOUR_MS
 const RADAR_STEP_MS = 5 * 60 * 1000
 const RADAR_FRAMES = 36 // the last three hours
+// The forecast of the rain for the map: the point forecast of SMHI asked for a grid of places around the chosen one (the open data of SMHI have
+// no picture of the forecast; the page of SMHI has its own service), the rain of every hour of the next day and a half. A grid of 11 x 11 points
+// about 70 km apart, once an hour (one answer of the model holds for an hour); a point outside of the area of the model has no value.
+const GRID = { cols: 11, rows: 11, dLat: 0.63, dLon: 1.2, hours: 36 }
+const GRID_PARALLEL = 4
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47])
 
 async function getBuffer(url) {
@@ -52,6 +59,50 @@ async function inTurn(job) {
   } finally {
     tilesBusy--
     tilesWaiting.shift()?.()
+  }
+}
+
+/** `fn` for every item, `limit` at a time; the answers in the order of the items. */
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length)
+  let next = 0
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++
+        out[i] = await fn(items[i], i)
+      }
+    }),
+  )
+  return out
+}
+
+/**
+ * The grid of the rain: `answers` are the point forecasts of SMHI, row by row from the south (null where there is none). Every hour that
+ * ends between half an hour ago and `GRID.hours` ahead is a frame; its numbers are the mm of that hour at each point (null: none).
+ */
+function precipGridOf(answers, grid, lat, lon, now = Date.now()) {
+  const maps = answers.map((body) => {
+    const m = new Map()
+    for (const entry of Array.isArray(body?.timeSeries) ? body.timeSeries : []) {
+      const t = Date.parse(entry?.time)
+      const from = Date.parse(entry?.intervalParametersStartTime)
+      const mm = entry?.data?.precipitation_amount_mean
+      if (Number.isFinite(t) && t - from === HOUR_MS && Number.isFinite(mm) && Math.abs(mm) < 9000) m.set(t, mm)
+    }
+    return m
+  })
+  const times = [...new Set(maps.flatMap((m) => [...m.keys()]))].filter((t) => t > now - HALF_HOUR_MS && t <= now + grid.hours * HOUR_MS).sort((a, b) => a - b)
+  if (times.length === 0 || maps.filter((m) => m.size > 0).length < answers.length * 0.3) throw new Error('no grid')
+  return {
+    frames: times,
+    cols: grid.cols,
+    rows: grid.rows,
+    west: round(lon - ((grid.cols - 1) / 2) * grid.dLon, 4),
+    south: round(lat - ((grid.rows - 1) / 2) * grid.dLat, 4),
+    dLon: grid.dLon,
+    dLat: grid.dLat,
+    values: times.map((t) => maps.map((m) => (m.has(t) ? round(m.get(t), 2) : null))),
   }
 }
 
@@ -563,6 +614,64 @@ exports.activate = (host) => {
     }
   })
 
+  // The forecast of the rain for the map (SMHI only): asked for from the box once an hour - about a hundred questions to SMHI, four at a time,
+  // so the first answer takes half a minute; the last one is kept when SMHI does not answer
+  let gridCache = null // { key, at, created, data }
+  let gridPending = null // { key, promise }
+  async function precipGrid(lat, lon) {
+    const key = `${lat}:${lon}`
+    const now = Date.now()
+    if (gridCache?.key === key && (now < gridCache.created + HOUR_MS || now - gridCache.at < 2 * MIN_CACHE_MS)) return gridCache.data
+    if (gridPending?.key === key) return gridPending.promise
+    const west = lon - ((GRID.cols - 1) / 2) * GRID.dLon
+    const south = lat - ((GRID.rows - 1) / 2) * GRID.dLat
+    const points = []
+    for (let r = 0; r < GRID.rows; r++) for (let c = 0; c < GRID.cols; c++) points.push([south + r * GRID.dLat, west + c * GRID.dLon])
+    let created = 0
+    const promise = mapLimit(points, GRID_PARALLEL, async ([la, lo]) => {
+      try {
+        const body = await getJson(`https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/${lo.toFixed(4)}/lat/${la.toFixed(4)}/data.json?timeseries=${GRID.hours + 4}&parameters=precipitation_amount_mean`)
+        const made = Date.parse(body?.createdTime ?? '')
+        if (Number.isFinite(made)) created = Math.max(created, made)
+        return body
+      } catch {
+        // (outside of the area of the model, or no answer: no value there)
+        return null
+      }
+    })
+      .then((answers) => {
+        const data = precipGridOf(answers, GRID, lat, lon)
+        gridCache = { key, at: Date.now(), created: created || Date.now(), data }
+        return data
+      })
+      .catch((error) => {
+        if (gridCache?.key === key) {
+          gridCache = { ...gridCache, at: Date.now() }
+          return gridCache.data
+        }
+        throw error
+      })
+      .finally(() => {
+        if (gridPending?.promise === promise) gridPending = null
+      })
+    gridPending = { key, promise }
+    return promise
+  }
+  host.route('get', '/precipgrid', async (_req, res) => {
+    const s = await host.settings()
+    res.set('Cache-Control', 'no-store')
+    if (providerOf(s) !== 'smhi' || !Number.isFinite(s.lat) || !Number.isFinite(s.lon)) {
+      res.json({ available: false })
+      return
+    }
+    try {
+      res.json({ available: true, ...(await precipGrid(s.lat, s.lon)) })
+    } catch (error) {
+      host.log.warn(`[Extension weather] rain forecast: ${error}`)
+      res.json({ available: false })
+    }
+  })
+
   // The tiles of the map: from the memory, else from the disk (a week), else from OpenStreetMap - then the disk and the memory keep them
   const tileDir = typeof host.dataDir === 'string' && host.dataDir !== '' ? path.join(host.dataDir, 'tiles') : null
   const tileMemory = new Map()
@@ -728,4 +837,4 @@ exports.activate = (host) => {
   })
 }
 
-exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, smhiForecast, radarFileOf, parseBrightSky, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }
+exports._test = { parseOpenMeteo, parseMetNo, smhiAsMet, smhiForecast, radarFileOf, precipGridOf, parseBrightSky, circularMean, placeOf, trendOf, lerp, lerpDir, clock, SOURCES }
