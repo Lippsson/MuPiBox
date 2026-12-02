@@ -489,7 +489,7 @@ export function mountDetail(parent, o) {
     mapView = null
     body.textContent = ''
     if (tab === 'radar') {
-      mapView = mountMap(body, { lat: answer.lat, lon: answer.lon, zone, lang, tx, apiUrl: o.apiUrl, fetchApi: o.fetchApi, conv: o.conv })
+      mapView = mountMap(body, { lat: answer.lat, lon: answer.lon, zone, lang, tx, apiUrl: o.apiUrl, fetchApi: o.fetchApi })
       return
     }
     if (tab === 'table') {

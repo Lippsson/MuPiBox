@@ -1,13 +1,10 @@
 // The weather, map of the detail page (SMHI only): the rain radar of SMHI over a map of OpenStreetMap, centred on the place, with the
-// last three hours of radar and the forecast of the next day and a half (clouds in three heights, rain, snow or sleet, and the weather
-// symbol and temperature of the cities) as a film, in the colours and with the legend of the weather map of SMHI, and a slider over the
+// last three hours of radar and the forecast of the next day and a half (clouds in three heights, rain, snow or sleet) as a film, in the colours and with the legend of the weather map of SMHI, and a slider over the
 // map as on the page of SMHI. The box fetches the tiles, the radar pictures and the forecast (api.js: /tile, /radar, /radarframes,
 // /precipgrid) and keeps them, so the display asks the box, not the internet; the map is drawn here on a canvas.
 //
 // The radar picture of SMHI is a PNG of 471 x 887 pixels, 2 km each, in SWEREF 99 TM (UTM zone 33 N, GRS 80: the GeoTIFF of the same
 // picture says so); the pixels with an echo are turned into squares on the map (only they are drawn: a picture is mostly empty).
-
-import { symbolSvg } from './symbols.js'
 
 export const TILE = 256
 /** The radar picture of Sweden: the corner of its first pixel (SWEREF 99 TM metres) and the size of a pixel. */
@@ -381,14 +378,13 @@ function patternTile(kind) {
 }
 
 /**
- * The map in `container`: `o` is `{ lat, lon, zone, lang, tx, apiUrl, fetchApi, conv }` (`conv` counts the temperature over). It shows the
- * place with the radar of the last three hours and the forecast of the next day and a half (clouds, rain, snow, cities with their weather
- * symbol and temperature) as a film, with a slider over the map as on the page of SMHI (the picture in the thumb's place, a line where the
+ * The map in `container`: `o` is `{ lat, lon, zone, lang, tx, apiUrl, fetchApi }`. It shows the
+ * place with the radar of the last three hours and the forecast of the next day and a half (clouds, rain, snow) as a film, with a slider over the map as on the page of SMHI (the picture in the thumb's place, a line where the
  * radar ends and the forecast begins; a drag shows the others, the button plays and stops the film), a legend, zoom buttons and a drag
  * with the finger; returns `{ destroy }`.
  */
 export function mountMap(container, o) {
-  const { lat, lon, zone, lang, tx, apiUrl, fetchApi, conv } = o
+  const { lat, lon, zone, lang, tx, apiUrl, fetchApi } = o
   const place = worldOf(lat, lon)
   const base = `${apiUrl}/ext/weather`
   let z = ZOOMS.start
@@ -400,8 +396,6 @@ export function mountMap(container, o) {
   const lowRes = {} // the canvases the forecast is drawn on before it is drawn up: cloud, rain, masks of the marks
   let overlay = null // the canvas for the marks over the precipitation
   const forecast = new Map() // moment -> { mm, frozen, low, mid, high }: the numbers of that hour, a number for each point of the grid
-  let places = [] // the cities: [{ name, lat, lon, temp: [per moment], symbol: [per moment] }]
-  let placeTimes = [] // the moments of the numbers of the cities
   let slots = []
   let shownAt = null // the moment on show
   let playing = true
@@ -464,13 +458,11 @@ export function mountMap(container, o) {
   play.setAttribute('aria-label', 'play')
   play.style.cssText = 'flex:none;width:44px;border:1px solid rgba(160,168,178,.55);border-radius:4px;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent'
   panel.append(middle, play)
-  const placesLayer = document.createElement('div')
-  placesLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'
   const legend = document.createElement('div')
   legend.style.cssText = 'position:absolute;left:10px;top:64px;max-width:calc(100% - 90px);box-sizing:border-box;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.95);color:#10202e;font:13px/1.2 var(--ion-font-family,sans-serif);box-shadow:0 2px 10px rgba(0,0,0,.35);display:none;gap:22px;align-items:flex-start'
   legend.addEventListener('pointerdown', (e) => e.stopPropagation())
   legend.addEventListener('click', () => (legend.style.display = 'none'))
-  root.append(placesLayer, controls, legend, panel, note, credit)
+  root.append(controls, legend, panel, note, credit)
   container.append(root)
 
   // tiles: pictures the box serves (kept as they come, a few hundred at most)
@@ -643,7 +635,6 @@ export function mountMap(container, o) {
     } else if (hour && grid) {
       drawForecast(c, hour, left, top, w, h, S)
     }
-    drawPlaces(c, left, top, w, h, S)
     // the place
     const mx = place.x * S - left
     const my = place.y * S - top
@@ -725,49 +716,6 @@ export function mountMap(container, o) {
       row(right, `rgb(${r},${g},${b})`, names[i])
     })
     legend.append(left, right)
-  }
-
-  // the cities: a circle with the weather symbol over a dot, the name and the temperature under it (as on the map of SMHI); of the
-  // cities that would cover each other the most important one is shown (the list is in that order)
-  const placeViews = new Map()
-  const tempText = (v) => (Number.isFinite(v) ? `${Math.round(conv?.temp ? conv.temp(v) : v)}${conv?.units?.temp ?? '°C'}` : '')
-  const drawPlaces = (c, left, top, w, h, S) => {
-    const index = placeTimes.length === 0 || shownAt === null ? -1 : placeTimes.reduce((best, t, i) => (Math.abs(t - shownAt) < Math.abs(placeTimes[best] - shownAt) ? i : best), 0)
-    const kept = []
-    places.forEach((p, i) => {
-      let view = placeViews.get(i)
-      if (!view) {
-        const el = document.createElement('div')
-        el.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;display:none'
-        const bubble = document.createElement('div')
-        bubble.style.cssText = 'position:absolute;left:-17px;top:-47px;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;line-height:0'
-        const dot = document.createElement('div')
-        dot.style.cssText = 'position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#111'
-        const label = document.createElement('div')
-        label.style.cssText = `position:absolute;left:0;top:5px;transform:translateX(-50%);white-space:nowrap;font:700 13px/1.1 var(--ion-font-family,sans-serif);color:#111;${HALO}`
-        el.append(bubble, dot, label)
-        placesLayer.append(el)
-        view = { el, bubble, label, key: '' }
-        placeViews.set(i, view)
-      }
-      const w0 = worldOf(p.lat, p.lon)
-      const x = w0.x * S - left
-      const y = w0.y * S - top
-      const symbol = index >= 0 ? p.symbol?.[index] : null
-      const temp = index >= 0 ? p.temp?.[index] : null
-      const visible = index >= 0 && x > 20 && x < w - 70 && y > 70 && y < h - 92 && !kept.some((k) => Math.abs(k.x - x) < 120 && Math.abs(k.y - y) < 64)
-      view.el.style.display = visible ? '' : 'none'
-      if (!visible) return
-      kept.push({ x, y })
-      view.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`
-      const key = `${symbol}|${temp}`
-      if (view.key !== key) {
-        view.key = key
-        view.bubble.innerHTML = Number.isFinite(symbol) ? symbolSvg(symbol, 28) : ''
-        view.bubble.style.display = Number.isFinite(symbol) ? 'flex' : 'none'
-        view.label.textContent = `${p.name} ${tempText(temp)}`.trim()
-      }
-    })
   }
 
   // the film: the pictures one after the other (the radar quickly, the forecast hours a little slower), the last one a little longer
@@ -916,8 +864,6 @@ export function mountMap(container, o) {
       answer.frames.forEach((t, i) => {
         if (Array.isArray(answer.values[i])) forecast.set(t, { mm: answer.values[i], frozen: answer.frozen?.[i], low: answer.low?.[i], mid: answer.mid?.[i], high: answer.high?.[i] })
       })
-      places = Array.isArray(answer.places) ? answer.places.filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon)) : []
-      placeTimes = answer.frames
     }
     rebuild()
     renderTicks()
@@ -956,7 +902,6 @@ export function mountMap(container, o) {
       destroyed = true
       clearTimeout(timer)
       observer?.disconnect()
-      placeViews.clear()
       root.remove()
     },
   }

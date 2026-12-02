@@ -596,7 +596,7 @@ test('/precipgrid: only with SMHI; the grid of points is asked for once an hour,
     if (away) return { ok: false, status: 503 }
     // (the north of the grid is outside of the area of the model)
     if (Number(/lat\/([\d.]+)/.exec(String(url))[1]) > 60.5) return { ok: false, status: 404 }
-    return { ok: true, headers: { get: () => null }, json: async () => ({ createdTime: new Date().toISOString(), timeSeries: [1, 2].map((h) => ({ time: hour(h), intervalParametersStartTime: hour(h - 1), data: { precipitation_amount_mean: h / 10, precipitation_frozen_part: 100, high_type_cloud_area_fraction: h, air_temperature: 6.04 - h, symbol_code: 5 + h } })) }) }
+    return { ok: true, headers: { get: () => null }, json: async () => ({ createdTime: new Date().toISOString(), timeSeries: [1, 2].map((h) => ({ time: hour(h), intervalParametersStartTime: hour(h - 1), data: { precipitation_amount_mean: h / 10, precipitation_frozen_part: 100, high_type_cloud_area_fraction: h } })) }) }
   }
   try {
     const routes = {}
@@ -612,16 +612,9 @@ test('/precipgrid: only with SMHI; the grid of points is asked for once an hour,
     provider = 'smhi'
     const first = await ask()
     assert.equal(first.available, true)
-    const cities = _test.placesOnGrid(_test.GRID, 58.1333, 14.5833)
-    assert.ok(cities.length > 10 && cities.length <= 60 && cities.some((c) => c.name === 'Stockholm'), `${cities.length} cities`)
-    assert.equal(asked.length, 15 * 21 + cities.length, '15 x 21 points and the cities')
+    assert.equal(asked.length, 15 * 21, '15 x 21 points')
     assert.equal(first.frozen[0][0], 100)
     assert.equal(first.high[1][0], 2)
-    // (the cities with an answer: the temperature and the symbol of each moment; those in the north, outside of the model, are left out)
-    const stockholm = first.places.find((c) => c.name === 'Stockholm')
-    assert.deepEqual(stockholm.temp, [5, 4])
-    assert.deepEqual(stockholm.symbol, [6, 7])
-    assert.ok(!first.places.some((c) => c.lat > 60.5))
     assert.ok(most <= 6, `at most six at a time (${most})`)
     assert.equal(first.cols, 15)
     assert.equal(first.rows, 21)
@@ -631,8 +624,9 @@ test('/precipgrid: only with SMHI; the grid of points is asked for once an hour,
     assert.equal(first.values[0][15 * 21 - 1], null, 'the top row is outside of the area')
     assert.equal(first.west, 5, 'the grid is the same for every place')
     assert.equal(first.south, 54)
+    assert.ok(!('places' in first), 'no cities on the map')
     await ask()
-    assert.equal(asked.length, 15 * 21 + cities.length, 'kept for an hour')
+    assert.equal(asked.length, 15 * 21, 'kept for an hour')
   } finally {
     global.fetch = realFetch
   }
