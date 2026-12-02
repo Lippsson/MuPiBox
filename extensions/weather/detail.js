@@ -343,7 +343,7 @@ export function renderTable(o) {
   const { hours, conv, zone, lang, tx } = o
   const withDays = o.days !== false
   const table = document.createElement('table')
-  table.style.cssText = 'border-collapse:collapse;width:100%;font:500 16px/1.15 var(--ion-font-family,inherit);font-variant-numeric:tabular-nums'
+  table.style.cssText = 'border-collapse:collapse;width:100%;font:500 18px/1.15 var(--ion-font-family,inherit);font-variant-numeric:tabular-nums'
   const head = document.createElement('thead')
   const cells = [
     ['', ''],
@@ -354,7 +354,7 @@ export function renderTable(o) {
     [tx.hum, '%'],
     [tx.baro, conv.units.press],
   ]
-  head.innerHTML = `<tr>${cells.map(([name, unit]) => `<th style="position:sticky;top:0;background:var(--detail-bg,#111);padding:6px 6px;text-align:center;font-weight:700;font-size:14px;line-height:1.15;white-space:nowrap">${name}${unit ? `<br><span style="font-weight:500;opacity:.7;font-size:12px">${unit}</span>` : ''}</th>`).join('')}</tr>`
+  head.innerHTML = `<tr>${cells.map(([name, unit]) => `<th style="position:sticky;top:0;background:var(--detail-bg,#111);padding:6px 6px;text-align:center;font-weight:700;font-size:16px;line-height:1.15;white-space:nowrap">${name}${unit ? `<br><span style="font-weight:500;opacity:.7;font-size:14px">${unit}</span>` : ''}</th>`).join('')}</tr>`
   table.append(head)
   const body = document.createElement('tbody')
   const td = (html, extra = '') => `<td style="padding:4px 6px;text-align:center;border-bottom:1px solid rgba(128,128,128,.22);white-space:nowrap;${extra}">${html}</td>`
@@ -372,7 +372,7 @@ export function renderTable(o) {
       const pop = Number.isFinite(h.pop) ? ` <span style="opacity:.65">${Math.round(h.pop)} %</span>` : ''
       row.innerHTML =
         td(`${hourLabel(h.t, zone)}`, 'font-weight:700') +
-        td(Number.isFinite(h.symbol) ? symbolSvg(h.symbol, 28) : '', 'padding:2px 6px;line-height:0') +
+        td(Number.isFinite(h.symbol) ? symbolSvg(h.symbol, 32) : '', 'padding:2px 6px;line-height:0') +
         td(formatNumber(Number.isFinite(h.temp) ? conv.temp(h.temp) : NaN, conv.decimals.temp, conv.decimal), 'font-weight:700') +
         td(`${rain}${pop}`) +
         td(`${formatNumber(Number.isFinite(h.wind) ? conv.wind(h.wind) : NaN, 0, conv.decimal)}${gust}${arrow}`) +
@@ -543,14 +543,14 @@ const ROW_COLUMNS = 'grid-template-columns:2.1fr .8fr 1fr 1.6fr 1.5fr 1.5fr 40px
 export function renderSummary(o) {
   const { hours, conv, zone, lang, tx } = o
   const wrap = document.createElement('div')
-  wrap.style.cssText = 'max-width:1120px;margin:0 auto;font:500 16px/1.2 var(--ion-font-family,inherit);font-variant-numeric:tabular-nums'
+  wrap.style.cssText = 'max-width:1240px;margin:0 auto;font:500 18px/1.2 var(--ion-font-family,inherit);font-variant-numeric:tabular-nums'
   const all = document.createElement('button')
   all.type = 'button'
-  all.style.cssText = 'margin:2px 0 8px;min-height:44px;padding:0 18px;border:1px solid rgba(128,128,128,.55);border-radius:6px;background:transparent;color:inherit;font:600 17px/1 var(--ion-font-family,inherit);-webkit-tap-highlight-color:transparent'
+  all.style.cssText = 'margin:2px 0 8px;min-height:44px;padding:0 18px;border:1px solid rgba(128,128,128,.55);border-radius:6px;background:transparent;color:inherit;font:600 18px/1 var(--ion-font-family,inherit);-webkit-tap-highlight-color:transparent'
   const head = document.createElement('div')
   const cell = (html, align = 'center', extra = '') => `<div style="text-align:${align};${extra}">${html}</div>`
-  const unit = (text) => ` <span style="font-weight:500;opacity:.65;font-size:13px">${text}</span>`
-  head.style.cssText = `display:grid;${ROW_COLUMNS};align-items:center;padding:8px 6px;border-top:1px solid rgba(128,128,128,.4);border-bottom:1px solid rgba(128,128,128,.4);font-weight:700;font-size:15px`
+  const unit = (text) => ` <span style="font-weight:500;opacity:.65;font-size:14px">${text}</span>`
+  head.style.cssText = `display:grid;${ROW_COLUMNS};align-items:center;padding:8px 6px;border-top:1px solid rgba(128,128,128,.4);border-bottom:1px solid rgba(128,128,128,.4);font-weight:700;font-size:16px`
   head.innerHTML = [cell(tx.dayCol, 'left', 'padding-left:6px'), cell(''), cell(tx.lowHigh), cell(`${tx.windChart} (${tx.gusts})${unit(conv.units.wind)}`), cell(`${tx.precip}${unit(conv.units.rain)}`), cell(tx.sunTimes), cell('')].join('')
   wrap.append(all, head)
   const rows = []
@@ -569,7 +569,7 @@ export function renderSummary(o) {
     const section = document.createElement('div')
     section.style.cssText = 'border-bottom:1px solid rgba(128,128,128,.4)'
     const line = document.createElement('div')
-    line.style.cssText = `display:grid;${ROW_COLUMNS};align-items:center;min-height:62px;padding:4px 6px;cursor:pointer;-webkit-tap-highlight-color:transparent`
+    line.style.cssText = `display:grid;${ROW_COLUMNS};align-items:center;min-height:66px;padding:4px 6px;cursor:pointer;-webkit-tap-highlight-color:transparent`
     const { weekday, date } = names(day.start)
     const temp = (v) => (Number.isFinite(v) ? `${Math.round(conv.temp(v))}°` : '–')
     const speed = Number.isFinite(day.wind) ? formatNumber(conv.wind(day.wind), 0, conv.decimal) : '–'
@@ -581,7 +581,7 @@ export function renderSummary(o) {
     const pop = rain !== '0' && Number.isFinite(day.pop) ? `<span style="opacity:.6;margin-right:12px">${Math.round(day.pop)}%</span>` : ''
     line.innerHTML =
       `<div style="padding-left:6px"><div style="font-weight:700">${weekday}</div><div>${date}</div></div>` +
-      cell(Number.isFinite(day.symbol) ? symbolSvg(day.symbol, 40) : '', 'center', 'line-height:0') +
+      cell(Number.isFinite(day.symbol) ? symbolSvg(day.symbol, 44) : '', 'center', 'line-height:0') +
       cell(`${temp(day.low)} / ${temp(day.high)}`) +
       cell(`${from}${arrow}${speed}${gust}`) +
       cell(`${pop}${rain}`, 'center', rain === '0' ? 'opacity:.7' : '') +
