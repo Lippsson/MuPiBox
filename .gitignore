@@ -38,3 +38,4 @@ tools/winamp-preview/out/
 # Tutorial video pipeline: virtual environment and generated video files (tools/video)
 tools/video/.venv/
 tools/video/build/
+tools/video/elevenlabs.key
