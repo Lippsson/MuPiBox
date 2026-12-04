@@ -406,6 +406,76 @@ export function registerAdminRoutes(router: Router, deps: AdminDeps): void {
     res.status(done ? 200 : 500).json({ ok: done })
   })
 
+  // The box config from the installed template: the login, the installed version and the host name stay (the version -
+  // else no update is found and "Über" shows none - and the name in the network, which the system keeps anyway).
+  const resetConfigFromTemplate = async (templates: string): Promise<boolean> => {
+    let template: Record<string, unknown>
+    try {
+      template = JSON.parse(await fsp.readFile(path.join(templates, 'mupiboxconfig.json'), 'utf8')) as Record<string, unknown>
+    } catch {
+      return false
+    }
+    await deps.updateMupiboxConfig((cfg) => {
+      const login = cfg.interfacelogin
+      const mb = (cfg.mupibox as Record<string, unknown> | undefined) ?? {}
+      const keep = { version: mb.version, host: mb.host }
+      for (const k of Object.keys(cfg)) delete cfg[k]
+      Object.assign(cfg, template)
+      if (login !== undefined) cfg.interfacelogin = login
+      const fresh = (cfg.mupibox as Record<string, unknown> | undefined) ?? {}
+      for (const [k, v] of Object.entries(keep)) if (typeof v === 'string' && v) fresh[k] = v
+      cfg.mupibox = fresh
+    })
+    return true
+  }
+
+  /**
+   * POST /api/app/factory-reset {library?} - "MuPiBox reset" (Über die Box): all settings as after a fresh installation -
+   * the box config and the server's config.json from the installed templates, the extensions' settings and the own
+   * pictures (start, goodbye, battery, theme background) gone. Kept: the login, the installed version, the host name, the
+   * library with its media, the users, the NFC tag assignments and the installed extensions themselves. With library:
+   * true the library (data.json) is emptied too (the media files stay). The config of before is copied aside first.
+   */
+  router.post('/factory-reset', requireSession, requireCsrf, async (req, res) => {
+    const emptyLibrary = (req.body as { library?: unknown } | undefined)?.library === true
+    const templates = path.join(deps.serverDir, 'templates')
+    let serverTemplate: string
+    try {
+      serverTemplate = await fsp.readFile(path.join(templates, 'www.json'), 'utf8')
+      JSON.parse(serverTemplate)
+      JSON.parse(await fsp.readFile(path.join(templates, 'mupiboxconfig.json'), 'utf8'))
+    } catch {
+      res.status(500).json({ error: 'template missing' })
+      return
+    }
+    // (a way back: the config as it was, next to the daily copies - they are made from it, and this one stays)
+    const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)
+    const copy = await run('sudo', ['cp', '-p', JSON_FILES.mupiboxconfig, `/etc/mupibox/backup/mupiboxconfig-before-reset-${stamp}.json`], 10000)
+    if (!copy.ok) console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] Reset: the config could not be copied aside (${copy.stderr.slice(0, 200)})`)
+    if (!(await resetConfigFromTemplate(templates))) {
+      res.status(500).json({ error: 'template missing' })
+      return
+    }
+    const serverDone = await installAs(`${SERVER_CONFIG}/config.json`, serverTemplate)
+    // the extensions' settings (the files of the extensions' settings page); not their data (state, NFC tags)
+    const settingsDir = path.join(EXTENSIONS_DIR, 'settings')
+    for (const name of await fsp.readdir(settingsDir).catch(() => [] as string[])) {
+      if (/^[a-z][a-z0-9-]{1,30}\.json$/.test(name)) await run('sudo', ['rm', '-f', path.join(settingsDir, name)], 10000)
+    }
+    await run('sudo', ['rm', '-f', BACKGROUND, ...BOOT_CUSTOM], 10000)
+    let libraryDone: boolean | 'locked' = true
+    if (emptyLibrary) {
+      libraryDone = await withDataLock(async () => {
+        await run('sudo', ['rm', '-f', `${LIBRARY}/offline_data.json`])
+        return installAs(`${LIBRARY}/data.json`, '[]\n')
+      })
+    }
+    // the host name into the server's config (the backend reads it at its start), the settings into the services, the
+    // display with them; the reboot is offered by the app
+    detached('sudo su dietpi -c /usr/local/bin/mupibox/set_hostname.sh; sudo /usr/local/bin/mupibox/setting_update.sh; sudo -i -u dietpi /usr/local/bin/mupibox/restart_kiosk.sh')
+    res.json({ ok: serverDone && libraryDone === true, library: libraryDone === true && emptyLibrary, backedUp: copy.ok, rebootNeeded: true })
+  })
+
   /**
    * POST /api/app/reset {what} - config (the box config from the installed template: the login stays), library
    * (data.json empty, the daily backups stay), server (the backend's config.json from the template).
@@ -414,26 +484,10 @@ export function registerAdminRoutes(router: Router, deps: AdminDeps): void {
     const what = String((req.body as { what?: unknown } | undefined)?.what ?? '')
     const templates = path.join(deps.serverDir, 'templates')
     if (what === 'config') {
-      let template: Record<string, unknown>
-      try {
-        template = JSON.parse(await fsp.readFile(path.join(templates, 'mupiboxconfig.json'), 'utf8')) as Record<string, unknown>
-      } catch {
+      if (!(await resetConfigFromTemplate(templates))) {
         res.status(500).json({ error: 'template missing' })
         return
       }
-      await deps.updateMupiboxConfig((cfg) => {
-        const login = cfg.interfacelogin
-        // (what the template cannot know stays: the installed version - else no update is found and "Über" shows
-        // none - and the box's name in the network, which the system keeps anyway)
-        const mb = (cfg.mupibox as Record<string, unknown> | undefined) ?? {}
-        const keep = { version: mb.version, host: mb.host }
-        for (const k of Object.keys(cfg)) delete cfg[k]
-        Object.assign(cfg, template)
-        if (login !== undefined) cfg.interfacelogin = login
-        const fresh = (cfg.mupibox as Record<string, unknown> | undefined) ?? {}
-        for (const [k, v] of Object.entries(keep)) if (typeof v === 'string' && v) fresh[k] = v
-        cfg.mupibox = fresh
-      })
       detached('sudo /usr/local/bin/mupibox/setting_update.sh')
       res.json({ ok: true, rebootNeeded: true })
       return

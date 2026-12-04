@@ -20,6 +20,17 @@ Die Erweiterungen selbst stecken nicht im Backup, nur ihre Einstellungen. Fehlen
 > [!WARNING]
 > Das Einspielen **überschreibt** die aktuellen Einstellungen und die Bibliothek. Es ist als Rückweg gedacht, wenn etwas kaputt ist, und nicht als Änderung im Betrieb.
 
+## MuPiBox zurücksetzen
+
+**Einstellungen › System › Über die Box › MuPiBox zurücksetzen**
+
+Das lädt alle Einstellungen so, wie sie nach einer frischen Neuinstallation sind. Zurückgesetzt werden die Einstellungen der Box (Lautstärke, Aussehen, Zeiten, Konten und Zugänge wie Spotify), die Einstellungen der [Erweiterungen](../erweiterungen/index.md) und eigene Start-, Abschied- und Akkubilder. Es **bleiben**: das Passwort der App, der Name der Box im Netzwerk, die Bibliothek mit allen Medien, die Benutzer, die zugeordneten NFC-Tags und die Erweiterungen selbst.
+
+Mit dem Schalter **Auch die Bibliothek leeren** verschwinden zusätzlich die Einträge der Bibliothek. Die Mediendateien auf der Box bleiben dabei erhalten. Bevor die Box etwas ändert, legt sie die bisherigen Einstellungen als `mupiboxconfig-before-reset-…json` in `/etc/mupibox/backup/` beiseite. Danach fragt die App, ob die Box neu starten soll. Erst dann gilt alles überall.
+
+> [!WARNING]
+> In der App lässt sich das nicht rückgängig machen. Zieh vorher ein **Konfigurations-Backup**, wenn du die Einstellungen noch brauchst.
+
 ## Wann sichern?
 
 - **vor jedem Update** ([Updates](updates.md)),

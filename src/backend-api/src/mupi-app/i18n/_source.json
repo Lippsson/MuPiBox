@@ -4773,5 +4773,11 @@
  "Album abspielen mit Taster",
  "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.",
  "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.",
- "(OLED) IP-Adresse als QR-Code anzeigen"
+ "(OLED) IP-Adresse als QR-Code anzeigen",
+ "MuPiBox zurücksetzen",
+ "Lädt alle Einstellungen so, wie sie nach einer frischen Neuinstallation sind: Lautstärke, Aussehen, Zeiten, Konten und Zugänge, Einstellungen der Erweiterungen und eigene Start-, Abschied- und Akkubilder. Passwort der App, Name im Netzwerk, Bibliothek mit allen Medien, Benutzer und die Erweiterungen selbst bleiben. Die bisherige Konfiguration wird vorher auf der Box beiseitegelegt.",
+ "Alle Einstellungen gehen auf den Stand einer frischen Neuinstallation zurück. Das lässt sich in der App nicht rückgängig machen. Ein Backup vorher ist keine schlechte Idee.",
+ "Auch die Bibliothek leeren",
+ "Die Einträge der Bibliothek verschwinden, die Mediendateien auf der Box bleiben.",
+ "Alle Einstellungen sind zurückgesetzt. Die Box muss neu starten, damit sie überall gelten."
 ]

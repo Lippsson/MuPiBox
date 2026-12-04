@@ -12128,6 +12128,9 @@ function aboutTop() {
       <p class="help">Wenn etwas klemmt und nach mehr gefragt wird: das Zip mit Bibliothek, Einstellungen (ohne Passwörter, Tokens und Konten), Netz- und Systemstand und den Protokollen der Box.</p>
       <div class="btns"><a class="btn" href="${API}/support-info" download>${icon('save', 18)}Support-Infos herunterladen</a></div></section>`,
     ...projectCards(),
+    // (set apart, as the resets of the expert settings: what changes everything and has no undo in the app)
+    `<section class="card danger-zone"><h2>MuPiBox zurücksetzen</h2><p class="help">Lädt alle Einstellungen so, wie sie nach einer frischen Neuinstallation sind: Lautstärke, Aussehen, Zeiten, Konten und Zugänge, Einstellungen der Erweiterungen und eigene Start-, Abschied- und Akkubilder. Passwort der App, Name im Netzwerk, Bibliothek mit allen Medien, Benutzer und die Erweiterungen selbst bleiben. Die bisherige Konfiguration wird vorher auf der Box beiseitegelegt.</p>
+      <div class="btns"><button class="btn danger" id="ab-reset">MuPiBox zurücksetzen</button></div></section>`,
     `<section class="card wide"><div class="hist-head"><h2>Verlauf</h2><div class="pills small" id="ab-range">${[1, 6, 24].map((h) => `<button aria-selected="${sys.range === h}" data-h="${h}">${h} h</button>`).join('')}</div></div>
       <div class="hist-grid" id="ab-charts"><div class="loading"><p>Lade …</p></div></div>
       <p class="help" style="margin:0"><span id="ab-since"></span> Einmal pro Minute gemessen, nur im Arbeitsspeicher der Box – nach einem Neustart beginnt der Verlauf neu.</p></section>`,
@@ -12377,6 +12380,24 @@ function mountAbout(root, page) {
     )
     copyText(text, $('#ab-summary-text'))
   }
+  $('#ab-reset', root).onclick = () =>
+    openSheet(
+      `<h2>${esc(tr('MuPiBox zurücksetzen'))}</h2>
+       <p class="help" style="margin:0">${esc(tr('Alle Einstellungen gehen auf den Stand einer frischen Neuinstallation zurück. Das lässt sich in der App nicht rückgängig machen. Ein Backup vorher ist keine schlechte Idee.'))}</p>
+       <div class="row"><span class="lbl"><b>${esc(tr('Auch die Bibliothek leeren'))}</b><small>${esc(tr('Die Einträge der Bibliothek verschwinden, die Mediendateien auf der Box bleiben.'))}</small></span><label class="switch"><input type="checkbox" id="ab-reset-lib" aria-label="${esc(tr('Auch die Bibliothek leeren'))}"><span></span></label></div>
+       <div class="btns"><button class="btn" data-close>${esc(tr('Abbrechen'))}</button><button class="btn danger" data-ok>${esc(tr('MuPiBox zurücksetzen'))}</button></div>`,
+      (sheet, close) => {
+        $('[data-close]', sheet).onclick = close
+        $('[data-ok]', sheet).onclick = async () => {
+          const library = $('#ab-reset-lib', sheet).checked
+          close()
+          const r = await api(`${API}/factory-reset`, { method: 'POST', body: { library } })
+          if (!r.ok || r.body?.ok === false) return toast(r.body?.error ?? 'Das hat nicht geklappt', 'info')
+          libChanged()
+          offerReboot('Alle Einstellungen sind zurückgesetzt. Die Box muss neu starten, damit sie überall gelten.')
+        }
+      },
+    )
   $('#ab-save', root).onclick = async () => {
     const name = $('#ab-name', root).value.trim()
     const r = await api(`${API}/bootscreen`, { method: 'POST', body: { boxName: name } })
