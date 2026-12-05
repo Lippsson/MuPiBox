@@ -803,8 +803,8 @@ export class SwiperComponent<T> {
   // up to what the display has room for (see applyCoverflow). Swiper cannot do that - its row has an end - so the covers
   // are put by hand, as in the stage: the position is one number (an entry, with a fraction while it moves) and every cover
   // is drawn at its distance from it. Only the covers around the middle are in the DOM, however long the list is.
-  // With the scrollbar switched on, the list stays a row with a start and an end (the scrollbar shows where you are in it).
-  protected readonly ring = computed(() => this.coverflow() && this.loop() && this.hideScrollbar() && (this.data()?.length ?? 0) >= 3)
+  // Always a ring, with or without the scrollbar setting (the ring has no scrollbar: it has no start and no end to show).
+  protected readonly ring = computed(() => this.coverflow() && this.loop() && (this.data()?.length ?? 0) >= 3)
   // how many covers show on each side: `max` is what the display has room for, `left` and `right` what the list has
   protected readonly ringShape = computed(() => {
     const n = this.data()?.length ?? 0
