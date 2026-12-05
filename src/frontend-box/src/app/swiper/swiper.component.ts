@@ -69,6 +69,7 @@ export interface SwiperData<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.compact]': 'compactActive()',
+    '[class.cf-big]': 'coverflowBig()',
     '[style.--swiper-k]': 'compactScale()',
     '[style.--swiper-shift]': 'compactShift()',
   },
@@ -105,19 +106,25 @@ export class SwiperComponent<T> {
     return Number.isFinite(k) ? Math.min(1.3, Math.max(1, k)).toFixed(4) : '1'
   })
   /**
-   * Extra shrinking of a side cover in Cover Flow without the bar, so that its outer edge (seen in perspective, larger than the cover in
-   * the middle) ends up COMPACT_SIDE / COMPACT_CENTER as high as that cover. 1 in the middle, the full shrink from the first place out
-   * (`t`: places away from the middle). It is a ratio, so it holds for every display height.
+   * Extra shrinking of a side cover in Cover Flow, so that it is COMPACT_SIDE / COMPACT_CENTER as high as the cover in the middle (measured
+   * on the display: the height of a tilted cover as it shows is the cover's height times this factor, the perspective does not add to it).
+   * 1 in the middle, the full shrink from the first place out (`t`: places away from the middle). It is a ratio, so it holds for every
+   * display height.
    */
-  private coverflowSideScale(t: number, coverWidth: number): number {
-    if (!this.compactActive()) return 1
-    const radians = (SwiperComponent.COVERFLOW_ANGLE * Math.PI) / 180
-    const p = SwiperComponent.COVERFLOW_PERSPECTIVE
-    const outer = p / (p - (-SwiperComponent.COVERFLOW_DEPTH + (coverWidth / 2) * Math.sin(radians))) // how much larger the outer edge looks
-    const full = Math.min(1, SwiperComponent.COMPACT_SIDE / (SwiperComponent.COMPACT_CENTER * outer))
+  private coverflowSideScale(t: number): number {
+    if (!this.compactActive() && !this.coverflowBig()) return 1
+    const full = SwiperComponent.COMPACT_SIDE / SwiperComponent.COMPACT_CENTER
     return 1 - (1 - full) * Math.min(t, 1)
   }
-  protected readonly compactShift = computed(() => `${(SwiperComponent.COMPACT_TOP - this.compactRowTop() * Number(this.compactScale())).toFixed(1)}px`)
+  // Cover Flow with the bar showing: the large covers are drawn all the same (the row is scaled like without the bar), just below the bar
+  protected readonly coverflowBig = computed(() => this.coverflow() && !this.km() && !this.compactActive())
+  private static readonly BAR_HEIGHT = 72
+  private static readonly BAR_COVER_TOP = 76 // where the top of the covers stands on the display with the bar showing
+  protected readonly compactShift = computed(() => {
+    const k = Number(this.compactScale())
+    if (this.coverflowBig()) return `${(SwiperComponent.BAR_COVER_TOP - SwiperComponent.BAR_HEIGHT - this.compactRowTop() * k).toFixed(1)}px`
+    return `${(SwiperComponent.COMPACT_TOP - this.compactRowTop() * k).toFixed(1)}px`
+  })
   // Identifies the list (e.g. category + artist). A page can be rebuilt when the player opens (the album
   // list is), which lost the remembered position with the component; kept per key it survives that.
   public positionKey = input<string | undefined>(undefined)
@@ -777,14 +784,14 @@ export class SwiperComponent<T> {
         const centre = (coverWidth / 2 + t * strip) / scale - reach
         const offset = -progress * unit // where the layout puts the middle of the cover, from the middle of the screen
         slide.style.transformOrigin = `${coverWidth / 2 - offset}px 50%`
-        slide.style.transform = `perspective(${perspective}px) translateX(${side * centre}px) translateZ(${z}px) rotateY(${-side * angle}deg) scale(${this.coverflowSideScale(t, coverWidth)}) translateX(${-offset}px)`
+        slide.style.transform = `perspective(${perspective}px) translateX(${side * centre}px) translateZ(${z}px) rotateY(${-side * angle}deg) scale(${this.coverflowSideScale(t)}) translateX(${-offset}px)`
         slide.style.zIndex = String(1000 - Math.round(t * 10))
         continue
       }
       if (slide.style.transformOrigin) slide.style.transformOrigin = ''
       const step = room / coversOnSide(side)
       const shift = side * (((coverWidth / 2) + t * (step - unit)) / scale - (coverWidth / 2) * Math.cos(radians))
-      slide.style.transform = `perspective(${perspective}px) translateX(${shift}px) translateZ(${z}px) rotateY(${-side * angle}deg) scale(${this.coverflowSideScale(t, coverWidth)})`
+      slide.style.transform = `perspective(${perspective}px) translateX(${shift}px) translateZ(${z}px) rotateY(${-side * angle}deg) scale(${this.coverflowSideScale(t)})`
       // Covers nearer to the center are drawn on top of the further ones.
       slide.style.zIndex = String(1000 - Math.round(t * 10))
     }
@@ -934,7 +941,7 @@ export class SwiperComponent<T> {
       const reach = (coverWidth / 2) * Math.cos(radians)
       const strip = SwiperComponent.coverflowFewStep(room, side < 0 ? left : right, max, coverWidth)
       const centre = (coverWidth / 2 + t * strip) / scale - reach
-      slide.style.transform = `perspective(${perspective}px) translateX(${side * centre}px) translateZ(${z}px) rotateY(${-side * angle}deg) scale(${this.coverflowSideScale(t, coverWidth)})`
+      slide.style.transform = `perspective(${perspective}px) translateX(${side * centre}px) translateZ(${z}px) rotateY(${-side * angle}deg) scale(${this.coverflowSideScale(t)})`
       slide.style.opacity = String(offset < -left ? offset + left + 1 : offset > right ? right + 1 - offset : 1)
       slide.style.zIndex = String(1000 - Math.round(t * 10))
       const place = t < 0.5 ? 'c' : side < 0 ? 'l' : 'r'
