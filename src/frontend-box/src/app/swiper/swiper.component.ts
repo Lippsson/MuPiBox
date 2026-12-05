@@ -179,7 +179,9 @@ export class SwiperComponent<T> {
   // sees it) from the cover in the middle; the more covers there are on the side, the closer they move together, until a full side looks as
   // it always did (the strips of COVERFLOW_STRIP and more).
   private static readonly COVERFLOW_GAP = 50
-  private static readonly COVERFLOW_ANGLE = 65
+  // (measured on a photo of a real Cover Flow: the top edge of a side cover runs down towards the middle at about 22 degrees - a 300 px
+  // cover seen in perspective of 1000 px and 100 px back does that when it is turned by 71.5 degrees, 65 gave 16)
+  private static readonly COVERFLOW_ANGLE = 71.5
   private static readonly COVERFLOW_DEPTH = 100
   private static readonly COVERFLOW_PERSPECTIVE = 1000
   /**
