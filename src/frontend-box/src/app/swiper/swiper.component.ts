@@ -434,6 +434,21 @@ export class SwiperComponent<T> {
       this.ringItems()
       untracked(() => setTimeout(() => this.layoutRing(), 0))
     })
+    // ... and on a slow display the covers can reach the DOM after any timer: every cover that is added is placed at once
+    // (before it is painted - the covers start invisible, so a missed one would be missing on the right of the first cover)
+    let ringObserver: MutationObserver | undefined
+    effect(() => {
+      const row = this.ringRow()?.nativeElement as HTMLElement | undefined
+      untracked(() => {
+        ringObserver?.disconnect()
+        ringObserver = undefined
+        if (!row || typeof MutationObserver === 'undefined') return
+        ringObserver = new MutationObserver(() => this.layoutRing())
+        ringObserver.observe(row, { childList: true })
+        this.layoutRing()
+      })
+    })
+    inject(DestroyRef).onDestroy(() => ringObserver?.disconnect())
 
     // New slides need their tilt as soon as they are rendered.
     effect(() => {
