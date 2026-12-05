@@ -149,6 +149,13 @@ swiper-container.coverflow,
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        // only the cover in the middle shows its name (data-place is set by the layout: c = middle, l / r = sides)
+        display: none;
+    }
+
+    swiper-slide[data-place='c'] .coverflow-name,
+    .cf-slide[data-place='c'] .coverflow-name {
+        display: block;
     }
 
     // Mirror image below every cover (with its title), fading out - as in Cover Flow.
