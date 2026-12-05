@@ -259,9 +259,9 @@ swiper-container.coverflow,
     display: grid;
     justify-items: center;
     position: relative;
-    // (the covers reach beyond the sides, the mirror image beyond the bottom)
-    overflow-x: clip;
-    overflow-y: visible;
+    // (the covers reach beyond the sides and, tilted and scaled, a few px beyond the bottom: cut off at the row like the
+    // swiper's own box did, otherwise the page behind gets a vertical scrollbar)
+    overflow: clip;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
