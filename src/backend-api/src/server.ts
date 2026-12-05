@@ -2217,6 +2217,27 @@ app.get('/api/bootscreen/current-splash', (_req, res) => {
 // Spotify part would be looked up again for nothing).
 let localLibraryVersion = Date.now()
 
+// The newest write of any podcast feed cache (a refresh that found a new episode or changed one writes the file). Part of the
+// data version: the display keeps the resolved entries of a category - the episodes of every podcast among them - for hours,
+// and without this a new episode stayed missing until that list was made again (it is made when the version changes).
+// From the files' times, not a counter: the same after a restart of the server.
+function rssCacheStamp(): number {
+  let newest = 0
+  try {
+    for (const name of fs.readdirSync(rssCacheDataDir)) {
+      if (!name.endsWith('.json')) continue
+      try {
+        newest = Math.max(newest, Math.floor(fs.statSync(path.join(rssCacheDataDir, name)).mtimeMs))
+      } catch {
+        // gone meanwhile
+      }
+    }
+  } catch {
+    // no cache yet
+  }
+  return newest
+}
+
 app.get('/api/data-version', (req, res) => {
   // Cheap change-token for the box frontend's library-change poll (Phase 17g).
   // activedataFile is a symlink to data.json (or offline_data.json) reconciled
@@ -2244,9 +2265,9 @@ app.get('/api/data-version', (req, res) => {
   }
   try {
     const st = fs.statSync(lib && !lib.current ? lib.dataFile : activedataFile)
-    res.json({ version: `${Math.floor(st.mtimeMs)}-${st.size}-${flags}`, local: String(localLibraryVersion), nasTab, tidal, jellyfin, audible })
+    res.json({ version: `${Math.floor(st.mtimeMs)}-${st.size}-${flags}-${rssCacheStamp()}`, local: String(localLibraryVersion), nasTab, tidal, jellyfin, audible })
   } catch {
-    res.json({ version: `0-${flags}`, local: String(localLibraryVersion), nasTab, tidal, jellyfin, audible })
+    res.json({ version: `0-${flags}-${rssCacheStamp()}`, local: String(localLibraryVersion), nasTab, tidal, jellyfin, audible })
   }
 })
 
