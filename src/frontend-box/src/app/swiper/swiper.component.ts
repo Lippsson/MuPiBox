@@ -104,6 +104,9 @@ export class SwiperComponent<T> {
   public positionKey = input<string | undefined>(undefined)
   private static readonly positions = new Map<string, number>()
   public roundImages = input<boolean>(false)
+  // Cover Flow as a ring (the lists of the library): the first entry is in the middle with the last one on its left, and swiping
+  // goes round without end. With fewer than three entries nothing can go round: the plain row.
+  public loop = input<boolean>(false)
   public elementClicked = output<SwiperData<T>>()
 
   // Track URLs we've already triggered a preload-fetch for, so we don't
@@ -151,6 +154,7 @@ export class SwiperComponent<T> {
   protected readonly rowWidth = signal(window.innerWidth)
   protected readonly perView = computed(() => albumsPerView(this.rowWidth()))
   private readonly stageRow = viewChild<ElementRef>('stageRow')
+  private readonly ringRow = viewChild<ElementRef>('ringRow')
   protected readonly speakingName = signal<string | undefined>(undefined)
   private speakingTimer: ReturnType<typeof setTimeout> | undefined
   // the picture addresses that did not load (by address, not by name: two entries of the same name can have different
@@ -294,7 +298,7 @@ export class SwiperComponent<T> {
     // (by the width the row really has - the list need not fill the window - as it changes: a turned or resized display)
     let rowObserver: ResizeObserver | undefined
     effect(() => {
-      const row = (this.swiperContainer() ?? this.stageRow())?.nativeElement as HTMLElement | undefined
+      const row = (this.swiperContainer() ?? this.stageRow() ?? this.ringRow())?.nativeElement as HTMLElement | undefined
       untracked(() => {
         rowObserver?.disconnect()
         if (!row || typeof ResizeObserver === 'undefined') return
@@ -407,7 +411,28 @@ export class SwiperComponent<T> {
         this.renderableLimit.set(Math.max(SwiperComponent.RENDER_INITIAL, target + 12))
         this.swiper()?.slideTo(0, 0)
         this.pendingRestore = target > 0
+        if (this.ring()) {
+          this.pendingRestore = false
+          this.ringGoto(target, 0)
+        }
       })
+    })
+
+    // The ring (Cover Flow without an end): once there is a list to go round in and the page is shown, the cover that was
+    // in the middle when the page was left (the first one on a first visit) goes to the middle again
+    effect(() => {
+      if (!this.ring() || !this.pageIsShown()) return
+      this.data()
+      untracked(() => {
+        this.pendingRestore = false
+        this.ringGoto(this.cachedSwiperPosition, 0)
+      })
+    })
+
+    // The ring's new covers (a move brought another window of the list) are put in place as soon as they are in the DOM
+    effect(() => {
+      this.ringItems()
+      untracked(() => setTimeout(() => this.layoutRing(), 0))
     })
 
     // New slides need their tilt as soon as they are rendered.
@@ -547,7 +572,8 @@ export class SwiperComponent<T> {
   // Starts the next chunk if the list is not complete yet and the user is within RENDER_AHEAD
   // slides of its rendered end. Cover Flow keeps growing eagerly (it positions all slides itself).
   private maybeGrow(): void {
-    if (!this.pageIsShown() || this.renderTimer !== undefined) return
+    // (the ring draws only the covers around the middle, from the whole list)
+    if (!this.pageIsShown() || this.renderTimer !== undefined || this.ring()) return
     const cur = this.renderableLimit()
     if (cur >= (this.data()?.length ?? 0)) return
     if (this.coverflow() || this.cachedSwiperPosition + SwiperComponent.RENDER_AHEAD >= cur) {
@@ -602,6 +628,11 @@ export class SwiperComponent<T> {
     this.cachedSwiperPosition = target
     if (key) SwiperComponent.positions.set(key, target)
     this.stageIndex.set(target)
+    if (this.ring()) {
+      this.pendingRestore = false
+      if (shown) this.ringGoto(target, 0)
+      return
+    }
     if (!shown || this.pendingRestore) return
     this.renderableLimit.set(Math.max(this.renderableLimit(), target + 12))
     // once the new slides are in the DOM: the swiper counts them again and stands where it stood, without gliding
@@ -625,6 +656,7 @@ export class SwiperComponent<T> {
       SwiperComponent.positions.delete(key)
     }
     this.stageIndex.set(0)
+    if (this.ring()) this.ringGoto(0, 0)
     this.applyCoverflow()
   }
 
@@ -633,6 +665,10 @@ export class SwiperComponent<T> {
   // (Swiper's built-in coverflow effect rotates further the further away a slide is.)
   public applyCoverflow(): void {
     if (!this.coverflow()) {
+      return
+    }
+    if (this.ring()) {
+      this.layoutRing()
       return
     }
     const swiper = this.swiperContainer()?.nativeElement?.swiper as Swiper | undefined
@@ -720,6 +756,225 @@ export class SwiperComponent<T> {
     }
   }
 
+  // --- Cover Flow as a ring ----------------------------------------------------------------------------------
+  // The list goes round without an end: the first entry is in the middle at first, the last one on its left. The covers of a
+  // side are as many as there are (3 entries: one on each side, 4: two on the left and one on the right, 5: two and two ...)
+  // up to what the display has room for (see applyCoverflow). Swiper cannot do that - its row has an end - so the covers
+  // are put by hand, as in the stage: the position is one number (an entry, with a fraction while it moves) and every cover
+  // is drawn at its distance from it. Only the covers around the middle are in the DOM, however long the list is.
+  protected readonly ring = computed(() => this.coverflow() && this.loop() && (this.data()?.length ?? 0) >= 3)
+  // how many covers show on each side: `max` is what the display has room for, `left` and `right` what the list has
+  protected readonly ringShape = computed(() => {
+    const n = this.data()?.length ?? 0
+    const room = this.rowWidth() / 2 - SwiperComponent.COVERFLOW_COVER / 2
+    const max = Math.max(3, Math.floor(room / SwiperComponent.COVERFLOW_STRIP))
+    const others = Math.max(n - 1, 0)
+    // (the one over, with an even number, goes to the left - the cover that came last)
+    return others <= 2 * max ? { max, left: Math.ceil(others / 2), right: Math.floor(others / 2) } : { max, left: max, right: max }
+  })
+  // The entry that is nearest to the middle, as a whole number counted on without end (-1 is the last entry, n the first
+  // one again): the covers drawn are those around it. A change of it draws the covers anew; the moving is done by
+  // layoutRing without Angular.
+  protected readonly ringBase = signal(0)
+  private readonly ringKeys = computed(() => SwiperComponent.entryKeys(this.data() ?? []))
+  protected readonly ringItems = computed(() => {
+    if (!this.ring()) return []
+    const data = this.data()
+    const keys = this.ringKeys()
+    const n = data.length
+    const { left, right } = this.ringShape()
+    const base = this.ringBase()
+    const items: { i: number; key: string; data: SwiperData<T> }[] = []
+    // (one more than shows on each side, and one for the half step of a move)
+    for (let i = base - left - 2; i <= base + right + 2; i++) {
+      const index = ((i % n) + n) % n
+      // (the same entry can be there twice in a short list - on the left and on the right while it moves round: the key tells them apart)
+      items.push({ i, key: `${keys[index]}@${Math.floor(i / n)}`, data: data[index] })
+    }
+    return items
+  })
+  private ringPos = 0
+  private ringAnimation: number | undefined
+  private ringDrag: { x: number; pos: number; moved: boolean; samples: { x: number; t: number }[] } | undefined
+  private ringIgnoreClick = false
+  private static readonly RING_PIXELS_PER_COVER = 120
+
+  /** The entry in the middle (0 to n - 1). */
+  private ringIndex(): number {
+    const n = this.data()?.length ?? 0
+    return n > 0 ? (((Math.round(this.ringPos) % n) + n) % n) : 0
+  }
+
+  private setRingPos(pos: number): void {
+    this.ringPos = pos
+    const base = Math.round(pos)
+    if (base !== this.ringBase()) this.ringBase.set(base)
+    this.layoutRing()
+  }
+
+  /** Puts entry `index` in the middle (by the shortest way round, in `ms` ms; 0: at once). */
+  private ringGoto(index: number, ms: number): void {
+    const n = this.data()?.length ?? 0
+    if (n === 0) return
+    const target = ((index % n) + n) % n
+    // the nearest place of that entry on the number line
+    let to = Math.round(this.ringPos) + (target - this.ringIndex())
+    if (to - this.ringPos > n / 2) to -= n
+    else if (this.ringPos - to > n / 2) to += n
+    this.ringMove(to, ms)
+  }
+
+  private ringMove(to: number, ms: number): void {
+    if (this.ringAnimation !== undefined) cancelAnimationFrame(this.ringAnimation)
+    this.ringAnimation = undefined
+    if (ms <= 0 || to === this.ringPos) {
+      this.setRingPos(to)
+      this.ringSettled()
+      // (the covers of a new window are in the DOM a moment later)
+      setTimeout(() => this.layoutRing(), 0)
+      setTimeout(() => this.layoutRing(), 400)
+      return
+    }
+    const from = this.ringPos
+    const start = performance.now()
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / ms)
+      this.setRingPos(from + (to - from) * (1 - (1 - k) ** 3))
+      if (k < 1) {
+        this.ringAnimation = requestAnimationFrame(step)
+      } else {
+        this.ringAnimation = undefined
+        this.ringSettled()
+      }
+    }
+    this.ringAnimation = requestAnimationFrame(step)
+  }
+
+  // The cover has stopped in the middle: remembered for the way back to the list, and the covers ahead fetched
+  private ringSettled(): void {
+    const data = this.data() ?? []
+    const n = data.length
+    if (n === 0) return
+    const index = this.ringIndex()
+    this.cachedSwiperPosition = index
+    const { left, right } = this.ringShape()
+    for (let d = -left - 4; d <= right + SwiperComponent.PRELOAD_LOOKAHEAD; d++) {
+      const url$ = data[(((index + d) % n) + n) % n]?.imgSrc
+      url$?.subscribe((url) => {
+        if (!url || this.preloadedSrcs.has(url)) return
+        this.preloadedSrcs.add(url)
+        const img = new Image()
+        img.src = url
+      })
+    }
+  }
+
+  // Puts every cover where it belongs for the position: the same tilt for all, the nearest one flat, as in the row
+  // (applyCoverflow) - but every cover lies in the middle of the screen and is moved out from there. A cover that moves
+  // past the last place of its side fades out, and on the other side of the ring another one fades in.
+  private layoutRing(): void {
+    const row = this.ringRow()?.nativeElement as HTMLElement | undefined
+    if (!row || !this.ring()) return
+    const slides = Array.from(row.querySelectorAll<HTMLElement>('.cf-slide'))
+    if (slides.length === 0) return
+    const coverWidth = SwiperComponent.COVERFLOW_COVER
+    const room = (row.clientWidth || this.rowWidth()) / 2 - coverWidth / 2
+    const { max, left, right } = this.ringShape()
+    const maxAngle = SwiperComponent.COVERFLOW_ANGLE
+    const depth = SwiperComponent.COVERFLOW_DEPTH
+    const perspective = SwiperComponent.COVERFLOW_PERSPECTIVE
+    for (const slide of slides) {
+      const offset = Number(slide.dataset['i']) - this.ringPos // + : on the right of the middle
+      if (offset <= -left - 1 || offset >= right + 1) {
+        if (slide.style.visibility !== 'hidden') slide.style.visibility = 'hidden'
+        continue
+      }
+      if (slide.style.visibility) slide.style.visibility = ''
+      const side = offset < 0 ? -1 : 1
+      const t = Math.abs(offset)
+      const angle = maxAngle * Math.min(t, 1)
+      const radians = (angle * Math.PI) / 180
+      const z = -depth * Math.min(t, 1)
+      const scale = perspective / (perspective - (z + (coverWidth / 2) * Math.sin(radians)))
+      const reach = (coverWidth / 2) * Math.cos(radians)
+      const strip = SwiperComponent.coverflowFewStep(room, side < 0 ? left : right, max, coverWidth)
+      const centre = (coverWidth / 2 + t * strip) / scale - reach
+      slide.style.transform = `perspective(${perspective}px) translateX(${side * centre}px) translateZ(${z}px) rotateY(${-side * angle}deg)`
+      slide.style.opacity = String(offset < -left ? offset + left + 1 : offset > right ? right + 1 - offset : 1)
+      slide.style.zIndex = String(1000 - Math.round(t * 10))
+      const place = t < 0.5 ? 'c' : side < 0 ? 'l' : 'r'
+      if (slide.dataset['place'] !== place) slide.dataset['place'] = place
+    }
+  }
+
+  protected ringDown(event: PointerEvent): void {
+    // (a second finger belongs to the two-finger swipe of the whole display, not to the covers)
+    if (!event.isPrimary) return
+    if (this.ringAnimation !== undefined) {
+      cancelAnimationFrame(this.ringAnimation)
+      this.ringAnimation = undefined
+    }
+    this.ringDrag = { x: event.clientX, pos: this.ringPos, moved: false, samples: [{ x: event.clientX, t: performance.now() }] }
+  }
+
+  protected ringMoved(event: PointerEvent): void {
+    const drag = this.ringDrag
+    if (!drag || !event.isPrimary) return
+    const dx = event.clientX - drag.x
+    if (!drag.moved && Math.abs(dx) > 8) {
+      drag.moved = true
+      // (the finger stays with the cover whatever it moves over)
+      ;(event.currentTarget as HTMLElement | null)?.setPointerCapture?.(event.pointerId)
+    }
+    if (!drag.moved) return
+    drag.samples.push({ x: event.clientX, t: performance.now() })
+    if (drag.samples.length > 6) drag.samples.shift()
+    this.setRingPos(drag.pos - dx / SwiperComponent.RING_PIXELS_PER_COVER)
+  }
+
+  protected ringUp(): void {
+    const drag = this.ringDrag
+    this.ringDrag = undefined
+    if (!drag?.moved) return
+    // (the click that follows the release is not a tap)
+    this.ringIgnoreClick = true
+    setTimeout(() => (this.ringIgnoreClick = false), 0)
+    // the speed of the last moments carries it on a little: a quick flick goes on by a cover or two
+    const first = drag.samples[0]
+    const last = drag.samples[drag.samples.length - 1]
+    const seconds = Math.max((last.t - first.t) / 1000, 0.016)
+    const speed = -(last.x - first.x) / seconds / SwiperComponent.RING_PIXELS_PER_COVER // covers per second
+    const target = Math.round(this.ringPos + Math.max(-4, Math.min(4, speed * 0.2)))
+    this.ringMove(target, Math.min(700, 250 + 110 * Math.abs(target - this.ringPos)))
+  }
+
+  // A tap: a side cover comes to the middle, the one in the middle opens. Found by place, not by the browser's target - the
+  // tilted covers overlap and the browser hands the tap to the wrong one (as in the row).
+  protected ringClicked(event: MouseEvent): void {
+    if (this.ringIgnoreClick) return
+    const row = this.ringRow()?.nativeElement as HTMLElement | undefined
+    if (!row) return
+    const hits = (Array.from(row.querySelectorAll<HTMLElement>('.cf-slide')) as HTMLElement[])
+      .filter((slide) => slide.style.visibility !== 'hidden' && Number(slide.style.opacity) > 0.3)
+      .map((slide) => ({ slide, i: Number(slide.dataset['i']) }))
+      .sort((a, b) => Math.abs(a.i - this.ringPos) - Math.abs(b.i - this.ringPos))
+    for (const { slide, i } of hits) {
+      const rect = slide.getBoundingClientRect()
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) continue
+      if (Math.abs(i - this.ringPos) > 0.3) {
+        this.ringMove(i, 300)
+        return
+      }
+      const n = this.data().length
+      const item = this.data()[((i % n) + n) % n]
+      if (item) {
+        this.coverFlip.capture(slide)
+        this.elementClicked.emit(item)
+      }
+      return
+    }
+  }
+
   // The pictures are only fetched for covers that are (nearly) in view. A podcast has hundreds
   // of episodes, and requesting all of their pictures at once would take minutes.
   private coverObserver: MutationObserver | undefined
@@ -768,6 +1023,7 @@ export class SwiperComponent<T> {
   // Index of the entry the list stands on (remembered when the page is left or the folder level changes).
   private currentPosition(): number {
     if (this.kmStage()) return this.stageIndex()
+    if (this.ring()) return this.ringIndex()
     return this.swiper()?.activeIndex ?? 0
   }
 

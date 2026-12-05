@@ -120,13 +120,16 @@ swiper-container {
 }
 
 // --- Cover Flow theme ---------------------------------------------------------
-swiper-container.coverflow {
+// (.cf-ring: the same covers laid out by hand, without end - see layoutRing; one rule for both)
+swiper-container.coverflow,
+.cf-ring {
     --swiper-scrollbar-bg-color: rgba(255, 255, 255, 0.2);
     --swiper-scrollbar-drag-bg-color: rgba(255, 255, 255, 0.8);
     --swiper-scrollbar-size: 8px;
     --swiper-scrollbar-bottom: 8px;
 
-    swiper-slide {
+    swiper-slide,
+    .cf-slide {
         width: 300px;
         transform-style: preserve-3d;
         position: relative; // anchors .coverflow-name to the actual cover, not the reflected ion-grid
@@ -243,9 +246,30 @@ swiper-container.coverflow {
     }
 
     // (the covers left of the middle show their left strip: the badge of a folder sits on that side)
-    swiper-slide[data-place='l'] .cf-badge {
+    swiper-slide[data-place='l'] .cf-badge,
+    .cf-slide[data-place='l'] .cf-badge {
         right: auto;
         left: -10px;
+    }
+}
+
+// The ring: every cover lies in the middle of the row (one grid cell for all, so the row is as high as a cover with its
+// mirror image) and is moved out from there by its transform. Hidden until layoutRing has put it in its place.
+.cf-ring {
+    display: grid;
+    justify-items: center;
+    position: relative;
+    // (the covers reach beyond the sides, the mirror image beyond the bottom)
+    overflow-x: clip;
+    overflow-y: visible;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+
+    .cf-slide {
+        grid-area: 1 / 1;
+        opacity: 0;
     }
 }
 
