@@ -4,14 +4,6 @@ ion-back-button {
     --icon-font-size: 30px;
 }
 
-// A wider display than 800 px keeps the player as it looks on 800 x 480: the cover and the controls stay together, in a block 800 px
-// wide in the middle (the bar above stays across the whole width)
-ion-content.player-content > ion-grid {
-    max-width: 800px;
-    margin-left: auto;
-    margin-right: auto;
-}
-
 .cover-card {
     position: relative;
     margin-top: 20px;
@@ -162,8 +154,7 @@ ion-content.player-content.tracklist-active {
 
 .km-tl-wrap {
     position: absolute;
-    // (on a display wider than 800 px the panel is 800 px wide, in the middle, like the rest of the player)
-    inset: 16px max(16px, calc((100% - 800px) / 2 + 16px));
+    inset: 16px;
     display: flex;
     border-radius: 28px;
     background: #161616;

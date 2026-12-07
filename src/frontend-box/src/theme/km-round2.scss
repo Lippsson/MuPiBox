@@ -170,13 +170,9 @@ body.cf {
     }
   }
 
-  // (a display wider than 800 px keeps the player as on 800 x 480: its parts are placed from the edges of this block, so a block
-  // 800 px wide in the middle keeps cover and controls together)
   .player-content .kp {
     position: relative;
     height: 408px;
-    max-width: 800px;
-    margin: 0 auto;
   }
 
   // player layout "D" (all themes but coverflow, radio too): cover 324 at x 30 / y 112, radius 28 - its top edge is the
