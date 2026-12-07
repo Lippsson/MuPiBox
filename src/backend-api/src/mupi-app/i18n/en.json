@@ -4929,9 +4929,13 @@
  "Album abspielen mit Taster": "Play album with button",
  "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Show IP address as QR code",
  "MuPiBox zurücksetzen": "Reset MuPiBox",
- "Lädt alle Einstellungen so, wie sie nach einer frischen Neuinstallation sind: Lautstärke, Aussehen, Zeiten, Konten und Zugänge, Einstellungen der Erweiterungen und eigene Start-, Abschied- und Akkubilder. Passwort der App, Name im Netzwerk, Bibliothek mit allen Medien, Benutzer und die Erweiterungen selbst bleiben. Die bisherige Konfiguration wird vorher auf der Box beiseitegelegt.": "Loads all settings as they are after a fresh installation: volume, appearance, times, accounts and access, the extensions' settings and your own start, goodbye and battery pictures. The app password, the name in the network, the library with all media, users and the extensions themselves stay. The current configuration is put aside on the box first.",
- "Alle Einstellungen gehen auf den Stand einer frischen Neuinstallation zurück. Das lässt sich in der App nicht rückgängig machen. Ein Backup vorher ist keine schlechte Idee.": "All settings go back to the state of a fresh installation. This cannot be undone in the app. A backup beforehand is a good idea.",
- "Auch die Bibliothek leeren": "Also empty the library",
- "Die Einträge der Bibliothek verschwinden, die Mediendateien auf der Box bleiben.": "The library entries disappear, the media files on the box stay.",
- "Alle Einstellungen sind zurückgesetzt. Die Box muss neu starten, damit sie überall gelten.": "All settings have been reset. The box has to restart for them to apply everywhere."
+ "Setzt die Box auf den Stand einer frischen Installation zurück, nur ohne WLAN: alle Einstellungen, Konten und Zugänge, das Passwort der App, der Name der Box, Bibliothek, Benutzer, NFC-Zuordnungen, alle Mediendateien auf der Box, alle Erweiterungen, WLAN-Zugänge und Bluetooth-Kopplungen. Danach startet die Box neu. Die bisherige Konfiguration wird vorher auf der Box beiseitegelegt.": "Resets the box to the state of a fresh installation, only without WiFi: all settings, accounts and access, the app password, the name of the box, library, users, NFC assignments, all media files on the box, all extensions, WiFi access and Bluetooth pairings. The box then restarts. The current configuration is put aside on the box first.",
+ "Die Box geht auf den Stand einer frischen Installation zurück, nur ohne WLAN. Das lässt sich nicht rückgängig machen.": "The box goes back to the state of a fresh installation, only without WiFi. This cannot be undone.",
+ "Alle Einstellungen, Konten und Zugänge (Spotify, Telegram, NAS …), das Passwort der App und der Name der Box": "All settings, accounts and access (Spotify, Telegram, NAS …), the app password and the name of the box",
+ "Bibliothek, Benutzer, NFC-Zuordnungen, Fotos und Protokolle": "Library, users, NFC assignments, photos and logs",
+ "Alle Mediendateien und Podcasts auf der Box (ein eingebundenes NAS bleibt unberührt)": "All media files and podcasts on the box (a mounted NAS is left alone)",
+ "Alle WLAN-Zugänge und Bluetooth-Kopplungen": "All WiFi access and Bluetooth pairings",
+ "Danach startet die Box neu und ist nur noch per Netzwerkkabel oder am Display erreichbar, bis du ein WLAN einrichtest. Ein Backup vorher ist keine schlechte Idee.": "The box then restarts and can only be reached by network cable or on its display until you set up a WiFi. A backup beforehand is a good idea.",
+ "Zur Bestätigung RESET eintippen": "Type RESET to confirm",
+ "Die Box wird zurückgesetzt und startet neu. Danach ist sie ohne WLAN nur per Kabel oder am Display erreichbar.": "The box is being reset and restarts. Without WiFi it can then only be reached by cable or on its display."
 }

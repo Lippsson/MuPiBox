@@ -4775,9 +4775,14 @@
  "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.",
  "(OLED) IP-Adresse als QR-Code anzeigen",
  "MuPiBox zurücksetzen",
- "Lädt alle Einstellungen so, wie sie nach einer frischen Neuinstallation sind: Lautstärke, Aussehen, Zeiten, Konten und Zugänge, Einstellungen der Erweiterungen und eigene Start-, Abschied- und Akkubilder. Passwort der App, Name im Netzwerk, Bibliothek mit allen Medien, Benutzer und die Erweiterungen selbst bleiben. Die bisherige Konfiguration wird vorher auf der Box beiseitegelegt.",
- "Alle Einstellungen gehen auf den Stand einer frischen Neuinstallation zurück. Das lässt sich in der App nicht rückgängig machen. Ein Backup vorher ist keine schlechte Idee.",
- "Auch die Bibliothek leeren",
- "Die Einträge der Bibliothek verschwinden, die Mediendateien auf der Box bleiben.",
- "Alle Einstellungen sind zurückgesetzt. Die Box muss neu starten, damit sie überall gelten."
+ "Setzt die Box auf den Stand einer frischen Installation zurück, nur ohne WLAN: alle Einstellungen, Konten und Zugänge, das Passwort der App, der Name der Box, Bibliothek, Benutzer, NFC-Zuordnungen, alle Mediendateien auf der Box, alle Erweiterungen, WLAN-Zugänge und Bluetooth-Kopplungen. Danach startet die Box neu. Die bisherige Konfiguration wird vorher auf der Box beiseitegelegt.",
+ "Die Box geht auf den Stand einer frischen Installation zurück, nur ohne WLAN. Das lässt sich nicht rückgängig machen.",
+ "Alle Einstellungen, Konten und Zugänge (Spotify, Telegram, NAS …), das Passwort der App und der Name der Box",
+ "Bibliothek, Benutzer, NFC-Zuordnungen, Fotos und Protokolle",
+ "Alle Mediendateien und Podcasts auf der Box (ein eingebundenes NAS bleibt unberührt)",
+ "Alle Erweiterungen",
+ "Alle WLAN-Zugänge und Bluetooth-Kopplungen",
+ "Danach startet die Box neu und ist nur noch per Netzwerkkabel oder am Display erreichbar, bis du ein WLAN einrichtest. Ein Backup vorher ist keine schlechte Idee.",
+ "Zur Bestätigung RESET eintippen",
+ "Die Box wird zurückgesetzt und startet neu. Danach ist sie ohne WLAN nur per Kabel oder am Display erreichbar."
 ]

@@ -12129,7 +12129,7 @@ function aboutTop() {
       <div class="btns"><a class="btn" href="${API}/support-info" download>${icon('save', 18)}Support-Infos herunterladen</a></div></section>`,
     ...projectCards(),
     // (set apart, as the resets of the expert settings: what changes everything and has no undo in the app)
-    `<section class="card danger-zone"><h2>MuPiBox zurücksetzen</h2><p class="help">Lädt alle Einstellungen so, wie sie nach einer frischen Neuinstallation sind: Lautstärke, Aussehen, Zeiten, Konten und Zugänge, Einstellungen der Erweiterungen und eigene Start-, Abschied- und Akkubilder. Passwort der App, Name im Netzwerk, Bibliothek mit allen Medien, Benutzer und die Erweiterungen selbst bleiben. Die bisherige Konfiguration wird vorher auf der Box beiseitegelegt.</p>
+    `<section class="card danger-zone"><h2>MuPiBox zurücksetzen</h2><p class="help">Setzt die Box auf den Stand einer frischen Installation zurück, nur ohne WLAN: alle Einstellungen, Konten und Zugänge, das Passwort der App, der Name der Box, Bibliothek, Benutzer, NFC-Zuordnungen, alle Mediendateien auf der Box, alle Erweiterungen, WLAN-Zugänge und Bluetooth-Kopplungen. Danach startet die Box neu. Die bisherige Konfiguration wird vorher auf der Box beiseitegelegt.</p>
       <div class="btns"><button class="btn danger" id="ab-reset">MuPiBox zurücksetzen</button></div></section>`,
     `<section class="card wide"><div class="hist-head"><h2>Verlauf</h2><div class="pills small" id="ab-range">${[1, 6, 24].map((h) => `<button aria-selected="${sys.range === h}" data-h="${h}">${h} h</button>`).join('')}</div></div>
       <div class="hist-grid" id="ab-charts"><div class="loading"><p>Lade …</p></div></div>
@@ -12383,18 +12383,29 @@ function mountAbout(root, page) {
   $('#ab-reset', root).onclick = () =>
     openSheet(
       `<h2>${esc(tr('MuPiBox zurücksetzen'))}</h2>
-       <p class="help" style="margin:0">${esc(tr('Alle Einstellungen gehen auf den Stand einer frischen Neuinstallation zurück. Das lässt sich in der App nicht rückgängig machen. Ein Backup vorher ist keine schlechte Idee.'))}</p>
-       <div class="row"><span class="lbl"><b>${esc(tr('Auch die Bibliothek leeren'))}</b><small>${esc(tr('Die Einträge der Bibliothek verschwinden, die Mediendateien auf der Box bleiben.'))}</small></span><label class="switch"><input type="checkbox" id="ab-reset-lib" aria-label="${esc(tr('Auch die Bibliothek leeren'))}"><span></span></label></div>
-       <div class="btns"><button class="btn" data-close>${esc(tr('Abbrechen'))}</button><button class="btn danger" data-ok>${esc(tr('MuPiBox zurücksetzen'))}</button></div>`,
+       <p class="help" style="margin:0">${esc(tr('Die Box geht auf den Stand einer frischen Installation zurück, nur ohne WLAN. Das lässt sich nicht rückgängig machen.'))}</p>
+       <ul class="help" style="margin:8px 0 0 18px;padding:0">
+         <li>${esc(tr('Alle Einstellungen, Konten und Zugänge (Spotify, Telegram, NAS …), das Passwort der App und der Name der Box'))}</li>
+         <li>${esc(tr('Bibliothek, Benutzer, NFC-Zuordnungen, Fotos und Protokolle'))}</li>
+         <li>${esc(tr('Alle Mediendateien und Podcasts auf der Box (ein eingebundenes NAS bleibt unberührt)'))}</li>
+         <li>${esc(tr('Alle Erweiterungen'))}</li>
+         <li>${esc(tr('Alle WLAN-Zugänge und Bluetooth-Kopplungen'))}</li>
+       </ul>
+       <p class="help" style="margin:8px 0 0">${esc(tr('Danach startet die Box neu und ist nur noch per Netzwerkkabel oder am Display erreichbar, bis du ein WLAN einrichtest. Ein Backup vorher ist keine schlechte Idee.'))}</p>
+       <div class="field"><label for="ab-reset-word">${esc(tr('Zur Bestätigung RESET eintippen'))}</label><input class="input" id="ab-reset-word" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+       <div class="btns"><button class="btn" data-close>${esc(tr('Abbrechen'))}</button><button class="btn danger" data-ok disabled>${esc(tr('MuPiBox zurücksetzen'))}</button></div>`,
       (sheet, close) => {
         $('[data-close]', sheet).onclick = close
+        const word = $('#ab-reset-word', sheet)
+        word.oninput = () => {
+          $('[data-ok]', sheet).disabled = word.value.trim().toUpperCase() !== 'RESET'
+        }
         $('[data-ok]', sheet).onclick = async () => {
-          const library = $('#ab-reset-lib', sheet).checked
+          if (word.value.trim().toUpperCase() !== 'RESET') return
           close()
-          const r = await api(`${API}/factory-reset`, { method: 'POST', body: { library } })
+          const r = await api(`${API}/factory-reset`, { method: 'POST', body: { confirm: 'RESET' } })
           if (!r.ok || r.body?.ok === false) return toast(r.body?.error ?? 'Das hat nicht geklappt', 'info')
-          libChanged()
-          offerReboot('Alle Einstellungen sind zurückgesetzt. Die Box muss neu starten, damit sie überall gelten.')
+          toast('Die Box wird zurückgesetzt und startet neu. Danach ist sie ohne WLAN nur per Kabel oder am Display erreichbar.', 'info')
         }
       },
     )

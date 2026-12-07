@@ -1282,7 +1282,7 @@ async function setUpUnits(before: { name: string }[], units: { name: string; fil
   return null
 }
 
-async function removeExtension(id: string, deps: ExtensionDeps): Promise<void> {
+async function removeExtension(id: string, deps: ExtensionDeps, restart = true): Promise<void> {
   const job = jobs.get(id) as Job
   try {
     const manifest = await readManifest(id)
@@ -1306,10 +1306,26 @@ async function removeExtension(id: string, deps: ExtensionDeps): Promise<void> {
       delete state[id]
     })
     Object.assign(job, { running: false, ok: true, step: 'done' })
-    restartServices()
+    if (restart) restartServices()
   } catch (error) {
     Object.assign(job, { running: false, ok: false, error: (error as Error).message })
   }
+}
+
+// What the reset of the box (admin.ts "MuPiBox zurücksetzen") needs: all extensions removed one after the other, as the app's
+// "remove" does - without the restart of the services after each (the reset stops them itself and reboots)
+let removeDeps: ExtensionDeps | null = null
+export const extensionsBusy = (): boolean => busy()
+export async function removeAllExtensions(): Promise<{ removed: string[]; failed: string[] }> {
+  const removed: string[] = []
+  const failed: string[] = []
+  if (!removeDeps) return { removed, failed }
+  for (const id of Object.keys(await readState())) {
+    jobs.set(id, { running: true, action: 'remove', step: 'start' })
+    await removeExtension(id, removeDeps, false)
+    ;(jobs.get(id)?.ok ? removed : failed).push(id)
+  }
+  return { removed, failed }
 }
 
 // ---------- the routes ----------
@@ -1422,6 +1438,7 @@ function settingsUser(req: Request): string | undefined | null {
 
 /** The app's routes (behind the session): the catalog, install, on and off, remove, the settings of an extension. */
 export function registerExtensionRoutes(router: Router, deps: ExtensionDeps): void {
+  removeDeps = deps
   // The extensions the box switched off by itself, and why: asked when the app starts, for a hint
   router.get('/extensions/problems', requireSession, async (_req, res) => {
     const out = []

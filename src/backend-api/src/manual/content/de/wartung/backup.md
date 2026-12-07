@@ -24,12 +24,18 @@ Die Erweiterungen selbst stecken nicht im Backup, nur ihre Einstellungen. Fehlen
 
 **Einstellungen › System › Über die Box › MuPiBox zurücksetzen**
 
-Das lädt alle Einstellungen so, wie sie nach einer frischen Neuinstallation sind. Zurückgesetzt werden die Einstellungen der Box (Lautstärke, Aussehen, Zeiten, Konten und Zugänge wie Spotify), die Einstellungen der [Erweiterungen](../erweiterungen/index.md) und eigene Start-, Abschied- und Akkubilder. Es **bleiben**: das Passwort der App, der Name der Box im Netzwerk, die Bibliothek mit allen Medien, die Benutzer, die zugeordneten NFC-Tags und die Erweiterungen selbst.
+Das bringt die Box auf den Stand einer frischen Installation, nur **ohne WLAN**. Zurückgesetzt werden:
 
-Mit dem Schalter **Auch die Bibliothek leeren** verschwinden zusätzlich die Einträge der Bibliothek. Die Mediendateien auf der Box bleiben dabei erhalten. Bevor die Box etwas ändert, legt sie die bisherigen Einstellungen als `mupiboxconfig-before-reset-…json` in `/etc/mupibox/backup/` beiseite. Danach fragt die App, ob die Box neu starten soll. Erst dann gilt alles überall.
+- alle Einstellungen, Konten und Zugänge (Spotify, Telegram, NAS, MQTT …), das Passwort der App und der Name der Box im Netzwerk,
+- die Bibliothek, die Benutzer, die NFC-Zuordnungen, die Fotos und die Protokolle,
+- **alle Mediendateien und Podcasts auf der Box** (ein eingebundenes NAS bleibt unberührt),
+- alle [Erweiterungen](../erweiterungen/index.md) samt ihren Einstellungen,
+- alle WLAN-Zugänge und alle Bluetooth-Kopplungen.
+
+Es bleibt nur die installierte Version. Zur Bestätigung tippst du in der App das Wort **RESET** ein. Danach startet die Box von selbst neu und ist nur noch per Netzwerkkabel oder am Display erreichbar, bis du ein WLAN einrichtest. Bevor die Box etwas ändert, legt sie die bisherigen Einstellungen als `mupiboxconfig-before-reset-…json` in `/etc/mupibox/backup/` beiseite. Mediendateien, Bibliothek und WLAN-Zugänge sind danach weg.
 
 > [!WARNING]
-> In der App lässt sich das nicht rückgängig machen. Zieh vorher ein **Konfigurations-Backup**, wenn du die Einstellungen noch brauchst.
+> Das lässt sich nicht rückgängig machen. Zieh vorher ein **volles Backup** (Konfiguration, Bibliothek und Medien), wenn du etwas davon noch brauchst.
 
 ## Wann sichern?
 
