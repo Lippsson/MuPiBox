@@ -14,7 +14,7 @@ import type { MupiboxConfig } from '../models/mupibox-config.model'
 import { ardKidsShows, ardSearch, ardShowIdFromUrl, type ArdShow } from '../ard-sounds'
 import { isEpisodePick } from '../episode-pick'
 import { MAX_KEEP, mayKeep, type PodcastOffline } from '../podcast-offline'
-import { CONTENT_LANGUAGES, mergeHits, type PodcastHit, searchPodcasts, topKidsPodcasts } from '../podcast-search'
+import { CONTENT_LANGUAGES, mergeHits, type PodcastHit, searchPodcasts, startingWith, topKidsPodcasts, withPrefixHits } from '../podcast-search'
 import { kidsRadio, radioLanguageKnown, searchRadio } from '../radio-search'
 import { requireCsrf, requireSession } from './middleware'
 
@@ -140,8 +140,16 @@ export function registerPodcastRoutes(router: Router, deps: PodcastRouteDeps): v
     }
     const fromApple = apple.status === 'fulfilled' ? apple.value : []
     const fromArd = ard.status === 'fulfilled' ? ard.value.map(ardHit) : []
-    res.json({ shows: mergeHits(fromApple, fromArd) })
+    // Apple's search finds whole words only: a start of a name ("Kyl") also finds the shows of the suggestions
+    // (the charts of the language, kept for hours) with a word starting so - they come first
+    const prefix = await prefixSuggestions(q, lang)
+    res.json({ shows: withPrefixHits(prefix, mergeHits(fromApple, fromArd)) })
   })
+
+  async function prefixSuggestions(q: string, lang: string): Promise<PodcastHit[]> {
+    const [apple, ard] = await Promise.allSettled([topKidsPodcasts(lang), lang === 'de' ? ardKids() : Promise.resolve([])])
+    return startingWith(mergeHits(apple.status === 'fulfilled' ? apple.value : [], ard.status === 'fulfilled' ? ard.value.map(ardHit) : []), q)
+  }
 
   /** GET /api/app/podcast-suggestions?lang=de - shows for children to start with, before anything is searched */
   router.get('/podcast-suggestions', requireSession, async (req, res) => {

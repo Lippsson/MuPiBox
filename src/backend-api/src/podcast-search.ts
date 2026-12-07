@@ -121,6 +121,23 @@ const comparable = (title: string) =>
     .trim()
 
 /**
+ * Apple's search finds whole words only ("Kyl" does not find "Kylskåpsradion"). Shows of a list (the suggestions of
+ * the language) with a word that starts with the term, for a search term too short to be a whole word of the show.
+ * Without accents and case ("kylsk" finds "Kylskåpsradion"); the term needs two characters.
+ */
+export function startingWith(hits: PodcastHit[], term: string): PodcastHit[] {
+  const t = comparable(term)
+  if (t.length < 2) return []
+  return hits.filter((h) => comparable(h.title).split(' ').some((word) => word.startsWith(t)))
+}
+
+/** The prefix hits first, then the search's own hits, each show (feed) once */
+export function withPrefixHits(prefixHits: PodcastHit[], hits: PodcastHit[]): PodcastHit[] {
+  const seen = new Set<string>()
+  return [...prefixHits, ...hits].filter((h) => !seen.has(h.feedUrl) && !!seen.add(h.feedUrl))
+}
+
+/**
  * The hits of Apple's directory and of the ARD Audiothek in one list, taking turns. A show in both once - with its
  * feed: an RSS feed is the steadier way than the ARD's interface.
  */
