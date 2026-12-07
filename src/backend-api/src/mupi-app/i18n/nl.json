@@ -4819,5 +4819,10 @@
  "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Met deze naam kies je het album onder Instellingen › Buttons & GPIO Input bij „Album afspelen met knop”.",
  "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Elke knop verbindt zijn GPIO-pin met GND (massa); een weerstand is niet nodig. Kies voor elke knop een vrije pin en wat hij moet doen. Pinnen die al in gebruik zijn (aan/uit-knop, led, ventilator, geluidskaart, draaiknop, andere extensies) kunnen niet worden gekozen. Aanraakmodules zoals de TTP223 sturen de pin naar HIGH: elke knop heeft daarvoor de schakelaar „Actief bij HIGH”. Met „Album afspelen met knop” start een knop een album waaraan je in de bibliotheek onder „Knop toewijzen” een naam hebt gegeven.",
  "Album abspielen mit Taster": "Album afspelen met knop",
- "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) IP-adres tonen als QR-code"
+ "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) IP-adres tonen als QR-code",
+ "Warnton bei schwachem Akku": "Waarschuwingstoon bij bijna lege accu",
+ "Jede Minute": "Elke minuut",
+ "Alle 5 Minuten": "Elke 5 minuten",
+ "Nur einmal": "Maar één keer",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Zolang de accu bijna leeg is en de box niet laadt. „Maar één keer” waarschuwt na de volgende keer laden opnieuw. Bij een lege accu schakelt de box zich toch veilig uit."
 }

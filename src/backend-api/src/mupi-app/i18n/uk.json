@@ -4819,5 +4819,10 @@
  "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "За цією назвою ви вибираєте альбом у Налаштування › Buttons & GPIO Input у пункті «Відтворити альбом кнопкою».",
  "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Кожна кнопка з’єднує свій вивід GPIO із GND (земля); резистор не потрібен. Виберіть для кожної кнопки вільний вивід і дію. Уже зайняті виводи (вимикач живлення, світлодіод, вентилятор, звукова карта, поворотний регулятор, інші розширення) вибрати не можна. Сенсорні модулі на кшталт TTP223 переводять вивід у HIGH: для цього в кожної кнопки є перемикач «Активний при HIGH». З дією «Відтворити альбом кнопкою» кнопка запускає альбом, якому ви дали назву в бібліотеці через «Призначити кнопку».",
  "Album abspielen mit Taster": "Відтворити альбом кнопкою",
- "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Показати IP-адресу у вигляді QR-коду"
+ "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Показати IP-адресу у вигляді QR-коду",
+ "Warnton bei schwachem Akku": "Попереджувальний сигнал при слабкому акумуляторі",
+ "Jede Minute": "Щохвилини",
+ "Alle 5 Minuten": "Кожні 5 хвилин",
+ "Nur einmal": "Лише один раз",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Поки акумулятор слабкий і коробка не заряджається. «Лише один раз» знову попередить після наступного заряджання. При розрядженому акумуляторі коробка все одно безпечно вимкнеться."
 }

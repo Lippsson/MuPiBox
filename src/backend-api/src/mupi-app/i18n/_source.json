@@ -4785,5 +4785,10 @@
  "Danach startet die Box neu und ist nur noch per Netzwerkkabel oder am Display erreichbar, bis du ein WLAN einrichtest. Ein Backup vorher ist keine schlechte Idee.",
  "Zur Bestätigung RESET eintippen",
  "Die Box wird zurückgesetzt und startet neu. Danach ist sie ohne WLAN nur per Kabel oder am Display erreichbar.",
- "Coverflow Endlosschleife"
+ "Coverflow Endlosschleife",
+ "Warnton bei schwachem Akku",
+ "Jede Minute",
+ "Alle 5 Minuten",
+ "Nur einmal",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus."
 ]

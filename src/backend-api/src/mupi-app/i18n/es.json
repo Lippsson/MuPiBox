@@ -4819,5 +4819,10 @@
  "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Con este nombre eliges el álbum en Ajustes › Buttons & GPIO Input en «Reproducir álbum con botón».",
  "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Cada pulsador conecta su pin GPIO a GND (masa); no hace falta resistencia. Elige un pin libre para cada pulsador y lo que debe hacer. Los pines que ya están en uso (interruptor de encendido, LED, ventilador, tarjeta de sonido, mando giratorio, otras extensiones) no se pueden elegir. Los módulos táctiles como el TTP223 llevan el pin a HIGH: cada pulsador tiene para ello el interruptor «Activo en HIGH». Con «Reproducir álbum con botón», un pulsador inicia un álbum al que has dado un nombre en la biblioteca con «Asignar botón».",
  "Album abspielen mit Taster": "Reproducir álbum con botón",
- "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Mostrar la dirección IP como código QR"
+ "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Mostrar la dirección IP como código QR",
+ "Warnton bei schwachem Akku": "Sonido de aviso con la batería baja",
+ "Jede Minute": "Cada minuto",
+ "Alle 5 Minuten": "Cada 5 minutos",
+ "Nur einmal": "Solo una vez",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Mientras la batería esté baja y la caja no se esté cargando. «Solo una vez» vuelve a avisar tras la próxima carga. Con la batería vacía, la caja se apaga igualmente de forma segura."
 }

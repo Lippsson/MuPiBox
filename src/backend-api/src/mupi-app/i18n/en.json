@@ -4938,5 +4938,10 @@
  "Danach startet die Box neu und ist nur noch per Netzwerkkabel oder am Display erreichbar, bis du ein WLAN einrichtest. Ein Backup vorher ist keine schlechte Idee.": "The box then restarts and can only be reached by network cable or on its display until you set up a WiFi. A backup beforehand is a good idea.",
  "Zur Bestätigung RESET eintippen": "Type RESET to confirm",
  "Die Box wird zurückgesetzt und startet neu. Danach ist sie ohne WLAN nur per Kabel oder am Display erreichbar.": "The box is being reset and restarts. Without WiFi it can then only be reached by cable or on its display.",
- "Coverflow Endlosschleife": "Cover Flow endless loop"
+ "Coverflow Endlosschleife": "Cover Flow endless loop",
+ "Warnton bei schwachem Akku": "Warning sound when the battery is low",
+ "Jede Minute": "Every minute",
+ "Alle 5 Minuten": "Every 5 minutes",
+ "Nur einmal": "Only once",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "While the battery is low and the box is not charging. “Only once” warns again after the next charge. With an empty battery the box still switches itself off safely."
 }

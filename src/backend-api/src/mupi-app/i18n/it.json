@@ -4819,5 +4819,10 @@
  "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Con questo nome scegli l’album in Impostazioni › Buttons & GPIO Input in «Riproduci album con pulsante».",
  "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Ogni tasto collega il suo pin GPIO a GND (massa); non serve alcuna resistenza. Scegli un pin libero per ogni tasto e cosa deve fare. I pin già occupati (interruttore di accensione, LED, ventola, scheda audio, manopola, altre estensioni) non si possono scegliere. I moduli touch come il TTP223 portano il pin a HIGH: ogni tasto ha per questo l’interruttore «Attivo su HIGH». Con «Riproduci album con pulsante» un tasto avvia un album a cui hai dato un nome nella libreria con «Assegna pulsante».",
  "Album abspielen mit Taster": "Riproduci album con pulsante",
- "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Mostra l’indirizzo IP come codice QR"
+ "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Mostra l’indirizzo IP come codice QR",
+ "Warnton bei schwachem Akku": "Suono di avviso con batteria scarica",
+ "Jede Minute": "Ogni minuto",
+ "Alle 5 Minuten": "Ogni 5 minuti",
+ "Nur einmal": "Solo una volta",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Finché la batteria è scarica e il box non è in carica. «Solo una volta» avvisa di nuovo dopo la prossima ricarica. A batteria vuota il box si spegne comunque in modo sicuro."
 }

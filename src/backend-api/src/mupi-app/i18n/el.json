@@ -4819,5 +4819,10 @@
  "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Με αυτό το όνομα επιλέγεις το άλμπουμ στις Ρυθμίσεις › Buttons & GPIO Input στο «Αναπαραγωγή άλμπουμ με κουμπί».",
  "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Κάθε κουμπί συνδέει τον ακροδέκτη GPIO του με τη GND (γείωση)· δεν χρειάζεται αντίσταση. Διάλεξε για κάθε κουμπί έναν ελεύθερο ακροδέκτη και τι θα κάνει. Ακροδέκτες που χρησιμοποιούνται ήδη (διακόπτης ρεύματος, LED, ανεμιστήρας, κάρτα ήχου, περιστροφικός διακόπτης, άλλες επεκτάσεις) δεν μπορούν να επιλεγούν. Οι αισθητήρες αφής όπως το TTP223 οδηγούν τον ακροδέκτη σε HIGH: γι’ αυτό κάθε κουμπί έχει τον διακόπτη «Ενεργό σε HIGH». Με το «Αναπαραγωγή άλμπουμ με κουμπί» ένα κουμπί ξεκινά ένα άλμπουμ στο οποίο έδωσες όνομα στη βιβλιοθήκη με «Ανάθεση κουμπιού».",
  "Album abspielen mit Taster": "Αναπαραγωγή άλμπουμ με κουμπί",
- "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Εμφάνιση διεύθυνσης IP ως κωδικού QR"
+ "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Εμφάνιση διεύθυνσης IP ως κωδικού QR",
+ "Warnton bei schwachem Akku": "Ήχος προειδοποίησης όταν η μπαταρία είναι χαμηλή",
+ "Jede Minute": "Κάθε λεπτό",
+ "Alle 5 Minuten": "Κάθε 5 λεπτά",
+ "Nur einmal": "Μόνο μία φορά",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Όσο η μπαταρία είναι χαμηλή και το κουτί δεν φορτίζει. «Μόνο μία φορά» προειδοποιεί ξανά μετά την επόμενη φόρτιση. Με άδεια μπαταρία το κουτί σβήνει πάντως με ασφάλεια."
 }

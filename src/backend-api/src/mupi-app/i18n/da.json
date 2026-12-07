@@ -4819,5 +4819,10 @@
  "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Med dette navn vælger du albummet under Indstillinger › Buttons & GPIO Input ved »Afspil album med knap«.",
  "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Hver knap forbinder sin GPIO-pin med GND (stel); en modstand er ikke nødvendig. Vælg en ledig pin til hver knap og hvad den skal gøre. Pins, der allerede er i brug (strømknap, LED, blæser, lydkort, drejeknap, andre udvidelser), kan ikke vælges. Touchmoduler som TTP223 trækker pinnen til HIGH: hver knap har kontakten »Aktiv ved HIGH« til det. Med »Afspil album med knap« starter en knap et album, som du har givet et navn i biblioteket under »Tildel knap«.",
  "Album abspielen mit Taster": "Afspil album med knap",
- "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Vis IP-adressen som QR-kode"
+ "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) Vis IP-adressen som QR-kode",
+ "Warnton bei schwachem Akku": "Advarselstone ved lavt batteri",
+ "Jede Minute": "Hvert minut",
+ "Alle 5 Minuten": "Hvert 5. minut",
+ "Nur einmal": "Kun én gang",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Så længe batteriet er lavt, og boksen ikke lader. „Kun én gang“ advarer igen efter næste opladning. Med tomt batteri slukker boksen stadig sikkert."
 }

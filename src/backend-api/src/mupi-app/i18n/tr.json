@@ -4819,5 +4819,10 @@
  "Mit diesem Namen wählst du das Album unter Einstellungen › Buttons & GPIO Input bei „Album abspielen mit Taster“ aus.": "Bu adla albümü Ayarlar › Buttons & GPIO Input altında „Düğmeyle albümü çal“ için seçersin.",
  "Jeder Taster verbindet seinen GPIO-Pin mit GND (Masse); ein Widerstand ist nicht nötig. Wähle für jeden Taster einen freien Pin und was er tun soll. Pins, die schon belegt sind (Netzschalter, LED, Lüfter, Soundkarte, Drehregler, andere Erweiterungen), lassen sich nicht wählen. Touch-Module wie der TTP223 schalten den Pin auf HIGH: dafür gibt es bei jedem Taster den Schalter „Aktiv bei HIGH“. Mit „Album abspielen mit Taster“ startet ein Taster ein Album, das du in der Bibliothek unter „Button zuordnen“ mit einem Namen versehen hast.": "Her düğme GPIO pinini GND’ye (toprak) bağlar; direnç gerekmez. Her düğme için boş bir pin ve yapacağı işi seç. Zaten kullanımda olan pinler (güç anahtarı, LED, fan, ses kartı, döner düğme, diğer uzantılar) seçilemez. TTP223 gibi dokunmatik modüller pini HIGH yapar: bunun için her düğmede „HIGH’da etkin“ anahtarı vardır. „Düğmeyle albümü çal“ ile bir düğme, kütüphanede „Düğme ata“ ile ad verdiğin bir albümü başlatır.",
  "Album abspielen mit Taster": "Düğmeyle albümü çal",
- "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) IP adresini QR kodu olarak göster"
+ "(OLED) IP-Adresse als QR-Code anzeigen": "(OLED) IP adresini QR kodu olarak göster",
+ "Warnton bei schwachem Akku": "Pil zayıfken uyarı sesi",
+ "Jede Minute": "Her dakika",
+ "Alle 5 Minuten": "Her 5 dakikada bir",
+ "Nur einmal": "Yalnızca bir kez",
+ "Solange der Akku schwach ist und die Box nicht lädt. „Nur einmal“ warnt nach dem nächsten Laden wieder. Bei leerem Akku schaltet sich die Box trotzdem sicher aus.": "Pil zayıf olduğu ve kutu şarj olmadığı sürece. “Yalnızca bir kez” bir sonraki şarjdan sonra yeniden uyarır. Pil bittiğinde kutu yine de güvenle kapanır."
 }
