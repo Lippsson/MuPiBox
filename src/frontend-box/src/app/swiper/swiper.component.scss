@@ -32,6 +32,13 @@ swiper-container.coverflow.sb-full {
     @include full-scrollbar(10px);
 }
 
+// "Standard" in the Cover Flow: a short bar in the middle, as in the children's themes (200 x 8 px) - it was as wide as the row,
+// which looked like "Durchgehend" (that one is thicker and has a touch area around it)
+swiper-container.coverflow:not(.sb-full)::part(scrollbar) {
+    width: 200px;
+    left: calc(50% - 100px);
+}
+
 swiper-container {
     --swiper-scrollbar-bg-color: rgba(255, 255, 255, 0.2);
     --swiper-scrollbar-drag-bg-color: rgba(255, 255, 255, 0.8);
