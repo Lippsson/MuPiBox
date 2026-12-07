@@ -9,11 +9,14 @@ Targets (default: backend scripts):
   manual    manual/                                     -> the server folder
   backend   = server + app + manual
   www       the kiosk frontend (Angular)                -> server folder/www         (keeps theme-data and active_theme.css)
-  scripts   scripts/mupibox/                            -> /usr/local/bin/mupibox    (as root, line endings fixed)
+  scripts   scripts/mupibox/ and mupihat                -> /usr/local/bin/mupibox    (as root, line endings fixed)
+  mupihat   scripts/mupihat/ (what the update copies next to the others, flat; templates/ too, no test_*) -> /usr/local/bin/mupibox
+            a changed mupihat_automation.sh / mupihat*.py restarts mupi_hat_control / mupi_hat (when running; it is the HAT's
+            warning and shutdown control - a second without it)
   player    spotify-control.js (the player, built)      -> ~/.mupibox/player         (takes effect when the player restarts:
                                                           --restart-player now, --restart-when-idle once nothing plays - a restart
                                                           stops what plays)
-  all       = backend + www + scripts + player
+  all       = backend + www + scripts + player (scripts includes mupihat)
 
 Builds what the targets need first (npm run build:fast in backend-api: no type check with --quick; build:frontend-box for www),
 unless --no-build. Then compares sha256 of every file with the box and sends only what differs (one tar over one ssh stream),
@@ -102,6 +105,11 @@ def make_targets(names):
         src = os.path.join(ROOT, 'scripts', 'mupibox')
         files = {rel: full for rel, full in walk(src) if not rel.startswith('test_')}
         out.append(Target('scripts', BIN, files, root=True, exe=True, strip_cr=True))
+    if 'mupihat' in names:
+        # (the update copies scripts/mupihat/* next to the others: flat, with its templates/ folder)
+        src = os.path.join(ROOT, 'scripts', 'mupihat')
+        files = {rel: full for rel, full in walk(src) if not os.path.basename(rel).startswith('test_')}
+        out.append(Target('mupihat', BIN, files, root=True, exe=True, strip_cr=True))
     return out
 
 
@@ -159,7 +167,7 @@ for t in plan:
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         tmp = dst + '.deploy-new'
         shutil.copyfile(os.path.join(stage, 'files', t['name'], rel), tmp)
-        os.chmod(tmp, 0o755 if t['exe'] else 0o644)
+        os.chmod(tmp, 0o755 if t['exe'] and not rel.endswith(('.html', '.json', '.css')) else 0o644)
         os.replace(tmp, dst)
     for rel in t['deleted']:
         try:
@@ -217,11 +225,15 @@ def main():
     ap.add_argument('--restart-when-idle', action='store_true', help='restart the player once nothing plays any more (a box-side script waits for it; up to 4 hours)')
     args = ap.parse_args()
 
-    groups = {'backend': {'server', 'app', 'manual'}, 'all': {'server', 'app', 'manual', 'www', 'scripts', 'player'}}
+    groups = {
+        'backend': {'server', 'app', 'manual'},
+        'scripts': {'scripts', 'mupihat'},
+        'all': {'server', 'app', 'manual', 'www', 'scripts', 'mupihat', 'player'},
+    }
     names = set()
     for t in args.targets or ['backend', 'scripts']:
         names |= groups.get(t, {t})
-    unknown = names - {'server', 'app', 'manual', 'www', 'scripts', 'player'}
+    unknown = names - {'server', 'app', 'manual', 'www', 'scripts', 'mupihat', 'player'}
     if unknown:
         sys.exit('unknown target: ' + ', '.join(sorted(unknown)))
 
@@ -283,6 +295,12 @@ def main():
                 break
             time.sleep(2)
         print(f'www: serves {served or "nothing yet"}, built {built[0] if built else "?"}' + ('' if served in built else '  <-- MISMATCH'))
+    # the HAT's services read their script once at start: a changed one needs its service restarted (only when it runs)
+    sent = {p['name']: set(p['changed']) for p in plan}.get('mupihat', set())
+    for unit, files in (('mupi_hat_control.service', {'mupihat_automation.sh'}), ('mupi_hat.service', {'mupihat.py', 'mupihat_bq25792.py'})):
+        if sent & files:
+            out = ssh(args.ip, f'systemctl is-active --quiet {unit} && sudo systemctl restart {unit} && echo restarted; true').decode().strip()
+            print(f'mupihat: {unit} ' + (out or 'not running, left alone'))
     if 'player' in names and (args.restart_player or args.restart_when_idle):
         restart_player(args.ip, now=args.restart_player)
     elif 'player' in names and any(p['name'] == 'player' and p['changed'] for p in plan):
