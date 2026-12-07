@@ -85,6 +85,7 @@ export class SwiperComponent<T> {
   // Cover Flow without the bar: the cover in the middle is COMPACT_CENTER px high and the side covers (their outer edge, the highest
   // part of a tilted cover) COMPACT_SIDE px high on a display REFERENCE_HEIGHT px high. Both follow the display's height from there.
   private static readonly REFERENCE_HEIGHT = 480
+  private static readonly COMPACT_COVER = 350 // (without "Coverflow Endlosschleife": the covers are as large as the player's cover)
   private static readonly COMPACT_CENTER = 370
   private static readonly COMPACT_SIDE = 270
   private static readonly COVERFLOW_COVER = 300
@@ -98,6 +99,7 @@ export class SwiperComponent<T> {
   // bottom: that is the factor, capped so a tall screen does not blow the covers up
   protected readonly compactScale = computed(() => {
     const h = window.innerHeight
+    if (this.coverflow() && !this.coverflowLoop()) return (SwiperComponent.COMPACT_COVER / SwiperComponent.COVERFLOW_COVER).toFixed(4)
     if (this.coverflow()) {
       const k = (SwiperComponent.COMPACT_CENTER * (h / SwiperComponent.REFERENCE_HEIGHT)) / SwiperComponent.COVERFLOW_COVER
       return Number.isFinite(k) && k > 0 ? k.toFixed(4) : '1'
@@ -112,12 +114,12 @@ export class SwiperComponent<T> {
    * display height.
    */
   private coverflowSideScale(t: number): number {
-    if (!this.compactActive() && !this.coverflowBig()) return 1
+    if (!this.coverflowLoop() || (!this.compactActive() && !this.coverflowBig())) return 1
     const full = SwiperComponent.COMPACT_SIDE / SwiperComponent.COMPACT_CENTER
     return 1 - (1 - full) * Math.min(t, 1)
   }
   // Cover Flow with the bar showing: the large covers are drawn all the same (the row is scaled like without the bar), just below the bar
-  protected readonly coverflowBig = computed(() => this.coverflow() && !this.km() && !this.compactActive())
+  protected readonly coverflowBig = computed(() => this.coverflow() && this.coverflowLoop() && !this.km() && !this.compactActive())
   private static readonly BAR_HEIGHT = 72
   private static readonly BAR_COVER_TOP = 76 // where the top of the covers stands on the display with the bar showing
   protected readonly compactShift = computed(() => {
@@ -212,6 +214,7 @@ export class SwiperComponent<T> {
   // (measured on a photo of a real Cover Flow: the top edge of a side cover runs down towards the middle at about 22 degrees - a 300 px
   // cover seen in perspective of 1000 px and 100 px back does that when it is turned by 71.5 degrees, 65 gave 16)
   private static readonly COVERFLOW_ANGLE = 71.5
+  private static readonly COVERFLOW_ANGLE_PLAIN = 65 // (without "Coverflow Endlosschleife")
   private static readonly COVERFLOW_DEPTH = 100
   private static readonly COVERFLOW_PERSPECTIVE = 1000
   /**
@@ -220,8 +223,8 @@ export class SwiperComponent<T> {
    * the screen) divided by `sides` is the strip of a full side, a single cover is shown whole with COVERFLOW_GAP between it and the middle one,
    * and in between the strip goes from the one to the other in even steps - never more than the room shared by the covers there are.
    */
-  public static coverflowFewStep(room: number, onSide: number, sides: number, coverWidth: number): number {
-    const radians = (SwiperComponent.COVERFLOW_ANGLE * Math.PI) / 180
+  public static coverflowFewStep(room: number, onSide: number, sides: number, coverWidth: number, angle: number = SwiperComponent.COVERFLOW_ANGLE): number {
+    const radians = (angle * Math.PI) / 180
     const p = SwiperComponent.COVERFLOW_PERSPECTIVE
     const lift = (coverWidth / 2) * Math.sin(radians)
     const reach = (coverWidth / 2) * Math.cos(radians)
@@ -314,6 +317,12 @@ export class SwiperComponent<T> {
   // Coverflow theme only: shows currentData.name (album name, falling back to the folder name -
   // the same value the non-Coverflow list already shows under each cover) below the cover.
   protected coverflowShowNames: WritableSignal<boolean> = signal(false)
+  // "Coverflow Endlosschleife" (app > Aussehen > Ansicht), off by default: on, the lists are an endless ring and the covers are larger, with a
+  // steeper tilt; off, the Cover Flow is the plain row of covers with the scrollbar
+  protected readonly coverflowLoop = signal(false)
+  private coverflowAngle(): number {
+    return this.coverflowLoop() ? SwiperComponent.COVERFLOW_ANGLE : SwiperComponent.COVERFLOW_ANGLE_PLAIN
+  }
 
   public constructor(
     private playerService: PlayerService,
@@ -355,6 +364,7 @@ export class SwiperComponent<T> {
         this.hideScrollbar.set(config?.mupibox?.hideScrollbar === true)
         this.fullScrollbar.set(config?.mupibox?.scrollbarStyle === 'full')
         this.coverflowShowNames.set(config?.mupibox?.coverflowShowNames === true)
+        this.coverflowLoop.set(config?.mupibox?.coverflowLoop === true)
         this.configLoaded.set(true)
       },
       error: () => this.configLoaded.set(true),
@@ -722,7 +732,7 @@ export class SwiperComponent<T> {
     // all side covers have the same tilt. With three covers or fewer there are less than three on a side: the space
     // is divided among those that are there, so the outermost one reaches the edge of the screen all the same.
     // On a wider display there are more covers on a side, each still showing a strip of about the same step.
-    const maxAngle = SwiperComponent.COVERFLOW_ANGLE
+    const maxAngle = this.coverflowAngle()
     const depth = SwiperComponent.COVERFLOW_DEPTH
     const perspective = SwiperComponent.COVERFLOW_PERSPECTIVE
     const slides = Array.from(swiper.slides) as (HTMLElement & { progress: number })[]
@@ -780,7 +790,7 @@ export class SwiperComponent<T> {
         // screen, seen from the cover), the cover is turned about its own middle, put in its place and then seen in perspective - so that a
         // cover shows as it really looks from the viewer, whole when there is room for it.
         const reach = (coverWidth / 2) * Math.cos(radians)
-        const strip = SwiperComponent.coverflowFewStep(room, coversOnSide(side), visibleSides, coverWidth)
+        const strip = SwiperComponent.coverflowFewStep(room, coversOnSide(side), visibleSides, coverWidth, maxAngle)
         const centre = (coverWidth / 2 + t * strip) / scale - reach
         const offset = -progress * unit // where the layout puts the middle of the cover, from the middle of the screen
         slide.style.transformOrigin = `${coverWidth / 2 - offset}px 50%`
@@ -804,7 +814,7 @@ export class SwiperComponent<T> {
   // are put by hand, as in the stage: the position is one number (an entry, with a fraction while it moves) and every cover
   // is drawn at its distance from it. Only the covers around the middle are in the DOM, however long the list is.
   // Always a ring, with or without the scrollbar setting (the ring has no scrollbar: it has no start and no end to show).
-  protected readonly ring = computed(() => this.coverflow() && this.loop() && (this.data()?.length ?? 0) >= 3)
+  protected readonly ring = computed(() => this.coverflow() && this.coverflowLoop() && this.loop() && (this.data()?.length ?? 0) >= 3)
   // how many covers show on each side: `max` is what the display has room for, `left` and `right` what the list has
   protected readonly ringShape = computed(() => {
     const n = this.data()?.length ?? 0
@@ -922,7 +932,7 @@ export class SwiperComponent<T> {
     const coverWidth = SwiperComponent.COVERFLOW_COVER
     const room = (row.clientWidth || this.rowWidth()) / 2 - coverWidth / 2
     const { max, left, right } = this.ringShape()
-    const maxAngle = SwiperComponent.COVERFLOW_ANGLE
+    const maxAngle = this.coverflowAngle()
     const depth = SwiperComponent.COVERFLOW_DEPTH
     const perspective = SwiperComponent.COVERFLOW_PERSPECTIVE
     for (const slide of slides) {
@@ -939,7 +949,7 @@ export class SwiperComponent<T> {
       const z = -depth * Math.min(t, 1)
       const scale = perspective / (perspective - (z + (coverWidth / 2) * Math.sin(radians)))
       const reach = (coverWidth / 2) * Math.cos(radians)
-      const strip = SwiperComponent.coverflowFewStep(room, side < 0 ? left : right, max, coverWidth)
+      const strip = SwiperComponent.coverflowFewStep(room, side < 0 ? left : right, max, coverWidth, maxAngle)
       const centre = (coverWidth / 2 + t * strip) / scale - reach
       slide.style.transform = `perspective(${perspective}px) translateX(${side * centre}px) translateZ(${z}px) rotateY(${-side * angle}deg) scale(${this.coverflowSideScale(t)})`
       slide.style.opacity = String(offset < -left ? offset + left + 1 : offset > right ? right + 1 - offset : 1)

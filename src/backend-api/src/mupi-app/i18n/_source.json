@@ -4784,5 +4784,6 @@
  "Alle WLAN-Zugänge und Bluetooth-Kopplungen",
  "Danach startet die Box neu und ist nur noch per Netzwerkkabel oder am Display erreichbar, bis du ein WLAN einrichtest. Ein Backup vorher ist keine schlechte Idee.",
  "Zur Bestätigung RESET eintippen",
- "Die Box wird zurückgesetzt und startet neu. Danach ist sie ohne WLAN nur per Kabel oder am Display erreichbar."
+ "Die Box wird zurückgesetzt und startet neu. Danach ist sie ohne WLAN nur per Kabel oder am Display erreichbar.",
+ "Coverflow Endlosschleife"
 ]

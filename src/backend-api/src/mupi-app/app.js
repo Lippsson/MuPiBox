@@ -20173,6 +20173,7 @@ const CONTROLLERS = {
       await Promise.all([loadTheme(), loadDisplayOptions()])
       state.values.set('stage', disp.theme.stage === true)
       state.values.set('names', disp.opts.coverflowShowNames)
+      state.values.set('loop', disp.opts.coverflowLoop === true)
       state.values.set('scrollbar', disp.opts.hideScrollbar ? 'Ausblenden' : disp.opts.scrollbarStyle === 'full' ? 'Durchgehend' : 'Standard')
       state.values.set('headerBand', disp.theme.headerBand !== false)
       state.values.set('playerPanel', disp.theme.playerPanel !== false)
@@ -20193,6 +20194,7 @@ const CONTROLLERS = {
           if (it.key === 'stage') return { ...it, help: `Große Cover in der Mitte, für die Kinder-Themes${isKidsTheme(disp.theme?.current) ? '' : ` – das aktive Theme (${cur}) nutzt sie nicht`}.` }
           // (the scroll bar is below the covers in every view - the stage's, the cover flow's and the three side by side)
           if (it.key === 'scrollbar') return { ...it, helpId: 'sb-help', help: SCROLLBAR_HELP[state.values.get('scrollbar')] ?? SCROLLBAR_HELP.Standard }
+          if (it.key === 'loop') return { ...it, help: `Die Listen laufen im Kreis (nach dem letzten Album kommt wieder das erste), die Cover sind größer und stärker geneigt, ohne Scrollleiste. Aus: die gewohnte Cover-Flow-Reihe. Nur beim Theme „coverflow“${disp.theme?.current === 'coverflow' ? '' : ` – aktiv ist gerade „${cur}“`}.` }
           if (it.key === 'names') return { ...it, help: disp.theme?.current === 'coverflow' ? 'Nur beim Theme „coverflow“.' : `Nur beim Theme „coverflow“ – aktiv ist gerade „${cur}“.` }
           if (it.key === 'headerBand') return { ...it, help: 'Aus: Die Kopfzeile liegt ohne farbiges Band auf dem Hintergrund des Themes.' }
           if (it.key === 'playerPanel') return { ...it, help: 'Aus: Die Knöpfe des Players stehen ohne Fläche auf dem Hintergrund, in den Farben der Kopfzeile.' }
@@ -20211,6 +20213,7 @@ const CONTROLLERS = {
         return toast(r.ok ? 'Gespeichert' : 'Nicht gespeichert', r.ok ? 'ok' : 'info')
       }
       if (key === 'names') return saveDisplayOptions({ coverflowShowNames: v })
+      if (key === 'loop') return saveDisplayOptions({ coverflowLoop: v })
       if (key === 'scrollbar') {
         const help = $('#sb-help')
         if (help) help.textContent = SCROLLBAR_HELP[v] ?? ''

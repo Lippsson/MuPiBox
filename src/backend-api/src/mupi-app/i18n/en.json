@@ -4937,5 +4937,6 @@
  "Alle WLAN-Zugänge und Bluetooth-Kopplungen": "All WiFi access and Bluetooth pairings",
  "Danach startet die Box neu und ist nur noch per Netzwerkkabel oder am Display erreichbar, bis du ein WLAN einrichtest. Ein Backup vorher ist keine schlechte Idee.": "The box then restarts and can only be reached by network cable or on its display until you set up a WiFi. A backup beforehand is a good idea.",
  "Zur Bestätigung RESET eintippen": "Type RESET to confirm",
- "Die Box wird zurückgesetzt und startet neu. Danach ist sie ohne WLAN nur per Kabel oder am Display erreichbar.": "The box is being reset and restarts. Without WiFi it can then only be reached by cable or on its display."
+ "Die Box wird zurückgesetzt und startet neu. Danach ist sie ohne WLAN nur per Kabel oder am Display erreichbar.": "The box is being reset and restarts. Without WiFi it can then only be reached by cable or on its display.",
+ "Coverflow Endlosschleife": "Cover Flow endless loop"
 }
