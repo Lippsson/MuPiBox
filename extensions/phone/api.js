@@ -103,6 +103,19 @@ exports.activate = (host) => {
     transportKept = { mac, path: path ?? '' }
     return path
   }
+  // the play state and the modes of the player: one call, at most every 400 ms
+  let quickAt = 0
+  const refreshQuick = async () => {
+    const path = player(view.mac)
+    if (!path || clock() - quickAt < 400) return
+    quickAt = clock()
+    const asked = await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Status', 'Shuffle', 'Repeat')
+    if (!asked.ok || !view.connected) return
+    const lines = asked.stdout.split(String.fromCharCode(10))
+    const status = logic.parseStatus(lines[0])
+    const modes = logic.parseModes(lines.slice(1).join(String.fromCharCode(10)))
+    view = { ...view, status: status || view.status, playing: logic.isPhonePlaying({ state: view.sourceState }, status || view.status), shuffle: modes.shuffle, repeat: modes.repeat }
+  }
   const readPhoneVolume = async (mac) => {
     phoneVolumeAt = clock()
     const path = await transportOf(mac)
@@ -210,7 +223,7 @@ exports.activate = (host) => {
       const started = playing && !view.playing
       lookupCover(now)
       position = { ms: now.position, duration: now.duration, at: clock() }
-      view = { connected: true, mac: source.mac, name, playing, status: now.status, title: now.title, artist: now.artist, album: now.album, shuffle: now.shuffle, repeat: now.repeat, source: source.name }
+      view = { connected: true, mac: source.mac, name, playing, status: now.status, title: now.title, artist: now.artist, album: now.album, shuffle: now.shuffle, repeat: now.repeat, source: source.name, sourceState: source.state }
       // The phone starts: the box's own player makes way (it is paused, not stopped - the place is kept)
       if (started && config.pauseBox && logic.isPlaying(local)) await askPlayer('pause')
       // The other way round: an album of the box starts while the phone plays - the phone makes way (it is paused, not stopped)
@@ -275,6 +288,8 @@ exports.activate = (host) => {
       const set = await busctl('set-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', key === 'shuffle' ? 'Shuffle' : 'Repeat', 's', next)
       if (set.ok) {
         view = { ...view, [key]: next }
+        // (the phone needs a moment to say the same: its old answer is not taken for the new state)
+        quickAt = clock() + 500
         setTimeout(() => void tick(), 600)
       }
       return set.ok
@@ -364,8 +379,8 @@ exports.activate = (host) => {
   // ---- the routes -----------------------------------------------------------------------------------------------------------------
   const stateBody = async () => {
     const name = await adapterName()
-    // (the volume is asked for when it is wanted: a change on the phone shows at once)
-    if (view.connected && clock() - phoneVolumeAt > 500) await readPhoneVolume(view.mac)
+    // (what changes quickly is asked for when it is wanted - not only with the pass every two seconds: a key or a slider on the phone shows at once)
+    if (view.connected) await Promise.all([clock() - phoneVolumeAt > 400 ? readPhoneVolume(view.mac) : null, refreshQuick()])
     return {
       connected: view.connected,
       mac: view.mac,

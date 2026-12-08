@@ -5,9 +5,9 @@
 
 /** The texts of the page (the language of the display; English when it is not one of these). */
 export const TEXTS = {
-  de: { title: 'Handy', idle: 'Verbunden – spielt nichts', playing: 'Spielt', prev: 'Zurück', next: 'Weiter', play: 'Abspielen', pause: 'Pause', louder: 'Lauter', quieter: 'Leiser', queue: 'Warteschlange', close: 'Zu', trackOf: 'Titel {n} von {t}', shuffle: 'Zufall', repeat: 'Wiederholen' },
-  sv: { title: 'Mobil', idle: 'Ansluten – spelar inget', playing: 'Spelar', prev: 'Föregående', next: 'Nästa', play: 'Spela', pause: 'Paus', louder: 'Högre', quieter: 'Lägre', queue: 'Kö', close: 'Stäng', trackOf: 'Spår {n} av {t}', shuffle: 'Blanda', repeat: 'Upprepa' },
-  en: { title: 'Phone', idle: 'Connected – nothing playing', playing: 'Playing', prev: 'Previous', next: 'Next', play: 'Play', pause: 'Pause', louder: 'Louder', quieter: 'Quieter', queue: 'Queue', close: 'Close', trackOf: 'Track {n} of {t}', shuffle: 'Shuffle', repeat: 'Repeat' },
+  de: { title: 'Handy', idle: 'Verbunden – spielt nichts', playing: 'Spielt', prev: 'Zurück', next: 'Weiter', play: 'Abspielen', pause: 'Pause', louder: 'Lauter', quieter: 'Leiser', queue: 'Warteschlange', close: 'Zu', trackOf: 'Titel {n} von {t}', shuffle: 'Zufall', repeat: 'Wiederholen', box: 'Box', phone: 'Handy' },
+  sv: { title: 'Mobil', idle: 'Ansluten – spelar inget', playing: 'Spelar', prev: 'Föregående', next: 'Nästa', play: 'Spela', pause: 'Paus', louder: 'Högre', quieter: 'Lägre', queue: 'Kö', close: 'Stäng', trackOf: 'Spår {n} av {t}', shuffle: 'Blanda', repeat: 'Upprepa', box: 'Boxen', phone: 'Mobil' },
+  en: { title: 'Phone', idle: 'Connected – nothing playing', playing: 'Playing', prev: 'Previous', next: 'Next', play: 'Play', pause: 'Pause', louder: 'Louder', quieter: 'Quieter', queue: 'Queue', close: 'Close', trackOf: 'Track {n} of {t}', shuffle: 'Shuffle', repeat: 'Repeat', box: 'Box', phone: 'Phone' },
 }
 
 export function textsFor(lang) {
@@ -39,6 +39,18 @@ export function queueCount(queue) {
   const total = queue?.items?.length ?? 0
   if (!total) return ''
   return queue.current >= 0 ? `${queue.current + 1} / ${total}` : String(total)
+}
+
+/**
+ * The volume line: the box's own volume (what the other pages show) and - when the phone has a slider of its own that differs -
+ * the phone's, which counts on top of it ("Box 83 % · Handy 48 %"). '' when nothing is known.
+ */
+export function volumeText(state, tx) {
+  const box = Number(state?.boxVolume)
+  const phone = Number(state?.volume)
+  const boxPart = box >= 0 ? `${box} %` : ''
+  if (!(phone >= 0) || phone === box) return boxPart || (phone >= 0 ? `${phone} %` : '')
+  return boxPart ? `${tx.box} ${boxPart} · ${tx.phone} ${phone} %` : `${tx.phone} ${phone} %`
 }
 
 /** What the phone says (BlueZ's words) as the player page's: shuffle on or off, repeat 'off' | 'all' | 'one'. */
@@ -199,7 +211,7 @@ export function activate(api) {
         const volume = document.createElement('div')
         volume.style.cssText = 'display:flex;gap:18px;align-items:center'
         const level = document.createElement('div')
-        level.style.cssText = 'min-width:64px;font-size:20px;font-variant-numeric:tabular-nums'
+        level.style.cssText = 'min-width:64px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums'
         volume.append(button(tx.quieter, MINUS, () => key('voldown'), 48), level, button(tx.louder, PLUS, () => key('volup'), 48))
         // shuffle and repeat (only what the phone offers); on while they are on
         const modes = document.createElement('div')
@@ -227,7 +239,7 @@ export function activate(api) {
           artistLine.textContent = state.title ? [state.artist, state.album].filter(Boolean).join(' · ') : ''
           toggle.innerHTML = icon(state.playing ? PAUSE : PLAY, 42)
           toggle.setAttribute('aria-label', state.playing ? tx.pause : tx.play)
-          level.textContent = Number(state.volume) >= 0 ? `${state.volume} %` : ''
+          level.textContent = volumeText(state, tx)
           // (the modes: hidden when the phone has none, filled while on)
           const lined = (svg) => svg.replace('<svg ', '<svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" ')
           shuffleBtn.style.display = state.shuffle ? 'flex' : 'none'
@@ -443,7 +455,8 @@ export function activate(api) {
         // (the album, as on any album's page - a show or a podcast has none: its name stands there)
         t1.textContent = state.album || state.artist || state.name || tx.title
         t2.textContent = state.title && (state.album || state.artist) ? state.title : state.title ? '' : nowLine(state, tx)
-        level.innerHTML = Number(state.volume) >= 0 ? `${SPEAKER}<span>${state.volume} %</span>` : ''
+        const volumeLine = volumeText(state, tx)
+        level.innerHTML = volumeLine ? `${SPEAKER}<span>${volumeLine}</span>` : ''
       },
     }
   }
@@ -728,5 +741,5 @@ export function activate(api) {
     stateAt = Date.now()
     if (was !== !!next.connected) api.tabs.set({ id: 'phone', src: api.url('icon.svg'), visible: !!next.connected, onSelect: open })
   }
-  api.every(2000, pollNow)
+  api.every(1000, pollNow)
 }

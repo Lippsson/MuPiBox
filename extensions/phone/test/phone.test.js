@@ -84,6 +84,8 @@ function setup({ sources = '', status = 's "playing"', player = { currentPlayer:
     else if (cmd === 'pactl' && args[0] === 'load-module') out = '31\n'
     else if (cmd === 'bluetoothctl' && args[0] === 'info') out = 'Alias: Pixel\nConnected: yes\n'
     else if (cmd === 'bluetoothctl' && args[0] === 'show') out = 'Controller 2C\n\tAlias: mupibox\n'
+    else if (cmd === 'busctl' && args.includes('Status') && args.includes('Shuffle') && args.includes('get-property')) out = state.modes === undefined ? '' : `${state.status}
+${state.modes}`
     else if (cmd === 'busctl' && args.includes('Shuffle') && args.includes('get-property')) out = state.modes ?? ''
     else if (cmd === 'busctl' && args.includes('set-property') && (args.includes('Shuffle') || args.includes('Repeat'))) state.modeSet = `${args[args.length - 3]}=${args[args.length - 1]}`
     else if (cmd === 'busctl' && args.includes('tree')) out = state.tree ?? ''
@@ -256,6 +258,33 @@ test('the state carries the position, the length and the cover', async () => {
   assert.equal(typeof out.position, 'number')
   assert.equal(out.cover, '')
   await t.part.stop()
+})
+
+test('a mode changed on the phone shows with the next look, without waiting for the pass', async () => {
+  const t = setup({ sources: SOURCES })
+  t.state.now = 5000
+  t.state.modes = 's "off"' + String.fromCharCode(10) + 's "off"'
+  await t.part.tick()
+  assert.equal((await t.call('get /now')).out.shuffle, 'off')
+  // the phone's own button: shuffle on, paused - no pass in between, a moment later
+  t.state.modes = 's "alltracks"' + String.fromCharCode(10) + 's "singletrack"'
+  t.state.status = 's "paused"'
+  t.state.now = 6000
+  const next = (await t.call('get /now')).out
+  assert.equal(next.shuffle, 'alltracks')
+  assert.equal(next.repeat, 'singletrack')
+  assert.equal(next.playing, false)
+  await t.part.stop()
+})
+
+test('the volume line shows the box volume, and the phone slider when it differs', async () => {
+  const d = await import('../display.js')
+  const tx = d.textsFor('de')
+  assert.equal(d.volumeText({ boxVolume: 83, volume: 48 }, tx), 'Box 83 % · Handy 48 %')
+  assert.equal(d.volumeText({ boxVolume: 83, volume: 83 }, tx), '83 %')
+  assert.equal(d.volumeText({ boxVolume: 83, volume: -1 }, tx), '83 %')
+  assert.equal(d.volumeText({ boxVolume: -1, volume: 48 }, tx), 'Handy 48 %')
+  assert.equal(d.volumeText({}, tx), '')
 })
 
 test('the display helpers: times and the position that goes on', async () => {
