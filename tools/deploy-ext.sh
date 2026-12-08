@@ -56,7 +56,10 @@ PY
   echo "deployed $id $ver"
 done
 rm -rf "$stage"
+# (the restart sets the box's volume to its start volume: it is put back a few seconds later, in the background)
+vol=$(amixer sget Master 2>/dev/null | grep -m1 -o '[0-9]*%' | tail -1 || true)
 pm2 restart server >/dev/null
+if [ -n "$vol" ]; then nohup bash -c "sleep 15; amixer sset Master $vol >/dev/null 2>&1" >/dev/null 2>&1 </dev/null & fi
 echo "server restarted"
 REMOTE
 
