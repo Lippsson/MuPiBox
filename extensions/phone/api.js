@@ -36,7 +36,6 @@ exports.activate = (host) => {
 
   // ---- what is connected ---------------------------------------------------------------------------------------------------------
   let view = { connected: false, mac: '', name: '', playing: false, status: '', title: '', artist: '', album: '', source: '' }
-  let history = [] // what the phone played since it connected (title, artist, album)
   const covers = new Map() // "artist|album" -> the picture's address ('' when there is none): asked once per album
   let position = { ms: -1, duration: 0, at: 0 }
   let volume = -1 // the volume of the box (percent), -1: not known yet
@@ -143,7 +142,6 @@ exports.activate = (host) => {
         if (view.connected) log.info(`[phone] ${view.name || view.mac} is gone`)
         await unloadLoopback()
         view = { connected: false, mac: '', name: '', playing: false, status: '', title: '', artist: '', album: '', source: '' }
-        history = []
         position = { ms: -1, duration: 0, at: 0 }
         return
       }
@@ -159,7 +157,6 @@ exports.activate = (host) => {
       await ensureLoopback(source)
       const playing = logic.isPhonePlaying(source, now.status)
       const started = playing && !view.playing
-      history = logic.addToHistory(history, now)
       lookupCover(now)
       position = { ms: now.position, duration: now.duration, at: clock() }
       view = { connected: true, mac: source.mac, name, playing, status: now.status, title: now.title, artist: now.artist, album: now.album, source: source.name }
@@ -281,7 +278,6 @@ exports.activate = (host) => {
       position: position.ms,
       duration: position.duration,
       cover: coverOf(view),
-      history,
       error,
     }
   }

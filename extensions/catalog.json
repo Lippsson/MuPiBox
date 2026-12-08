@@ -157,13 +157,13 @@
   {
     "id": "phone",
     "name": "Handy-Stream",
-    "version": "0.2.0",
-    "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter, der Lautstärke und der Liste der gespielten Titel. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
+    "version": "0.2.1",
+    "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter und der Lautstärke. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
     "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB4PSIxNDQiIHk9IjMyIiB3aWR0aD0iMjI0IiBoZWlnaHQ9IjQ0OCIgcng9IjQwIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIzMiIvPjxwYXRoIGQ9Ik0yMzIgMTEyaDQ4IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTIwMCAzMDBhODAgODAgMCAwIDEgMTEyIDBNMTY4IDI2OGExMjggMTI4IDAgMCAxIDE3NiAwIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMjU2IiBjeT0iMzQ0IiByPSIxNiIgZmlsbD0iY3VycmVudENvbG9yIi8+PC9zdmc+Cg==",
     "hostApi": 12,
-    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/phone-0.2.0.mpx",
-    "sha256": "63b3dee5eb30a1262db62c6be28564bb78da918525e8b0ae0317ace9c37ce351",
-    "size": 14683,
+    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/phone-0.2.1.mpx",
+    "sha256": "39eca82854be0fafcab162261ad41289d34a79b19c7180f135a4a3bbb4b6f56f",
+    "size": 13736,
     "resources": {},
     "system": {
       "udev": 0,

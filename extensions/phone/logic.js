@@ -93,16 +93,6 @@ function parseDuration(text) {
   return found ? Number(found[1]) : 0
 }
 
-/** The same title again (a phone that says the track twice) is one entry; a track needs a title to be listed. */
-const trackKey = (track) => `${track?.artist ?? ''}|${track?.album ?? ''}|${track?.title ?? ''}`
-
-/** The list of what the phone played since it connected: the new track at the end, no twice in a row, at most `max` entries. */
-function addToHistory(list, track, max = 50) {
-  if (!track?.title) return list
-  if (list.length && trackKey(list[list.length - 1]) === trackKey(track)) return list
-  return [...list, { title: track.title, artist: track.artist ?? '', album: track.album ?? '' }].slice(-max)
-}
-
 /** The address that asks iTunes for the album art of a track (the search needs no key). */
 function coverUrl(track) {
   const term = [track?.artist, track?.album || track?.title].filter(Boolean).join(' ').trim()
@@ -192,7 +182,6 @@ module.exports = {
   parseTrack,
   parsePosition,
   parseDuration,
-  addToHistory,
   coverUrl,
   parseCover,
   hasLoopback,

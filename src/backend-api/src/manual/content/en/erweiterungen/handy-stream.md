@@ -21,7 +21,7 @@ As soon as the phone is paired, the box closes again; the card **Verbindung** (c
 
 ## Listening to the phone
 
-Start any music or video on the phone: the sound comes from the speaker of the box. The display shows the tab **Handy**. A tap on it opens a page built like the player: the **cover**, title, artist and album, the **progress**, the keys **Previous**, **Play/Pause** and **Next** (they control the phone), the **volume** of the box with **+** and **−**, and the list of the **tracks played**. A phone sends neither cover nor playlist over Bluetooth, only the current track: the box therefore looks the cover up at Apple (iTunes), sending artist and album (can be switched off with **Search cover on the internet**); the list shows what was played since the phone connected. The volume is that of the box, as for everything it plays.
+Start any music or video on the phone: the sound comes from the speaker of the box. The display shows the tab **Handy**. A tap on it opens a page built like the player: the **cover**, title, artist and album, the **progress**, the keys **Previous**, **Play/Pause** and **Next** (they control the phone) and the **volume** of the box with **+** and **−**. A phone sends no cover over Bluetooth: the box therefore looks it up at Apple (iTunes), sending artist and album (can be switched off with **Search cover on the internet**). The volume is that of the box, as for everything it plays.
 
 If the box itself was playing, it pauses its playback as soon as the phone starts (the place is kept). The option **Pause the box when the phone plays** turns that off; you then hear both mixed. Set the volume on the phone and on the box.
 

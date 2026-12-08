@@ -220,20 +220,6 @@ test('reads the position and the length of the track', () => {
   assert.equal(logic.parseDuration('a{sv} 1 "Title" s "X"'), 0)
 })
 
-test('the list of played tracks: new ones at the end, none twice in a row, no title no entry, at most 50', () => {
-  const a = { title: 'A', artist: 'X', album: 'Y' }
-  let list = logic.addToHistory([], a)
-  assert.deepEqual(list, [a])
-  assert.equal(logic.addToHistory(list, a), list)
-  assert.equal(logic.addToHistory(list, { title: '' }), list)
-  list = logic.addToHistory(list, { title: 'B', artist: 'X', album: 'Y' })
-  assert.deepEqual(list.map((t) => t.title), ['A', 'B'])
-  let long = []
-  for (let i = 0; i < 60; i++) long = logic.addToHistory(long, { title: `T${i}` })
-  assert.equal(long.length, 50)
-  assert.equal(long[49].title, 'T59')
-})
-
 test('the cover: the search address, and only Apple\'s picture server is believed', () => {
   assert.match(logic.coverUrl({ artist: 'Hubert von Goisern', album: 'Eswaramoi' }), /^https:\/\/itunes\.apple\.com\/search\?.*term=Hubert%20von%20Goisern%20Eswaramoi$/)
   assert.equal(logic.coverUrl({}), null)
@@ -256,12 +242,11 @@ test('the volume keys change the volume of the box through its player', async ()
   await t.part.stop()
 })
 
-test('the state carries the position, the length, the cover and the played tracks', async () => {
+test('the state carries the position, the length and the cover', async () => {
   const t = setup({ sources: SOURCES })
   await t.part.tick()
   const { out } = await t.call('get /now')
   assert.equal(out.title, 'Song')
-  assert.deepEqual(out.history, [{ title: 'Song', artist: 'Band', album: '' }])
   assert.equal(typeof out.position, 'number')
   assert.equal(out.cover, '')
   await t.part.stop()

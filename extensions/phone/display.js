@@ -1,12 +1,12 @@
 // Phone stream, display part: a "Phone" tab after the categories while a phone (or another device) is connected over Bluetooth as
 // the sender of audio. A tap opens a page that is built like the player page: the cover, the title, the progress, the keys
-// (previous, play / pause, next), the volume of the box, and the list of what the phone played since it connected.
+// (previous, play / pause, next) and the volume of the box.
 
 /** The texts of the page (the language of the display; English when it is not one of these). */
 export const TEXTS = {
-  de: { title: 'Handy', idle: 'Verbunden – spielt nichts', playing: 'Spielt', prev: 'Zurück', next: 'Weiter', play: 'Abspielen', pause: 'Pause', louder: 'Lauter', quieter: 'Leiser', played: 'Gespielt', empty: 'Noch nichts gespielt', note: 'Das Handy schickt nur den aktuellen Titel, keine Playlist.' },
-  sv: { title: 'Mobil', idle: 'Ansluten – spelar inget', playing: 'Spelar', prev: 'Föregående', next: 'Nästa', play: 'Spela', pause: 'Paus', louder: 'Högre', quieter: 'Lägre', played: 'Spelat', empty: 'Inget spelat än', note: 'Mobilen skickar bara aktuell låt, ingen spellista.' },
-  en: { title: 'Phone', idle: 'Connected – nothing playing', playing: 'Playing', prev: 'Previous', next: 'Next', play: 'Play', pause: 'Pause', louder: 'Louder', quieter: 'Quieter', played: 'Played', empty: 'Nothing played yet', note: 'The phone sends only the current track, no playlist.' },
+  de: { title: 'Handy', idle: 'Verbunden – spielt nichts', playing: 'Spielt', prev: 'Zurück', next: 'Weiter', play: 'Abspielen', pause: 'Pause', louder: 'Lauter', quieter: 'Leiser' },
+  sv: { title: 'Mobil', idle: 'Ansluten – spelar inget', playing: 'Spelar', prev: 'Föregående', next: 'Nästa', play: 'Spela', pause: 'Paus', louder: 'Högre', quieter: 'Lägre' },
+  en: { title: 'Phone', idle: 'Connected – nothing playing', playing: 'Playing', prev: 'Previous', next: 'Next', play: 'Play', pause: 'Pause', louder: 'Louder', quieter: 'Quieter' },
 }
 
 export function textsFor(lang) {
@@ -126,23 +126,9 @@ export function activate(api) {
         volume.append(button(tx.quieter, MINUS, () => key('voldown'), 48), level, button(tx.louder, PLUS, () => key('volup'), 48))
         middle.append(device, titleLine, artistLine, progress, keys, volume)
 
-        // the right: what the phone played since it connected (Bluetooth carries no playlist of the phone)
-        const side = document.createElement('div')
-        side.style.cssText = 'flex:1 1 260px;min-width:220px;max-width:380px;height:100%;display:flex;flex-direction:column;gap:6px;min-height:0'
-        const head = document.createElement('div')
-        head.style.cssText = 'font-weight:700;font-size:18px;opacity:.85'
-        head.textContent = tx.played
-        const list = document.createElement('div')
-        list.style.cssText = 'flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;touch-action:pan-y'
-        const note = document.createElement('div')
-        note.style.cssText = 'font-size:13px;opacity:.6'
-        note.textContent = tx.note
-        side.append(head, list, note)
-
-        box.append(cover, middle, side)
+        box.append(cover, middle)
         content.append(box)
 
-        let listKey = ''
         const draw = () => {
           device.textContent = state.name || tx.title
           titleLine.textContent = state.title || nowLine(state, tx)
@@ -165,28 +151,6 @@ export function activate(api) {
           total.textContent = clockText(state.duration)
           bar.style.width = at >= 0 && state.duration > 0 ? `${Math.min(100, (at / state.duration) * 100)}%` : '0'
           progress.style.visibility = at >= 0 ? 'visible' : 'hidden'
-
-          // (the list is drawn anew only when it changed: a scrolled list stays where it is)
-          const entries = Array.isArray(state.history) ? state.history : []
-          const next = JSON.stringify(entries)
-          if (next !== listKey) {
-            listKey = next
-            list.replaceChildren()
-            if (!entries.length) {
-              const none = document.createElement('div')
-              none.style.cssText = 'font-size:15px;opacity:.6'
-              none.textContent = tx.empty
-              list.append(none)
-            }
-            entries.forEach((entry, index) => {
-              const row = document.createElement('div')
-              const current = index === entries.length - 1
-              row.style.cssText = `padding:6px 10px;border-radius:8px;font-size:16px;line-height:1.2;${current ? 'background:rgba(255,255,255,.16);font-weight:700' : 'opacity:.8'}`
-              row.textContent = entry.artist ? `${entry.title} – ${entry.artist}` : entry.title
-              list.append(row)
-            })
-            list.scrollTop = list.scrollHeight
-          }
         }
         draw()
         const timer = setInterval(() => {

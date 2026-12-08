@@ -1,8 +1,8 @@
 {
   "id": "phone",
   "name": "Handy-Stream",
-  "version": "0.2.0",
-  "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter, der Lautstärke und der Liste der gespielten Titel. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
+  "version": "0.2.1",
+  "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter und der Lautstärke. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
   "hostApi": 12,
   "resources": {},
   "api": "api.js",
