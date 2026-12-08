@@ -1,8 +1,8 @@
 {
   "id": "phone",
   "name": "Handy-Stream",
-  "version": "0.1.1",
-  "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“ mit Titel und den Tasten Zurück, Play/Pause und Weiter. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
+  "version": "0.2.0",
+  "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter, der Lautstärke und der Liste der gespielten Titel. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
   "hostApi": 12,
   "resources": {},
   "api": "api.js",
@@ -10,6 +10,10 @@
   "icon": "icon.svg",
   "settings": {
     "pauseBox": {
+      "type": "boolean",
+      "default": true
+    },
+    "coverLookup": {
       "type": "boolean",
       "default": true
     },
@@ -52,6 +56,11 @@
         "key": "pauseBox",
         "label": "Box pausieren, wenn das Handy spielt",
         "help": "Spielt die Box gerade etwas und das Handy beginnt zu spielen, hält die Box ihre Wiedergabe an (die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt."
+      },
+      {
+        "key": "coverLookup",
+        "label": "Cover im Internet suchen",
+        "help": "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb bei Apple (iTunes) nach dem Cover des Albums, das gerade spielt, und schickt dafür Interpret und Album. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers."
       },
       {
         "key": "pairMinutes",

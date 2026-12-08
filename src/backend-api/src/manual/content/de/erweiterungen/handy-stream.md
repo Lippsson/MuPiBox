@@ -21,7 +21,7 @@ Sobald das Handy gekoppelt ist, schließt die Box sich wieder; die Karte **Verbi
 
 ## Musik vom Handy hören
 
-Starte am Handy irgendeine Musik oder ein Video: Der Ton kommt aus dem Lautsprecher der Box. Das Display zeigt den Reiter **Handy**. Ein Tipp darauf öffnet eine Seite mit dem Namen des Geräts, dem Titel (wenn das Handy ihn mitschickt) und den Tasten **Zurück**, **Play/Pause** und **Weiter**, die das Handy steuern.
+Starte am Handy irgendeine Musik oder ein Video: Der Ton kommt aus dem Lautsprecher der Box. Das Display zeigt den Reiter **Handy**. Ein Tipp darauf öffnet eine Seite, die wie der Player aufgebaut ist: das **Cover**, Titel, Interpret und Album, der **Fortschritt**, die Tasten **Zurück**, **Play/Pause** und **Weiter** (sie steuern das Handy), die **Lautstärke** der Box mit **+** und **−** und die Liste der **gespielten Titel**. Ein Handy schickt per Bluetooth weder Cover noch Playlist, nur den aktuellen Titel: Das Cover sucht die Box deshalb bei Apple (iTunes) und schickt dafür Interpret und Album (abschaltbar mit **Cover im Internet suchen**); die Liste zeigt, was seit dem Verbinden gespielt wurde. Die Lautstärke ist die der Box, wie bei allem, was sie spielt.
 
 Spielte die Box selbst gerade etwas, hält sie ihre Wiedergabe an, sobald das Handy beginnt (die Stelle bleibt erhalten). Mit der Option **Box pausieren, wenn das Handy spielt** lässt sich das ausschalten; dann hörst du beides gemischt. Die Lautstärke stellst du am Handy und an der Box ein.
 
@@ -32,4 +32,5 @@ Entfernt sich das Handy oder wird Bluetooth ausgeschaltet, verschwindet der Reit
 | Einstellung | Wirkung |
 | --- | --- |
 | **Box pausieren, wenn das Handy spielt** | die eigene Wiedergabe der Box wird angehalten, sobald das Handy beginnt |
+| **Cover im Internet suchen** | die Box fragt bei Apple (iTunes) nach dem Cover des Albums, das gerade spielt (Interpret und Album gehen dorthin). Aus: ein Handy-Symbol statt des Covers |
 | **Koppeln: so lange sichtbar** | wie lange die Box nach dem Knopf (oder Taster) für neue Geräte sichtbar ist |

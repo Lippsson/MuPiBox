@@ -5,6 +5,8 @@
 const MAC = /^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/i
 
 /** How long the box is visible for new devices when the user asks for it (the choices of the setting "pairMinutes"). */
+/** How many percent a press of the volume keys changes the box's volume (the player's own step of +5 / -5). */
+const VOLUME_STEP = 5
 const PAIR_MINUTES = [1, 2, 5]
 const DEFAULT_PAIR_MINUTES = 2
 
@@ -13,6 +15,7 @@ function readConfig(settings) {
   const minutes = Number(settings?.pairMinutes)
   return {
     pauseBox: settings?.pauseBox !== false,
+    coverLookup: settings?.coverLookup !== false,
     pairMinutes: PAIR_MINUTES.includes(minutes) ? minutes : DEFAULT_PAIR_MINUTES,
   }
 }
@@ -76,6 +79,40 @@ function parseTrack(text) {
     return found ? found.replace(/\\(["\\])/g, '$1') : ''
   }
   return { title: pick('Title'), artist: pick('Artist'), album: pick('Album') }
+}
+
+/** `busctl get-property ... Position` ("u 135870", milliseconds) -> the position in ms, -1 when it is not a clear answer. */
+function parsePosition(text) {
+  const found = /^\s*u\s+(\d+)/.exec(String(text ?? ''))
+  return found ? Number(found[1]) : -1
+}
+
+/** The length of the track in ms from the Track property ("Duration" u 318000), 0 when it is not there. */
+function parseDuration(text) {
+  const found = /"Duration"\s+u\s+(\d+)/.exec(String(text ?? ''))
+  return found ? Number(found[1]) : 0
+}
+
+/** The same title again (a phone that says the track twice) is one entry; a track needs a title to be listed. */
+const trackKey = (track) => `${track?.artist ?? ''}|${track?.album ?? ''}|${track?.title ?? ''}`
+
+/** The list of what the phone played since it connected: the new track at the end, no twice in a row, at most `max` entries. */
+function addToHistory(list, track, max = 50) {
+  if (!track?.title) return list
+  if (list.length && trackKey(list[list.length - 1]) === trackKey(track)) return list
+  return [...list, { title: track.title, artist: track.artist ?? '', album: track.album ?? '' }].slice(-max)
+}
+
+/** The address that asks iTunes for the album art of a track (the search needs no key). */
+function coverUrl(track) {
+  const term = [track?.artist, track?.album || track?.title].filter(Boolean).join(' ').trim()
+  return term ? `https://itunes.apple.com/search?entity=album&limit=1&term=${encodeURIComponent(term)}` : null
+}
+
+/** The picture from an iTunes answer (a bigger size than the 100 px it names); '' when there is none. Only Apple's picture server counts. */
+function parseCover(json) {
+  const url = String(json?.results?.[0]?.artworkUrl100 ?? '')
+  return /^https:\/\/[a-z0-9-]+\.mzstatic\.com\//i.test(url) ? url.replace(/\/\d+x\d+bb\./, '/600x600bb.') : ''
 }
 
 /** Whether `pactl list short modules` already has a loopback that takes `sourceName` (PulseAudio's own policy module makes one). */
@@ -142,6 +179,7 @@ function statusRows(view) {
 
 module.exports = {
   MAC,
+  VOLUME_STEP,
   PAIR_MINUTES,
   DEFAULT_PAIR_MINUTES,
   readConfig,
@@ -152,6 +190,11 @@ module.exports = {
   deviceName,
   parseStatus,
   parseTrack,
+  parsePosition,
+  parseDuration,
+  addToHistory,
+  coverUrl,
+  parseCover,
   hasLoopback,
   parseModuleId,
   isPlaying,

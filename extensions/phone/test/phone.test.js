@@ -55,9 +55,9 @@ test('only a real MAC makes an object path', () => {
 })
 
 test('settings: odd values are the defaults', () => {
-  assert.deepEqual(logic.readConfig(undefined), { pauseBox: true, pairMinutes: 2 })
-  assert.deepEqual(logic.readConfig({ pauseBox: false, pairMinutes: 5 }), { pauseBox: false, pairMinutes: 5 })
-  assert.deepEqual(logic.readConfig({ pairMinutes: 9 }), { pauseBox: true, pairMinutes: 2 })
+  assert.deepEqual(logic.readConfig(undefined), { pauseBox: true, coverLookup: true, pairMinutes: 2 })
+  assert.deepEqual(logic.readConfig({ pauseBox: false, pairMinutes: 5 }), { pauseBox: false, coverLookup: true, pairMinutes: 5 })
+  assert.deepEqual(logic.readConfig({ pairMinutes: 9 }), { pauseBox: true, coverLookup: true, pairMinutes: 2 })
 })
 
 test('the phone plays when the sound flows or it says so itself', () => {
@@ -211,4 +211,68 @@ test('the status block says what is going on', () => {
   assert.equal(rows[0].value, 'Pixel')
   assert.equal(rows[2].value, 'Band – Song')
   assert.equal(logic.statusRows({ pairing: true, pairingLeft: 61, boxName: 'mupibox' })[0].label, 'Koppeln')
+})
+
+test('reads the position and the length of the track', () => {
+  assert.equal(logic.parsePosition('u 135870\n'), 135870)
+  assert.equal(logic.parsePosition('Failed'), -1)
+  assert.equal(logic.parseDuration('a{sv} 2 "Title" s "X" "Duration" u 318000'), 318000)
+  assert.equal(logic.parseDuration('a{sv} 1 "Title" s "X"'), 0)
+})
+
+test('the list of played tracks: new ones at the end, none twice in a row, no title no entry, at most 50', () => {
+  const a = { title: 'A', artist: 'X', album: 'Y' }
+  let list = logic.addToHistory([], a)
+  assert.deepEqual(list, [a])
+  assert.equal(logic.addToHistory(list, a), list)
+  assert.equal(logic.addToHistory(list, { title: '' }), list)
+  list = logic.addToHistory(list, { title: 'B', artist: 'X', album: 'Y' })
+  assert.deepEqual(list.map((t) => t.title), ['A', 'B'])
+  let long = []
+  for (let i = 0; i < 60; i++) long = logic.addToHistory(long, { title: `T${i}` })
+  assert.equal(long.length, 50)
+  assert.equal(long[49].title, 'T59')
+})
+
+test('the cover: the search address, and only Apple\'s picture server is believed', () => {
+  assert.match(logic.coverUrl({ artist: 'Hubert von Goisern', album: 'Eswaramoi' }), /^https:\/\/itunes\.apple\.com\/search\?.*term=Hubert%20von%20Goisern%20Eswaramoi$/)
+  assert.equal(logic.coverUrl({}), null)
+  const ok = { results: [{ artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/x/y/100x100bb.jpg' }] }
+  assert.equal(logic.parseCover(ok), 'https://is1-ssl.mzstatic.com/image/thumb/x/y/600x600bb.jpg')
+  assert.equal(logic.parseCover({ results: [{ artworkUrl100: 'https://evil.example/100x100bb.jpg' }] }), '')
+  assert.equal(logic.parseCover({ results: [] }), '')
+})
+
+test('the volume keys change the volume of the box through its player', async () => {
+  const t = setup({ sources: SOURCES, player: { currentPlayer: 'mplayer', playing: false, volume: 40 } })
+  await t.part.tick()
+  assert.equal((await t.call('get /now')).out.volume, 40)
+  assert.equal((await t.call('post /key', { body: { key: 'volup' } })).out.ok, true)
+  assert.ok(t.fetched.some((u) => u.startsWith('http://player/+5?src=phone')))
+  assert.equal((await t.call('get /now')).out.volume, 45)
+  await t.call('post /key', { body: { key: 'voldown' } })
+  assert.ok(t.fetched.some((u) => u.startsWith('http://player/-5?src=phone')))
+  assert.equal((await t.call('get /now')).out.volume, 40)
+  await t.part.stop()
+})
+
+test('the state carries the position, the length, the cover and the played tracks', async () => {
+  const t = setup({ sources: SOURCES })
+  await t.part.tick()
+  const { out } = await t.call('get /now')
+  assert.equal(out.title, 'Song')
+  assert.deepEqual(out.history, [{ title: 'Song', artist: 'Band', album: '' }])
+  assert.equal(typeof out.position, 'number')
+  assert.equal(out.cover, '')
+  await t.part.stop()
+})
+
+test('the display helpers: times and the position that goes on', async () => {
+  const d = await import('../display.js')
+  assert.equal(d.clockText(185000), '3:05')
+  assert.equal(d.clockText(-1), '')
+  assert.equal(d.positionNow({ position: 10000, duration: 60000, playing: true }, 2000), 12000)
+  assert.equal(d.positionNow({ position: 59000, duration: 60000, playing: true }, 5000), 60000)
+  assert.equal(d.positionNow({ position: 10000, duration: 60000, playing: false }, 5000), 10000)
+  assert.equal(d.positionNow({ position: -1 }, 1000), -1)
 })

@@ -36,6 +36,10 @@ exports.activate = (host) => {
 
   // ---- what is connected ---------------------------------------------------------------------------------------------------------
   let view = { connected: false, mac: '', name: '', playing: false, status: '', title: '', artist: '', album: '', source: '' }
+  let history = [] // what the phone played since it connected (title, artist, album)
+  const covers = new Map() // "artist|album" -> the picture's address ('' when there is none): asked once per album
+  let position = { ms: -1, duration: 0, at: 0 }
+  let volume = -1 // the volume of the box (percent), -1: not known yet
   let loopbackId = null // the module this part loaded (never one of PulseAudio's own)
   let boxName = ''
   let error = ''
@@ -76,12 +80,13 @@ exports.activate = (host) => {
     }
   }
 
-  const boxPlays = async () => {
+  // what the box's player says (null when it does not answer): what plays, and the volume of the box
+  const readLocal = async () => {
     try {
       const response = await request(`${host.playerUrl}/local`, { signal: AbortSignal.timeout(4000) })
-      return response.ok ? logic.isPlaying(await response.json()) : false
+      return response.ok ? await response.json() : null
     } catch {
-      return false
+      return null
     }
   }
 
@@ -90,15 +95,38 @@ exports.activate = (host) => {
     return base ? `${base}/player0` : null
   }
 
+  const NO_TRACK = { status: '', title: '', artist: '', album: '', position: -1, duration: 0 }
   const readPlayer = async (mac) => {
     const path = player(mac)
-    if (!path) return { status: '', title: '', artist: '', album: '' }
+    if (!path) return NO_TRACK
     const status = await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Status')
     // (a phone without AVRCP has no player: nothing to ask for the track)
-    if (!status.ok) return { status: '', title: '', artist: '', album: '' }
-    const track = await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Track')
-    return { status: logic.parseStatus(status.stdout), ...logic.parseTrack(track.ok ? track.stdout : '') }
+    if (!status.ok) return NO_TRACK
+    const [track, at] = await Promise.all([
+      busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Track'),
+      busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Position'),
+    ])
+    const text = track.ok ? track.stdout : ''
+    return { status: logic.parseStatus(status.stdout), ...logic.parseTrack(text), duration: logic.parseDuration(text), position: at.ok ? logic.parsePosition(at.stdout) : -1 }
   }
+
+  // The picture of the album: a phone sends none over Bluetooth, so the box asks iTunes once for each album (setting "coverLookup").
+  // The answer is not waited for: the picture comes with a later pass.
+  const lookupCover = (track) => {
+    const key = `${track.artist}|${track.album || track.title}`
+    if (!config.coverLookup || covers.has(key) || !track.title) return
+    const url = logic.coverUrl(track)
+    if (!url) return
+    covers.set(key, '')
+    if (covers.size > 100) covers.delete(covers.keys().next().value)
+    request(url, { signal: AbortSignal.timeout(8000) })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json) => {
+        if (json) covers.set(key, logic.parseCover(json))
+      })
+      .catch(() => covers.delete(key))
+  }
+  const coverOf = (track) => covers.get(`${track.artist}|${track.album || track.title}`) ?? ''
 
   const pass = async () => {
     try {
@@ -115,8 +143,12 @@ exports.activate = (host) => {
         if (view.connected) log.info(`[phone] ${view.name || view.mac} is gone`)
         await unloadLoopback()
         view = { connected: false, mac: '', name: '', playing: false, status: '', title: '', artist: '', album: '', source: '' }
+        history = []
+        position = { ms: -1, duration: 0, at: 0 }
         return
       }
+      const local = await readLocal()
+      if (Number.isFinite(local?.volume)) volume = local.volume
       const now = await readPlayer(source.mac)
       let name = view.mac === source.mac ? view.name : ''
       if (!name) {
@@ -127,9 +159,12 @@ exports.activate = (host) => {
       await ensureLoopback(source)
       const playing = logic.isPhonePlaying(source, now.status)
       const started = playing && !view.playing
+      history = logic.addToHistory(history, now)
+      lookupCover(now)
+      position = { ms: now.position, duration: now.duration, at: clock() }
       view = { connected: true, mac: source.mac, name, playing, status: now.status, title: now.title, artist: now.artist, album: now.album, source: source.name }
       // The phone starts: the box's own player makes way (it is paused, not stopped - the place is kept)
-      if (started && config.pauseBox && (await boxPlays())) await askPlayer('pause')
+      if (started && config.pauseBox && logic.isPlaying(local)) await askPlayer('pause')
     } catch (err) {
       log.warn(`[phone] ${String(err?.message ?? err)}`)
     }
@@ -138,6 +173,13 @@ exports.activate = (host) => {
 
   // ---- the keys of the phone ------------------------------------------------------------------------------------------------------
   const press = async (key) => {
+    // (the box's volume is the same for everything it plays - the phone's sound goes through the same speaker)
+    if (key === 'volup' || key === 'voldown') {
+      const step = key === 'volup' ? logic.VOLUME_STEP : -logic.VOLUME_STEP
+      const done = await askPlayer(step > 0 ? `+${step}` : String(step))
+      if (done && volume >= 0) volume = Math.min(100, Math.max(0, volume + step))
+      return done
+    }
     const method = KEYS[String(key)]
     if (!method || !view.connected) return false
     const path = player(view.mac)
@@ -235,6 +277,11 @@ exports.activate = (host) => {
       pairing: pairing !== null,
       pairingLeft: pairingLeft(),
       boxName: name,
+      volume,
+      position: position.ms,
+      duration: position.duration,
+      cover: coverOf(view),
+      history,
       error,
     }
   }

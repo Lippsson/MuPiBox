@@ -21,7 +21,7 @@ Så fort mobilen är ihopparad stänger boxen igen; kortet **Verbindung** (anslu
 
 ## Lyssna på mobilen
 
-Starta valfri musik eller video på mobilen: ljudet kommer ur boxens högtalare. Displayen visar fliken **Handy**. Ett tryck öppnar en sida med enhetens namn, titeln (om mobilen skickar den) och knapparna **Föregående**, **Spela/Paus** och **Nästa**, som styr mobilen.
+Starta valfri musik eller video på mobilen: ljudet kommer ur boxens högtalare. Displayen visar fliken **Handy**. Ett tryck öppnar en sida som är byggd som spelaren: **omslaget**, titel, artist och album, **förloppet**, knapparna **Föregående**, **Spela/Paus** och **Nästa** (de styr mobilen), boxens **volym** med **+** och **−** och listan över **spelade låtar**. En mobil skickar varken omslag eller spellista via Bluetooth, bara aktuell låt: boxen slår därför upp omslaget hos Apple (iTunes) och skickar artist och album dit (kan stängas av med **Cover im Internet suchen**); listan visar vad som spelats sedan mobilen anslöt. Volymen är boxens, som för allt den spelar.
 
 Om boxen själv spelade pausar den sin uppspelning när mobilen börjar (platsen behålls). Alternativet **Box pausieren, wenn das Handy spielt** stänger av det; då hör du båda blandat. Ställ in volymen på mobilen och på boxen.
 
@@ -32,4 +32,5 @@ När mobilen går ur räckhåll eller Bluetooth stängs av försvinner fliken.
 | Inställning | Verkan |
 | --- | --- |
 | **Box pausieren, wenn das Handy spielt** | boxens egen uppspelning pausas så fort mobilen börjar |
+| **Cover im Internet suchen** | boxen frågar Apple (iTunes) efter omslaget till albumet som spelas (artist och album skickas dit). Av: en mobilsymbol i stället för omslaget |
 | **Koppeln: so lange sichtbar** | hur länge boxen är synlig för nya enheter efter knappen |
