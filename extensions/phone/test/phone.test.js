@@ -261,6 +261,9 @@ test('the display helpers: times and the position that goes on', async () => {
   assert.equal(d.positionNow({ position: 59000, duration: 60000, playing: true }, 5000), 60000)
   assert.equal(d.positionNow({ position: 10000, duration: 60000, playing: false }, 5000), 10000)
   assert.equal(d.positionNow({ position: -1 }, 1000), -1)
+  assert.equal(d.queueCount({ items: [{}, {}, {}], current: 1 }), '2 / 3')
+  assert.equal(d.queueCount({ items: [{}, {}], current: -1 }), '2')
+  assert.equal(d.queueCount({ items: [], current: -1 }), '')
 })
 
 const B = '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/player0/NowPlaying/'

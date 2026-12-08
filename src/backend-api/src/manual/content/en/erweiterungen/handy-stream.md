@@ -23,7 +23,7 @@ As soon as the phone is paired, the box closes again; the card **Verbindung** (c
 
 Start any music or video on the phone: the sound comes from the speaker of the box. The display shows the tab **Handy**. A tap on it opens a page built like the player: the **cover**, title, artist and album, the **progress**, the keys **Previous**, **Play/Pause** and **Next** (they control the phone) and the **volume** of the box with **+** and **−**. A phone sends no cover over Bluetooth: the box therefore looks it up at Apple (iTunes), sending artist and album (can be switched off with **Search cover on the internet**). The volume is that of the box, as for everything it plays.
 
-On the right is the phone's **queue**; a tap on a track plays it on the phone. It appears only when the box can read the list: that works with an Android phone and a **patched Bluetooth service** (`tools/bluez-browse` in the source: `sudo bash install.sh`; undo with `--remove`). Without it the page is as above, just without the list.
+A button on the bottom edge of the cover shows the number of tracks (for example "3 / 12"): it opens the phone's **queue** in a window of its own, built like the track list of an album; a tap on a track plays it on the phone, **Close** goes back. The button appears only when the box can read the list: that works with an Android phone and a **patched Bluetooth service** (`tools/bluez-browse` in the source: `sudo bash install.sh`; undo with `--remove`). Without it the page is as above, just without the list.
 
 If the box itself was playing, it pauses its playback as soon as the phone starts (the place is kept). The option **Pause the box when the phone plays** turns that off; you then hear both mixed. Set the volume on the phone and on the box.
 

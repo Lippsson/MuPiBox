@@ -23,7 +23,7 @@ Så fort mobilen är ihopparad stänger boxen igen; kortet **Verbindung** (anslu
 
 Starta valfri musik eller video på mobilen: ljudet kommer ur boxens högtalare. Displayen visar fliken **Handy**. Ett tryck öppnar en sida som är byggd som spelaren: **omslaget**, titel, artist och album, **förloppet**, knapparna **Föregående**, **Spela/Paus** och **Nästa** (de styr mobilen) och boxens **volym** med **+** och **−**. En mobil skickar inget omslag via Bluetooth: boxen slår därför upp det hos Apple (iTunes) och skickar artist och album dit (kan stängas av med **Cover im Internet suchen**). Volymen är boxens, som för allt den spelar.
 
-Till höger står mobilens **kö**; ett tryck på ett spår spelar det på mobilen. Den visas bara när boxen kan läsa listan: det går med en Android-mobil och en **patchad Bluetooth-tjänst** (`tools/bluez-browse` i källkoden: `sudo bash install.sh`; ångra med `--remove`). Utan den är sidan som ovan, bara utan listan.
+En knapp på omslagets nedre kant visar antalet spår (till exempel „3 / 12“): den öppnar mobilens **kö** i ett eget fönster, uppbyggt som ett albums spårlista; ett tryck på ett spår spelar det på mobilen, **Stäng** går tillbaka. Knappen visas bara när boxen kan läsa listan: det går med en Android-mobil och en **patchad Bluetooth-tjänst** (`tools/bluez-browse` i källkoden: `sudo bash install.sh`; ångra med `--remove`). Utan den är sidan som ovan, bara utan listan.
 
 Om boxen själv spelade pausar den sin uppspelning när mobilen börjar (platsen behålls). Alternativet **Box pausieren, wenn das Handy spielt** stänger av det; då hör du båda blandat. Ställ in volymen på mobilen och på boxen.
 
