@@ -1,0 +1,212 @@
+// node --test extensions/phone/test
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { EventEmitter } = require('node:events')
+const logic = require('../logic.js')
+const api = require('../api.js')
+
+const SOURCES = `Source #1
+	State: SUSPENDED
+	Name: alsa_output.platform-soc_sound.stereo-fallback.monitor
+	Description: Monitor of Built-in Audio
+Source #7
+	State: RUNNING
+	Name: bluez_source.AA_BB_CC_DD_EE_FF.a2dp_source
+	Description: Pixel 8
+Source #8
+	State: IDLE
+	Name: bluez_output.11_22_33_44_55_66.1.monitor
+	Description: Monitor of Headphones
+`
+
+test('finds the phone among the sources and ignores monitors', () => {
+  const found = logic.parseSources(SOURCES)
+  assert.equal(found.length, 1)
+  assert.deepEqual(found[0], { name: 'bluez_source.AA_BB_CC_DD_EE_FF.a2dp_source', mac: 'AA:BB:CC:DD:EE:FF', description: 'Pixel 8', state: 'RUNNING' })
+  assert.deepEqual(logic.parseSources(''), [])
+  assert.equal(logic.parseSources('Source #3\n\tName: bluez_input.AA_BB_CC_DD_EE_FF.0\n\tState: IDLE\n')[0].mac, 'AA:BB:CC:DD:EE:FF')
+})
+
+test('reads the name and the state of a device', () => {
+  const info = logic.parseInfo('Device AA:BB:CC:DD:EE:FF (public)\n\tName: Pixel\n\tAlias: Annas Handy\n\tIcon: phone\n\tPaired: yes\n\tConnected: yes\n')
+  assert.deepEqual(info, { name: 'Annas Handy', icon: 'phone', connected: true, paired: true })
+  assert.equal(logic.deviceName({ name: '' }, { description: 'AA-BB-CC-DD-EE-FF', mac: 'AA:BB:CC:DD:EE:FF' }), 'AA:BB:CC:DD:EE:FF')
+  assert.equal(logic.deviceName({ name: '' }, { description: 'Pixel 8', mac: 'x' }), 'Pixel 8')
+})
+
+test('reads the status and the track from busctl', () => {
+  assert.equal(logic.parseStatus('s "playing"\n'), 'playing')
+  assert.equal(logic.parseStatus('Failed'), '')
+  const track = logic.parseTrack('a{sv} 3 "Title" s "Let \\"It\\" Be" "Artist" s "The Beatles" "Duration" u 243000')
+  assert.deepEqual(track, { title: 'Let "It" Be', artist: 'The Beatles', album: '' })
+})
+
+test('knows a loopback that already takes the phone, and the id of a new one', () => {
+  const modules = '12\tmodule-loopback\tsource=bluez_source.AA_BB_CC_DD_EE_FF.a2dp_source sink=alsa_output.x\n'
+  assert.equal(logic.hasLoopback(modules, 'bluez_source.AA_BB_CC_DD_EE_FF.a2dp_source'), true)
+  assert.equal(logic.hasLoopback(modules, 'bluez_source.11_22_33_44_55_66.a2dp_source'), false)
+  assert.equal(logic.parseModuleId('27\n'), 27)
+  assert.equal(logic.parseModuleId('Failure: Module initialization failed'), null)
+})
+
+test('only a real MAC makes an object path', () => {
+  assert.equal(logic.devicePath('aa:bb:cc:dd:ee:ff'), '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF')
+  assert.equal(logic.devicePath('../../x'), null)
+})
+
+test('settings: odd values are the defaults', () => {
+  assert.deepEqual(logic.readConfig(undefined), { pauseBox: true, pairMinutes: 2 })
+  assert.deepEqual(logic.readConfig({ pauseBox: false, pairMinutes: 5 }), { pauseBox: false, pairMinutes: 5 })
+  assert.deepEqual(logic.readConfig({ pairMinutes: 9 }), { pauseBox: true, pairMinutes: 2 })
+})
+
+test('the phone plays when the sound flows or it says so itself', () => {
+  assert.equal(logic.isPhonePlaying({ state: 'RUNNING' }, ''), true)
+  assert.equal(logic.isPhonePlaying({ state: 'IDLE' }, 'playing'), true)
+  assert.equal(logic.isPhonePlaying({ state: 'IDLE' }, 'paused'), false)
+  assert.equal(logic.isPhonePlaying(undefined, 'playing'), false)
+})
+
+// ---- the API part with pretend commands -------------------------------------------------------------------------------------------
+
+function setup({ sources = '', status = 's "playing"', player = { currentPlayer: 'mplayer', playing: false }, modules = '', settings: initial = {} } = {}) {
+  const calls = []
+  const state = { sources, status, modules }
+  const exec = (cmd, args, _opts, done) => {
+    calls.push([cmd, ...args])
+    const key = `${cmd} ${args.join(' ')}`
+    let out = ''
+    let fail = false
+    if (key === 'pactl list sources') out = state.sources
+    else if (key === 'pactl list short modules') out = state.modules
+    else if (cmd === 'pactl' && args[0] === 'load-module') out = '31\n'
+    else if (cmd === 'bluetoothctl' && args[0] === 'info') out = 'Alias: Pixel\nConnected: yes\n'
+    else if (cmd === 'bluetoothctl' && args[0] === 'show') out = 'Controller 2C\n\tAlias: mupibox\n'
+    else if (cmd === 'busctl' && args.includes('Status')) out = state.status
+    else if (cmd === 'busctl' && args.includes('Track')) out = 'a{sv} 2 "Title" s "Song" "Artist" s "Band"'
+    else if (cmd === 'busctl' && args[1] === 'call') out = ''
+    setImmediate(() => done(fail ? new Error('x') : null, out))
+  }
+  const fetched = []
+  const fetch = async (url) => {
+    fetched.push(String(url))
+    return { ok: true, json: async () => player }
+  }
+  const procs = []
+  const spawn = () => {
+    const proc = new EventEmitter()
+    proc.written = ''
+    proc.stdin = { write: (t) => (proc.written += t), end() {} }
+    proc.stdout = new EventEmitter()
+    proc.kill = () => proc.emit('exit')
+    procs.push(proc)
+    return proc
+  }
+  const routes = {}
+  const settings = initial
+  const host = {
+    playerUrl: 'http://player',
+    settings: () => settings,
+    log: { info() {}, debug() {}, warn() {} },
+    deps: { execFile: exec, fetch, spawn },
+    route: (method, sub, handler, options) => (routes[`${method} ${sub}`] = { handler, options }),
+    say: async (t) => (host.said = t),
+    config: () => ({ mupibox: { ttsLanguage: 'en', host: 'MuPiBox' } }),
+  }
+  const part = api.activate(host)
+  const call = async (key, req = {}) => {
+    let out
+    const res = { json: (v) => (out = v), status: (c) => ((res.code = c), res) }
+    await routes[key].handler({ body: {}, query: {}, headers: {}, socket: { remoteAddress: '127.0.0.1', localPort: 8200 }, ...req }, res)
+    return { out, code: res.code }
+  }
+  return { part, call, routes, calls, fetched, state, procs, host }
+}
+
+test('nothing connected: no tab, no loop', async () => {
+  const t = setup()
+  await t.part.tick()
+  assert.equal((await t.call('get /now')).out.connected, false)
+  await t.part.stop()
+})
+
+test('a phone appears: connected, named, a loop is loaded, the box pauses when it plays', async () => {
+  const t = setup({ sources: SOURCES, player: { currentPlayer: 'mplayer', playing: true } })
+  await t.part.tick()
+  const { out } = await t.call('get /now')
+  assert.equal(out.connected, true)
+  assert.equal(out.name, 'Pixel')
+  assert.equal(out.playing, true)
+  assert.equal(out.title, 'Song')
+  assert.equal(out.boxName, 'mupibox')
+  assert.ok(t.calls.some((c) => c[0] === 'pactl' && c[1] === 'load-module' && c[3] === 'source=bluez_source.AA_BB_CC_DD_EE_FF.a2dp_source'))
+  assert.ok(t.fetched.some((u) => u.startsWith('http://player/pause')), 'the box player was paused')
+  await t.part.stop()
+})
+
+test('does not pause the box when the setting is off, nor load a loop PulseAudio already made', async () => {
+  const t = setup({ sources: SOURCES, player: { currentPlayer: 'mplayer', playing: true }, settings: { pauseBox: false }, modules: '9\tmodule-loopback\tsource=bluez_source.AA_BB_CC_DD_EE_FF.a2dp_source\n' })
+  await t.part.tick()
+  assert.ok(!t.calls.some((c) => c[1] === 'load-module'))
+  assert.ok(!t.fetched.some((u) => u.includes('/pause')))
+  await t.part.stop()
+})
+
+test('the phone goes: the tab is gone and our own loop is unloaded', async () => {
+  const t = setup({ sources: SOURCES })
+  await t.part.tick()
+  t.state.sources = ''
+  await t.part.tick()
+  assert.equal((await t.call('get /now')).out.connected, false)
+  assert.ok(t.calls.some((c) => c[0] === 'pactl' && c[1] === 'unload-module' && c[2] === '31'))
+  await t.part.stop()
+})
+
+test('a key goes to the phone over AVRCP, an unknown key does not', async () => {
+  const t = setup({ sources: SOURCES })
+  await t.part.tick()
+  assert.equal((await t.call('post /key', { body: { key: 'next' } })).out.ok, true)
+  assert.ok(t.calls.some((c) => c[0] === 'busctl' && c.includes('Next') && c.includes('/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/player0')))
+  assert.equal((await t.call('post /key', { body: { key: 'rm -rf' } })).out.ok, false)
+  await t.part.stop()
+})
+
+test('pairing: opens with a no-input agent, trusts the new device, closes again', async () => {
+  const t = setup()
+  assert.equal(t.routes['post /pair'].options?.session, true)
+  const { out } = await t.call('post /pair')
+  assert.equal(out.ok, true)
+  const proc = t.procs[0]
+  assert.match(proc.written, /agent NoInputNoOutput/)
+  assert.match(proc.written, /discoverable on/)
+  assert.match(proc.written, /system-alias MuPiBox\n/)
+  assert.equal(logic.visibleName('x; rm'), null)
+  assert.equal((await t.call('get /now')).out.pairing, true)
+  proc.stdout.emit('data', '\x1b[0;94m[CHG]\x1b[0m Device 11:22:33:44:55:66 Paired: yes\n')
+  assert.match(proc.written, /trust 11:22:33:44:55:66/)
+  proc.stdout.emit('data', '[agent] Confirm passkey 123456 (yes/no): ')
+  proc.stdout.emit('data', '\n')
+  assert.match(proc.written, /yes\n/)
+  await t.part.stop()
+  assert.match(proc.written, /discoverable off/)
+  assert.equal((await t.call('get /now')).out.pairing, false)
+})
+
+test('the button of the box: only from the box itself, and it says it is ready', async () => {
+  const t = setup()
+  assert.equal((await t.call('post /pairbox', { socket: { remoteAddress: '192.168.1.5', localPort: 8200 } })).code, 403)
+  assert.equal(t.procs.length, 0)
+  assert.equal((await t.call('post /pairbox', { headers: { 'x-forwarded-for': '1.2.3.4' } })).code, 403)
+  assert.equal((await t.call('post /pairbox', { socket: { remoteAddress: '127.0.0.1', localPort: 8201 } })).code, 403)
+  assert.equal((await t.call('post /pairbox')).out.ok, true)
+  assert.equal(t.host.said, 'Bluetooth is ready')
+  await t.part.stop()
+})
+
+test('the status block says what is going on', () => {
+  assert.deepEqual(logic.statusRows({ connected: false }), [{ label: 'Gerät', value: 'Kein Handy verbunden', tone: 'warn' }])
+  const rows = logic.statusRows({ connected: true, name: 'Pixel', playing: true, title: 'Song', artist: 'Band' })
+  assert.equal(rows[0].value, 'Pixel')
+  assert.equal(rows[2].value, 'Band – Song')
+  assert.equal(logic.statusRows({ pairing: true, pairingLeft: 61, boxName: 'mupibox' })[0].label, 'Koppeln')
+})

@@ -1,0 +1,302 @@
+// Phone stream, API part (runs in the server of the box): a phone (or tablet, laptop) that is connected over Bluetooth as the
+// sender of audio is noticed, its sound is routed to the box's speaker, and the display gets a tab for it while it is there.
+//
+//   pairing               ->  POST /pair (the page, with the login), POST /pairbox (a button of the box: only from the box itself)
+//   what is connected     ->  `pactl list sources`: bluez_source.<MAC>.a2dp_source, every 2 s
+//   the sound             ->  PulseAudio's own policy module loops it to the speaker; when there is no such loop, one is loaded here
+//   the keys of the phone ->  AVRCP over BlueZ's D-Bus (busctl): play, pause, next, previous, and what the phone says it plays
+//   the box's own player  ->  paused when the phone starts to play (setting "pauseBox")
+'use strict'
+
+const { execFile, spawn } = require('node:child_process')
+const logic = require('./logic.js')
+
+const TICK_MS = 2000
+const COMMAND_MS = 6000
+const KEYS = { play: 'Play', pause: 'Pause', next: 'Next', prev: 'Previous', previous: 'Previous', stop: 'Stop' }
+
+exports.activate = (host) => {
+  const log = host.log ?? console
+  const deps = host.deps ?? {}
+  const exec = deps.execFile ?? execFile
+  const start = deps.spawn ?? spawn
+  const request = deps.fetch ?? fetch
+  const clock = deps.now ?? Date.now
+  const settingsNow = () => logic.readConfig(typeof host.settings === 'function' ? host.settings() : {})
+  let config = settingsNow()
+
+  const run = (cmd, args, env) =>
+    new Promise((resolve) => {
+      exec(cmd, args, { timeout: COMMAND_MS, maxBuffer: 1024 * 1024, env: { ...process.env, ...env, LC_ALL: 'C' } }, (err, stdout) =>
+        resolve({ ok: !err, stdout: String(stdout ?? '') }),
+      )
+    })
+  const pactl = (...args) => run('pactl', args)
+  const busctl = (...args) => run('busctl', ['--system', ...args])
+
+  // ---- what is connected ---------------------------------------------------------------------------------------------------------
+  let view = { connected: false, mac: '', name: '', playing: false, status: '', title: '', artist: '', album: '', source: '' }
+  let loopbackId = null // the module this part loaded (never one of PulseAudio's own)
+  let boxName = ''
+  let error = ''
+  let pairing = null // { until, proc, timer }
+  let ticking = null // the pass that is running (a second ask gets the same one)
+
+  const adapterName = async () => {
+    if (boxName) return boxName
+    const shown = await run('bluetoothctl', ['show'])
+    boxName = /^\s*Alias:\s*(.+?)\s*$/m.exec(shown.stdout)?.[1] ?? ''
+    return boxName
+  }
+
+  const unloadLoopback = async () => {
+    if (loopbackId === null) return
+    const id = loopbackId
+    loopbackId = null
+    await pactl('unload-module', String(id))
+  }
+
+  // The loop from the phone to the speaker: PulseAudio's module-bluetooth-policy makes one on its own; only when there is none,
+  // this part loads one (and removes it when the phone goes).
+  const ensureLoopback = async (source) => {
+    if (loopbackId !== null) return
+    const modules = await pactl('list', 'short', 'modules')
+    if (!modules.ok || logic.hasLoopback(modules.stdout, source.name)) return
+    const loaded = await pactl('load-module', 'module-loopback', `source=${source.name}`, 'latency_msec=150')
+    loopbackId = loaded.ok ? logic.parseModuleId(loaded.stdout) : null
+    if (loopbackId === null) log.warn(`[phone] no loopback for ${source.name}`)
+  }
+
+  const askPlayer = async (command) => {
+    try {
+      const response = await request(`${host.playerUrl}/${command}?src=phone`, { signal: AbortSignal.timeout(4000) })
+      return response.ok
+    } catch {
+      return false
+    }
+  }
+
+  const boxPlays = async () => {
+    try {
+      const response = await request(`${host.playerUrl}/local`, { signal: AbortSignal.timeout(4000) })
+      return response.ok ? logic.isPlaying(await response.json()) : false
+    } catch {
+      return false
+    }
+  }
+
+  const player = (mac) => {
+    const base = logic.devicePath(mac)
+    return base ? `${base}/player0` : null
+  }
+
+  const readPlayer = async (mac) => {
+    const path = player(mac)
+    if (!path) return { status: '', title: '', artist: '', album: '' }
+    const status = await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Status')
+    // (a phone without AVRCP has no player: nothing to ask for the track)
+    if (!status.ok) return { status: '', title: '', artist: '', album: '' }
+    const track = await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Track')
+    return { status: logic.parseStatus(status.stdout), ...logic.parseTrack(track.ok ? track.stdout : '') }
+  }
+
+  const pass = async () => {
+    try {
+      const listed = await pactl('list', 'sources')
+      if (!listed.ok) {
+        // (no PulseAudio: nothing to listen to)
+        error = 'PulseAudio antwortet nicht'
+        view = { ...view, connected: false, playing: false }
+        return
+      }
+      error = ''
+      const source = logic.parseSources(listed.stdout)[0]
+      if (!source) {
+        if (view.connected) log.info(`[phone] ${view.name || view.mac} is gone`)
+        await unloadLoopback()
+        view = { connected: false, mac: '', name: '', playing: false, status: '', title: '', artist: '', album: '', source: '' }
+        return
+      }
+      const now = await readPlayer(source.mac)
+      let name = view.mac === source.mac ? view.name : ''
+      if (!name) {
+        const info = logic.parseInfo((await run('bluetoothctl', ['info', source.mac])).stdout)
+        name = logic.deviceName(info, source)
+        log.info(`[phone] ${name} (${source.mac}) is connected`)
+      }
+      await ensureLoopback(source)
+      const playing = logic.isPhonePlaying(source, now.status)
+      const started = playing && !view.playing
+      view = { connected: true, mac: source.mac, name, playing, status: now.status, title: now.title, artist: now.artist, album: now.album, source: source.name }
+      // The phone starts: the box's own player makes way (it is paused, not stopped - the place is kept)
+      if (started && config.pauseBox && (await boxPlays())) await askPlayer('pause')
+    } catch (err) {
+      log.warn(`[phone] ${String(err?.message ?? err)}`)
+    }
+  }
+  const tick = () => (ticking ??= pass().finally(() => (ticking = null)))
+
+  // ---- the keys of the phone ------------------------------------------------------------------------------------------------------
+  const press = async (key) => {
+    const method = KEYS[String(key)]
+    if (!method || !view.connected) return false
+    const path = player(view.mac)
+    if (!path) return false
+    const sent = await busctl('call', 'org.bluez', path, 'org.bluez.MediaPlayer1', method)
+    if (sent.ok) setTimeout(() => void tick(), 400)
+    return sent.ok
+  }
+
+  // ---- pairing --------------------------------------------------------------------------------------------------------------------
+  const pairingLeft = () => (pairing ? Math.max(0, Math.round((pairing.until - clock()) / 1000)) : 0)
+
+  const stopPairing = () => {
+    if (!pairing) return
+    const { proc, timer } = pairing
+    pairing = null
+    clearTimeout(timer)
+    try {
+      proc.stdin.write('discoverable off\npairable off\nquit\n')
+      proc.stdin.end()
+    } catch {
+      // already gone
+    }
+    setTimeout(() => proc.kill(), 2500).unref?.()
+  }
+
+  // The box answers "just works" (no screen, no keys) and trusts whatever pairs with it, so that it connects by itself next time.
+  const startPairing = () => {
+    if (pairing) {
+      // (asked again: the time begins anew)
+      clearTimeout(pairing.timer)
+      pairing.until = clock() + config.pairMinutes * 60000
+      pairing.timer = setTimeout(stopPairing, config.pairMinutes * 60000)
+      return true
+    }
+    let proc
+    try {
+      proc = start('bluetoothctl', [], { stdio: ['pipe', 'pipe', 'ignore'] })
+    } catch (err) {
+      log.warn(`[phone] bluetoothctl: ${String(err?.message ?? err)}`)
+      return false
+    }
+    proc.on('error', (err) => {
+      log.warn(`[phone] bluetoothctl: ${String(err?.message ?? err)}`)
+      if (pairing?.proc === proc) stopPairing()
+    })
+    proc.on('exit', () => {
+      if (pairing?.proc === proc) {
+        clearTimeout(pairing.timer)
+        pairing = null
+      }
+    })
+    let buffer = ''
+    proc.stdout?.on('data', (chunk) => {
+      buffer += String(chunk)
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+      for (const raw of lines) {
+        // (bluetoothctl writes colours and control characters even into a pipe)
+        const line = raw.replace(/\x1b\[[0-9;]*[A-Za-z]|[\x00-\x08\x0b-\x1f]/g, '').trim()
+        const paired = /Device ((?:[0-9A-F]{2}:){5}[0-9A-F]{2}) Paired: yes/i.exec(line)?.[1]
+        if (paired) {
+          log.info(`[phone] ${paired} paired`)
+          proc.stdin.write(`trust ${paired}\n`)
+          // (a moment for the phone to finish before the box goes invisible again)
+          setTimeout(stopPairing, 6000).unref?.()
+        } else if (/Confirm passkey|Request confirmation|Authorize service|Request authorization/i.test(line)) {
+          proc.stdin.write('yes\n')
+        }
+      }
+    })
+    const ms = config.pairMinutes * 60000
+    pairing = { until: clock() + ms, proc, timer: setTimeout(stopPairing, ms) }
+    pairing.timer.unref?.()
+    // (a phone lists "DietPi" otherwise: the name of the box in its settings is the one the user knows)
+    const shown = logic.visibleName(host.config?.()?.mupibox?.host)
+    if (shown) boxName = shown
+    proc.stdin.write(`power on\n${shown ? `system-alias ${shown}\n` : ''}agent NoInputNoOutput\ndefault-agent\npairable on\ndiscoverable on\n`)
+    log.info(`[phone] pairing open for ${config.pairMinutes} min`)
+    return true
+  }
+
+  // ---- the routes -----------------------------------------------------------------------------------------------------------------
+  const stateBody = async () => {
+    const name = await adapterName()
+    return {
+      connected: view.connected,
+      mac: view.mac,
+      name: view.name,
+      playing: view.playing,
+      status: view.status,
+      title: view.title,
+      artist: view.artist,
+      album: view.album,
+      pairing: pairing !== null,
+      pairingLeft: pairingLeft(),
+      boxName: name,
+      error,
+    }
+  }
+
+  // the state of the status block (page)
+  host.route(
+    'get',
+    '/state',
+    async (_req, res) => {
+      const body = await stateBody()
+      res.json({ ...body, rows: logic.statusRows(body) })
+    },
+    { session: true },
+  )
+  // the same for the display (on the box's own network, as the other tabs have it)
+  host.route('get', '/now', async (_req, res) => res.json(await stateBody()))
+
+  host.route(
+    'post',
+    '/pair',
+    (_req, res) => {
+      const ok = startPairing()
+      res.json(ok ? { ok: true, message: `Die Box ist ${config.pairMinutes} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.` } : { ok: false, message: 'Bluetooth lässt sich nicht öffnen' })
+    },
+    { session: true },
+  )
+  // The same for a button of the box (the buttons extension): not behind the login, but only from the box itself
+  const fromTheBox = (req) => {
+    const from = String(req.socket?.remoteAddress ?? '')
+    // (the box's web server proxies to 8201: never from there, whatever header it sets)
+    return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(from) && !req.headers['x-forwarded-for'] && req.socket?.localPort !== 8201
+  }
+  host.route('post', '/pairbox', (req, res) => {
+    if (!fromTheBox(req)) return res.status(403).json({ ok: false })
+    const ok = startPairing()
+    if (ok) void host.say?.(logic.readyText(host.config?.()?.mupibox?.ttsLanguage))
+    res.json({ ok })
+  })
+
+  // the keys of the display: play, pause, next, previous
+  host.route('post', '/key', async (req, res) => {
+    const ok = await press(req.body?.key ?? req.query?.key)
+    res.json({ ok })
+  })
+
+  host.onSettings?.((settings) => {
+    config = logic.readConfig(settings)
+  })
+
+  // ---- start and end --------------------------------------------------------------------------------------------------------------
+  void tick()
+  const timer = setInterval(() => void tick(), TICK_MS)
+  timer.unref?.()
+
+  return {
+    tick,
+    state: stateBody,
+    // (the extension is switched off or removed: no loop, no open pairing)
+    stop: async () => {
+      clearInterval(timer)
+      stopPairing()
+      await unloadLoopback()
+    },
+  }
+}

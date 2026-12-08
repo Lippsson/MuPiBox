@@ -4,6 +4,11 @@
 <ul id='ulnews' class='ulnews'>
 <li id='linews' class='linews'>MuPiHAT: the warning sound while the battery is low can be chosen on the Volume page (card "Ausschalten"): every minute as before, every 5 minutes, only once (again after the next charge) or off. The box still switches itself off safely when the battery is empty.</li>
 </ul>
+<b>Extensions</b>
+</ul>
+<ul id='ulnews' class='ulnews'>
+<li id='linews' class='linews'>New extension "Handy-Stream" (phone stream): a phone, tablet or laptop paired over Bluetooth plays its music through the speaker of the box. While it is connected, the display shows the tab "Handy" with the device, the title and the keys previous, play/pause and next; the box pauses its own playback when the phone starts (can be switched off). Pairing: the button "Handy koppeln" in the extension's settings, or a hardware button with the new Buttons action "(Handy-Stream) Handy koppeln" (Buttons &amp; GPIO Input 1.9.0).</li>
+</ul>
 <h3>DEV 5.1.4 - changes compared to 5.1.3</h3>
 <b>Sound</b>
 </ul>

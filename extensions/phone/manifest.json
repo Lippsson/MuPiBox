@@ -1,0 +1,77 @@
+{
+  "id": "phone",
+  "name": "Handy-Stream",
+  "version": "0.1.0",
+  "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“ mit Titel und den Tasten Zurück, Play/Pause und Weiter. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
+  "hostApi": 12,
+  "resources": {},
+  "api": "api.js",
+  "display": "display.js",
+  "icon": "icon.svg",
+  "settings": {
+    "pauseBox": {
+      "type": "boolean",
+      "default": true
+    },
+    "pairMinutes": {
+      "type": "number",
+      "default": 2,
+      "options": [
+        1,
+        2,
+        5
+      ]
+    }
+  },
+  "ui": {
+    "title": "Handy-Stream",
+    "help": "Das Handy wird einmal gekoppelt und verbindet sich danach von selbst, sobald es in der Nähe ist. Solange es verbunden ist, erscheint auf dem Display der Reiter „Handy“, und was das Handy spielt, kommt aus dem Lautsprecher der Box. Zum Koppeln: unten auf „Handy koppeln“ tippen und am Handy in den Bluetooth-Einstellungen die Box wählen.",
+    "items": [
+      {
+        "type": "heading",
+        "label": "Verbindung",
+        "card": true,
+        "help": "Zeigt, ob ein Gerät verbunden ist und was es spielt. Der Knopf macht die Box für ein neues Gerät sichtbar."
+      },
+      {
+        "type": "status",
+        "label": "Zustand",
+        "state": "/api/ext/phone/state"
+      },
+      {
+        "type": "action",
+        "label": "Handy koppeln",
+        "post": "/api/ext/phone/pair"
+      },
+      {
+        "type": "heading",
+        "label": "Wiedergabe",
+        "card": true
+      },
+      {
+        "key": "pauseBox",
+        "label": "Box pausieren, wenn das Handy spielt",
+        "help": "Spielt die Box gerade etwas und das Handy beginnt zu spielen, hält die Box ihre Wiedergabe an (die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt."
+      },
+      {
+        "key": "pairMinutes",
+        "label": "Koppeln: so lange sichtbar",
+        "help": "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.",
+        "choices": [
+          {
+            "value": 1,
+            "label": "1 Minute"
+          },
+          {
+            "value": 2,
+            "label": "2 Minuten"
+          },
+          {
+            "value": 5,
+            "label": "5 Minuten"
+          }
+        ]
+      }
+    ]
+  }
+}

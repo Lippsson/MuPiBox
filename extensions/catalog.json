@@ -2,13 +2,13 @@
   {
     "id": "buttons",
     "name": "Buttons & GPIO Input",
-    "version": "1.8.3",
+    "version": "1.9.0",
     "description": "Physische Taster an den GPIO-Pins steuern die Box: Play/Pause, Titel, Lautstärke und mehr. Mit Tastern für kurzes und langes Drücken (Dual Action) und Doppeltastern mit sechs Funktionen. Die Einstellungen stehen unter Einstellungen › Buttons & GPIO Input.",
     "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB4PSI3NiIgeT0iMzAwIiB3aWR0aD0iMzYwIiBoZWlnaHQ9IjEyMCIgcng9IjI4IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyOCIvPjxwYXRoIGQ9Ik0xNTYgMzAwdi02NGExMDAgMTAwIDAgMCAxIDIwMCAwdjY0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyOCIvPjxwYXRoIGQ9Ik0yNTYgOTJWNDRNMTUwIDEyNGwtMzAtMzZNMzYyIDEyNGwzMC0zNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=",
     "hostApi": 21,
-    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/buttons-1.8.3.mpx",
-    "sha256": "a22525384c8117270ac29b20850dd48f59caa23d48dd52253077bd7def7be748",
-    "size": 21645,
+    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/buttons-1.9.0.mpx",
+    "sha256": "b67a1858f15400c0656a16f4f431ee886bde58aae782e5d30dba9363e3e1dbc2",
+    "size": 21772,
     "resources": {},
     "system": {
       "udev": 0,
@@ -152,6 +152,24 @@
       "packages": [
         "python3-pil"
       ]
+    }
+  },
+  {
+    "id": "phone",
+    "name": "Handy-Stream",
+    "version": "0.1.0",
+    "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“ mit Titel und den Tasten Zurück, Play/Pause und Weiter. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB4PSIxNDQiIHk9IjMyIiB3aWR0aD0iMjI0IiBoZWlnaHQ9IjQ0OCIgcng9IjQwIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIzMiIvPjxwYXRoIGQ9Ik0yMzIgMTEyaDQ4IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTIwMCAzMDBhODAgODAgMCAwIDEgMTEyIDBNMTY4IDI2OGExMjggMTI4IDAgMCAxIDE3NiAwIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMjU2IiBjeT0iMzQ0IiByPSIxNiIgZmlsbD0iY3VycmVudENvbG9yIi8+PC9zdmc+Cg==",
+    "hostApi": 12,
+    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/phone-0.1.0.mpx",
+    "sha256": "af612c3ef28fe962f0fc55d3020131199ee9628e70a34777fd2d949989eb31d7",
+    "size": 10856,
+    "resources": {},
+    "system": {
+      "udev": 0,
+      "units": [],
+      "groups": [],
+      "packages": []
     }
   },
   {

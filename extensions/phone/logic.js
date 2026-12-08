@@ -1,0 +1,160 @@
+// Phone stream: the parts without side effects - what `pactl`, `bluetoothctl` and `busctl` say, turned into plain values, and the
+// text of the status block. api.js does the running of the commands.
+'use strict'
+
+const MAC = /^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/i
+
+/** How long the box is visible for new devices when the user asks for it (the choices of the setting "pairMinutes"). */
+const PAIR_MINUTES = [1, 2, 5]
+const DEFAULT_PAIR_MINUTES = 2
+
+/** The settings; whatever is missing or odd is the default. */
+function readConfig(settings) {
+  const minutes = Number(settings?.pairMinutes)
+  return {
+    pauseBox: settings?.pauseBox !== false,
+    pairMinutes: PAIR_MINUTES.includes(minutes) ? minutes : DEFAULT_PAIR_MINUTES,
+  }
+}
+
+/** "AA_BB_CC_DD_EE_FF" (the Pulse spelling) -> "AA:BB:CC:DD:EE:FF". */
+function macFromPulse(text) {
+  const found = /([0-9A-F]{2}(?:_[0-9A-F]{2}){5})/i.exec(String(text))
+  return found ? found[1].replace(/_/g, ':').toUpperCase() : null
+}
+
+/** The BlueZ object path of a device ("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF"), null for anything that is not a MAC. */
+function devicePath(mac) {
+  return MAC.test(String(mac)) ? `/org/bluez/hci0/dev_${String(mac).toUpperCase().replace(/:/g, '_')}` : null
+}
+
+/**
+ * The Bluetooth sources of `pactl list sources` (LC_ALL=C): a phone (or a tablet, a laptop) that is connected as the sender of
+ * A2DP audio shows up as `bluez_source.<MAC>.a2dp_source` (older PulseAudio: `bluez_input.<MAC>.0`). The monitors of sinks (a
+ * Bluetooth headphone) end in ".monitor" and are not meant.
+ */
+function parseSources(text) {
+  const out = []
+  for (const block of String(text ?? '').split(/^Source #\d+\s*$/m)) {
+    const name = /^\s*Name:\s*(\S+)/m.exec(block)?.[1]
+    if (!name || !/^bluez_(?:source|input)\./i.test(name) || name.endsWith('.monitor')) continue
+    const mac = macFromPulse(name)
+    if (!mac) continue
+    const description = /^\s*Description:\s*(.+?)\s*$/m.exec(block)?.[1] ?? ''
+    out.push({ name, mac, description, state: /^\s*State:\s*(\w+)/m.exec(block)?.[1]?.toUpperCase() ?? 'SUSPENDED' })
+  }
+  return out
+}
+
+/** `bluetoothctl info <MAC>`: the name the device calls itself, and whether it is connected / paired. */
+function parseInfo(text) {
+  const field = (key) => new RegExp(`^\\s*${key}:\\s*(.+?)\\s*$`, 'm').exec(String(text ?? ''))?.[1]
+  return {
+    name: field('Alias') ?? field('Name') ?? '',
+    icon: field('Icon') ?? '',
+    connected: field('Connected') === 'yes',
+    paired: field('Paired') === 'yes',
+  }
+}
+
+/** The name shown for a device: what it calls itself; the Pulse description is "<Name>" too, or the MAC spelt with dashes. */
+function deviceName(info, source) {
+  const fromPulse = source?.description && !/^[0-9A-F]{2}([-_:][0-9A-F]{2}){5}$/i.test(source.description) ? source.description : ''
+  return info?.name || fromPulse || source?.mac || ''
+}
+
+/** `busctl get-property ... Status` -> 'playing' | 'paused' | 'stopped' | ... ('' when it is not a clear answer). */
+function parseStatus(text) {
+  return /^\s*s\s+"([a-z-]+)"/i.exec(String(text ?? ''))?.[1]?.toLowerCase() ?? ''
+}
+
+/** `busctl get-property ... Track` (a{sv} 3 "Title" s "..." "Artist" s "..."): title, artist, album. */
+function parseTrack(text) {
+  const raw = String(text ?? '')
+  const pick = (key) => {
+    const found = new RegExp(`"${key}"\\s+s\\s+"((?:[^"\\\\]|\\\\.)*)"`).exec(raw)?.[1]
+    return found ? found.replace(/\\(["\\])/g, '$1') : ''
+  }
+  return { title: pick('Title'), artist: pick('Artist'), album: pick('Album') }
+}
+
+/** Whether `pactl list short modules` already has a loopback that takes `sourceName` (PulseAudio's own policy module makes one). */
+function hasLoopback(modulesText, sourceName) {
+  return String(modulesText ?? '')
+    .split('\n')
+    .some((line) => /\bmodule-loopback\b/.test(line) && line.includes(`source=${sourceName}`))
+}
+
+/** The id `pactl load-module` prints (null when it printed anything else). */
+function parseModuleId(text) {
+  const id = /^\s*(\d+)\s*$/m.exec(String(text ?? ''))?.[1]
+  return id ? Number(id) : null
+}
+
+/** Is a box player playing? (Spotify says "pause", the local player "playing" - the same test as the buttons' own.) */
+function isPlaying(meta) {
+  if (meta?.currentPlayer === 'spotify') return meta.pause === false
+  if (meta?.currentPlayer === 'mplayer') return meta.playing === true
+  return false
+}
+
+/**
+ * What "the phone is playing" means: Pulse has audio flowing from the source (RUNNING), or the phone says "playing" over AVRCP
+ * (a phone that has just started and is not yet streaming).
+ */
+function isPhonePlaying(source, avrcpStatus) {
+  if (!source) return false
+  return source.state === 'RUNNING' || avrcpStatus === 'playing'
+}
+
+/** The name the box shows to a phone while it is visible: the name of the box from its config (letters, digits, space . _ -), else null. */
+function visibleName(configured) {
+  const name = String(configured ?? '').trim()
+  return /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,29}$/.test(name) ? name : null
+}
+
+/** What the box says when a button of the box opened the pairing (there is no screen to look at); the language of the box's voice. */
+function readyText(lang) {
+  const code = String(lang ?? '').slice(0, 2).toLowerCase()
+  if (code === 'en') return 'Bluetooth is ready'
+  if (code === 'sv') return 'Bluetooth är redo'
+  return 'Bluetooth ist bereit'
+}
+
+/** The lines of the status block (settings page) and the text the display shows. */
+function statusRows(view) {
+  const rows = []
+  if (view.error) rows.push({ label: 'Bluetooth', value: view.error, tone: 'error' })
+  if (view.pairing) {
+    rows.push({ label: 'Koppeln', value: `Die Box ist sichtbar (noch ${Math.max(1, Math.ceil(view.pairingLeft / 60))} Min.): auf dem Handy in den Bluetooth-Einstellungen „${view.boxName || 'MuPiBox'}“ wählen`, tone: 'warn' })
+  }
+  if (view.connected) {
+    rows.push({ label: 'Gerät', value: view.name || view.mac, tone: 'ok' })
+    rows.push({ label: 'Zustand', value: view.playing ? 'Spielt' : 'Verbunden, spielt nichts', tone: view.playing ? 'ok' : 'warn' })
+    if (view.title) rows.push({ label: 'Titel', value: view.artist ? `${view.artist} – ${view.title}` : view.title })
+  } else if (!view.error) {
+    rows.push({ label: 'Gerät', value: 'Kein Handy verbunden', tone: 'warn' })
+  }
+  return rows
+}
+
+module.exports = {
+  MAC,
+  PAIR_MINUTES,
+  DEFAULT_PAIR_MINUTES,
+  readConfig,
+  macFromPulse,
+  devicePath,
+  parseSources,
+  parseInfo,
+  deviceName,
+  parseStatus,
+  parseTrack,
+  hasLoopback,
+  parseModuleId,
+  isPlaying,
+  isPhonePlaying,
+  readyText,
+  visibleName,
+  statusRows,
+}

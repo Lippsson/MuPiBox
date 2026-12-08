@@ -452,6 +452,14 @@
         }
       },
       {
+        "id": "handy-stream",
+        "title": {
+          "de": "Handy-Stream",
+          "en": "Phone stream",
+          "sv": "Mobilströmning"
+        }
+      },
+      {
         "id": "media-control",
         "title": {
           "de": "Media-Control",
