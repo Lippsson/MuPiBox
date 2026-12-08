@@ -142,10 +142,27 @@ exports.activate = (host) => {
     if (covers.size > 100) covers.delete(covers.keys().next().value)
     request(url, { signal: AbortSignal.timeout(8000) })
       .then((response) => (response.ok ? response.json() : null))
-      .then((json) => {
-        if (json) covers.set(key, logic.parseCover(json))
+      .then(async (json) => {
+        const found = json ? logic.parseCover(json) : ''
+        // (nothing at Apple - an audio book, a radio play, a podcast: the ARD Audiothek may know the show)
+        covers.set(key, found || (await ardCover(track)))
       })
       .catch(() => covers.delete(key))
+  }
+  const ardCover = async (track) => {
+    const term = logic.ardTerm(track)
+    if (!term) return ''
+    try {
+      const response = await request('https://api.ardaudiothek.de/graphql', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'user-agent': 'MuPiBox' },
+        body: JSON.stringify({ query: 'query($q: String, $limit: Int) { search(query: $q, limit: $limit) { programSets { nodes { title image { url } } } } }', variables: { q: term, limit: 5 } }),
+        signal: AbortSignal.timeout(8000),
+      })
+      return response.ok ? logic.parseArdCover(await response.json(), track) : ''
+    } catch {
+      return ''
+    }
   }
   const coverOf = (track) => covers.get(`${track.artist}|${track.album || track.title}`) ?? ''
 

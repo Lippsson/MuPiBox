@@ -105,6 +105,31 @@ function parseCover(json) {
   return /^https:\/\/[a-z0-9-]+\.mzstatic\.com\//i.test(url) ? url.replace(/\/\d+x\d+bb\./, '/600x600bb.') : ''
 }
 
+/** What the ARD Audiothek is asked for: the show (the artist, as a podcast app names it), else the album, else the title; null when there is nothing. */
+function ardTerm(track) {
+  return String(track?.artist || track?.album || track?.title || '').trim() || null
+}
+
+/** Lower case, only letters and digits: so that a show's title and what the phone calls it can be compared. */
+function plain(text) {
+  return String(text ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+}
+
+/**
+ * The picture of the show from an ARD Audiothek search answer: the first show whose title is what the phone names (or part of it, or
+ * contains it); '' when none is. Only the ARD's picture server counts.
+ */
+function parseArdCover(json, track) {
+  const wanted = [track?.artist, track?.album, track?.title].map(plain).filter(Boolean)
+  for (const node of json?.data?.search?.programSets?.nodes ?? []) {
+    const title = plain(node?.title)
+    const url = String(node?.image?.url ?? '')
+    if (!title || !wanted.some((w) => w.includes(title) || title.includes(w))) continue
+    if (/^https:\/\/api\.ardmediathek\.de\//i.test(url)) return url.replace('{width}', '600')
+  }
+  return ''
+}
+
 /**
  * The play queue of the phone from `busctl --json=short call ... MediaFolder1 ListItems`: the items of the "NowPlaying" folder in the
  * order of the queue (their track number, else the number of the item). Only a BlueZ that browses the phone has this (see docs).
@@ -265,6 +290,8 @@ module.exports = {
   parseDuration,
   coverUrl,
   parseCover,
+  ardTerm,
+  parseArdCover,
   hasLoopback,
   parseModuleId,
   isPlaying,

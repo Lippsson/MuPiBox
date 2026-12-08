@@ -355,3 +355,25 @@ test('the sync of the volumes: first look, a move of the phone, a move of the bo
   assert.equal(logic.transportPath(['/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0/x'].join('\n'), 'aa:bb:cc:dd:ee:ff'), '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0')
   assert.equal(logic.transportPath('', 'AA:BB:CC:DD:EE:FF'), null)
 })
+
+test('the cover of a show that Apple does not know: the ARD Audiothek, the show must be the one the phone names', () => {
+  const answer = {
+    data: {
+      search: {
+        programSets: {
+          nodes: [
+            { title: 'Kant für Eilige', image: { url: 'https://api.ardmediathek.de/image-service/images/urn:ard:image:1?w={width}' } },
+            { title: 'Katharina Thalbach liest "Sofies Welt"', image: { url: 'https://api.ardmediathek.de/image-service/images/urn:ard:image:2?w={width}&ch=ab' } },
+            { title: 'Elsewhere', image: { url: 'https://evil.example/x.png' } },
+          ],
+        },
+      },
+    },
+  }
+  const track = { artist: 'Katharina Thalbach liest "Sofies Welt"', title: 'Folge 3 (3/21)', album: '' }
+  assert.equal(logic.parseArdCover(answer, track), 'https://api.ardmediathek.de/image-service/images/urn:ard:image:2?w=600&ch=ab')
+  assert.equal(logic.parseArdCover(answer, { artist: 'Someone else' }), '')
+  assert.equal(logic.parseArdCover(answer, { artist: 'Elsewhere' }), '')
+  assert.equal(logic.ardTerm({ artist: 'Show', title: 'x' }), 'Show')
+  assert.equal(logic.ardTerm({}), null)
+})
