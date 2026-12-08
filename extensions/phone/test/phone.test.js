@@ -168,6 +168,23 @@ test('does not pause the box when the setting is off, nor load a loop PulseAudio
   await t.part.stop()
 })
 
+test('the phone starts while the box plays: the box pauses, even when a quick look saw the start first', async () => {
+  const t = setup({ sources: SOURCES.replace('RUNNING', 'IDLE'), status: 's "paused"', player: { currentPlayer: 'mplayer', playing: true } })
+  t.state.now = 1000
+  t.state.modes = 's "off"' + String.fromCharCode(10) + 's "off"'
+  await t.part.tick()
+  t.fetched.length = 0
+  // the phone starts; the display's look (/now) sees it before the pass does
+  t.state.status = 's "playing"'
+  t.state.sources = SOURCES
+  t.state.now = 2000
+  assert.equal((await t.call('get /now')).out.playing, true)
+  t.state.now = 3000
+  await t.part.tick()
+  assert.ok(t.fetched.some((u) => u.includes('/pause')), t.fetched.join(' '))
+  await t.part.stop()
+})
+
 test('the phone goes: the tab is gone and our own loop is unloaded', async () => {
   const t = setup({ sources: SOURCES })
   await t.part.tick()

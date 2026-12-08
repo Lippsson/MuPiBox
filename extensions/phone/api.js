@@ -39,6 +39,7 @@ exports.activate = (host) => {
   const covers = new Map() // "artist|album" -> the picture's address ('' when there is none): asked once per album
   let position = { ms: -1, duration: 0, at: 0 }
   let volume = -1 // the volume of the box (percent), -1: not known yet
+  let phoneWasPlaying = null // did the phone play at the last pass (null: not known yet)
   let boxWasPlaying = null // did the box's own player play at the last look (null: not known yet)
   let loopbackId = null // the module this part loaded (never one of PulseAudio's own)
   let boxName = ''
@@ -207,6 +208,7 @@ exports.activate = (host) => {
         view = { connected: false, mac: '', name: '', playing: false, status: '', title: '', artist: '', album: '', source: '' }
         position = { ms: -1, duration: 0, at: 0 }
         boxWasPlaying = null
+        phoneWasPlaying = null
         phoneVolume = -1
         makeupKept = { id: -1, percent: 100 }
         transportKept = { mac: '', path: '' }
@@ -226,7 +228,9 @@ exports.activate = (host) => {
       await applyMakeup(false)
       await syncVolumes()
       const playing = logic.isPhonePlaying(source, now.status)
-      const started = playing && !view.playing
+      // (not compared with `view`: the quick look of /now updates that in between, and the start would go unseen)
+      const started = playing && phoneWasPlaying !== true
+      phoneWasPlaying = playing
       lookupCover(now)
       position = { ms: now.position, duration: now.duration, at: clock() }
       view = { connected: true, mac: source.mac, name, playing, status: now.status, title: now.title, artist: now.artist, album: now.album, shuffle: now.shuffle, repeat: now.repeat, source: source.name, sourceState: source.state }
