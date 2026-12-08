@@ -224,6 +224,25 @@ function transportValue(percent) {
   return Math.round((Math.min(100, Math.max(0, percent)) * 127) / 100)
 }
 
+/** The number of the loopback's sink input in `pactl list sink-inputs` ("Loopback from <device>"), null when there is none. */
+function loopbackInput(text, deviceName) {
+  for (const block of String(text ?? '').split('Sink Input #').slice(1)) {
+    const named = /media\.name = "Loopback from ([^"]*)"/.exec(block)
+    if (named && (!deviceName || named[1] === deviceName)) return Number(/^\d+/.exec(block)?.[0])
+  }
+  return null
+}
+
+/**
+ * What the loopback's volume (percent) must be to cancel the phone's own attenuation: the phone turns the sound down by its slider
+ * cubed (measured, Pixel 9 Pro: -3 dB at 87 %, -14 dB at 56 %, -39 dB at 24 %), PulseAudio's percent is cubed too, so 100 / slider
+ * undoes it. Then only the box's volume decides how loud it is. Limited (the quiet end of the slider is mostly noise).
+ */
+function makeupPercent(phonePercent) {
+  if (!(phonePercent > 0)) return 100
+  return Math.min(300, Math.max(100, Math.round(10000 / phonePercent)))
+}
+
 /** Whether `pactl list short modules` already has a loopback that takes `sourceName` (PulseAudio's own policy module makes one). */
 function hasLoopback(modulesText, sourceName) {
   return String(modulesText ?? '')
@@ -308,6 +327,8 @@ module.exports = {
   parseModes,
   nextShuffle,
   volumeSync,
+  loopbackInput,
+  makeupPercent,
   nextRepeat,
   parsePosition,
   parseDuration,

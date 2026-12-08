@@ -205,6 +205,7 @@ exports.activate = (host) => {
         position = { ms: -1, duration: 0, at: 0 }
         boxWasPlaying = null
         phoneVolume = -1
+        makeupKept = { id: -1, percent: 100 }
         transportKept = { mac: '', path: '' }
         return
       }
@@ -219,6 +220,7 @@ exports.activate = (host) => {
       }
       await ensureLoopback(source)
       await readPhoneVolume(source.mac)
+      await applyMakeup(false)
       await syncVolumes()
       const playing = logic.isPhonePlaying(source, now.status)
       const started = playing && !view.playing
@@ -259,6 +261,20 @@ exports.activate = (host) => {
     return answer
   }
 
+  // The phone's slider turns the sound down on its way here (cubed, see logic.makeupPercent); the loopback is turned up by as much, so that
+  // the sound is as loud as anything else the box plays at the same volume.
+  let makeupKept = { id: -1, percent: 100 }
+  const applyMakeup = async (cheap) => {
+    const percent = logic.makeupPercent(phoneVolume)
+    if (cheap && percent === makeupKept.percent) return
+    const listed = await pactl('list', 'sink-inputs')
+    const id = listed.ok ? logic.loopbackInput(listed.stdout, view.name) : null
+    if (id === null) return
+    if (makeupKept.id === id && makeupKept.percent === percent) return
+    const set = await pactl('set-sink-input-volume', String(id), `${percent}%`)
+    if (set.ok) makeupKept = { id, percent }
+  }
+
   // ---- the volumes: together while a page of the tab is open ------------------------------------------------------------------------
   // The display says so with every look (`/now?sync=1`); for a few seconds after the last one the volume of the box and the slider of
   // the phone follow each other. On opening the box leads (the phone is set to it); then whichever moved since last time is followed.
@@ -271,7 +287,10 @@ exports.activate = (host) => {
     const path = await transportOf(view.mac)
     if (!path) return false
     const set = await busctl('set-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume', 'q', String(logic.transportValue(percent)))
-    if (set.ok) phoneVolume = percent
+    if (set.ok) {
+      phoneVolume = percent
+      await applyMakeup(true)
+    }
     return set.ok
   }
   const syncVolumes = async () => {
@@ -319,6 +338,7 @@ exports.activate = (host) => {
           const set = await busctl('set-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume', 'q', String(logic.transportValue(target)))
           if (set.ok) {
             phoneVolume = target
+            await applyMakeup(true)
             await syncVolumes()
             return true
           }
@@ -431,7 +451,10 @@ exports.activate = (host) => {
     const name = await adapterName()
     // (what changes quickly is asked for when it is wanted - not only with the pass every two seconds: a key or a slider on the phone shows at once)
     if (view.connected) await Promise.all([clock() - phoneVolumeAt > 400 ? readPhoneVolume(view.mac) : null, refreshQuick()])
-    if (view.connected) await syncVolumes()
+    if (view.connected) {
+      await syncVolumes()
+      await applyMakeup(true)
+    }
     return {
       connected: view.connected,
       mac: view.mac,
@@ -520,6 +543,7 @@ exports.activate = (host) => {
     stop: async () => {
       clearInterval(timer)
       stopPairing()
+      if (makeupKept.id >= 0) await pactl('set-sink-input-volume', String(makeupKept.id), '100%')
       await unloadLoopback()
     },
   }

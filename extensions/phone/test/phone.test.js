@@ -81,6 +81,8 @@ function setup({ sources = '', status = 's "playing"', player = { currentPlayer:
     let fail = false
     if (key === 'pactl list sources') out = state.sources
     else if (key === 'pactl list short modules') out = state.modules
+    else if (key === 'pactl list sink-inputs') out = state.sinkInputs ?? ''
+    else if (cmd === 'pactl' && args[0] === 'set-sink-input-volume') (state.inputVolumes ??= []).push(`${args[1]}=${args[2]}`)
     else if (cmd === 'pactl' && args[0] === 'load-module') out = '31\n'
     else if (cmd === 'bluetoothctl' && args[0] === 'info') out = 'Alias: Pixel\nConnected: yes\n'
     else if (cmd === 'bluetoothctl' && args[0] === 'show') out = 'Controller 2C\n\tAlias: mupibox\n'
@@ -325,6 +327,32 @@ test('while a page is open, box and phone volume follow each other - not otherwi
   shown = (await t.call('get /now')).out
   assert.equal(shown.boxVolume, 55)
   assert.equal(t.state.phoneVolume, logic.transportValue(10))
+  await t.part.stop()
+})
+
+test('the loopback is turned up by what the phone turns the sound down', async () => {
+  assert.equal(logic.makeupPercent(100), 100)
+  assert.equal(logic.makeupPercent(56), 179)
+  assert.equal(logic.makeupPercent(20), 300)
+  assert.equal(logic.makeupPercent(-1), 100)
+  const text = ['Sink Input #7', '	media.name = "Loopback from Other"', 'Sink Input #10', '	media.name = "Loopback from Pixel"', 'Sink Input #11', '	media.name = "mplayer"'].join(String.fromCharCode(10))
+  assert.equal(logic.loopbackInput(text, 'Pixel'), 10)
+  assert.equal(logic.loopbackInput(text, ''), 7)
+  assert.equal(logic.loopbackInput('Sink Input #3' + String.fromCharCode(10) + '	media.name = "mplayer"', 'Pixel'), null)
+  const tree = ['/org/bluez', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0'].join(String.fromCharCode(10))
+  const t = setup({ sources: SOURCES })
+  Object.assign(t.state, { tree, phoneVolume: logic.transportValue(56), now: 1000, sinkInputs: 'Sink Input #10' + String.fromCharCode(10) + '	media.name = "Loopback from Pixel"' })
+  await t.part.tick()
+  assert.deepEqual(t.state.inputVolumes, ['10=179%'])
+  // nothing changes: nothing is set again
+  t.state.now = 3000
+  await t.part.tick()
+  assert.equal(t.state.inputVolumes.length, 1)
+  // the slider moves: the loopback follows
+  t.state.phoneVolume = logic.transportValue(80)
+  t.state.now = 5000
+  await t.part.tick()
+  assert.equal(t.state.inputVolumes.at(-1), '10=125%')
   await t.part.stop()
 })
 
