@@ -117,19 +117,26 @@ exports.activate = (host) => {
     return base ? `${base}/player0` : null
   }
 
-  const NO_TRACK = { status: '', title: '', artist: '', album: '', position: -1, duration: 0 }
+  const NO_TRACK = { status: '', title: '', artist: '', album: '', position: -1, duration: 0, shuffle: '', repeat: '' }
   const readPlayer = async (mac) => {
     const path = player(mac)
     if (!path) return NO_TRACK
     const status = await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Status')
     // (a phone without AVRCP has no player: nothing to ask for the track)
     if (!status.ok) return NO_TRACK
-    const [track, at] = await Promise.all([
+    const [track, at, modes] = await Promise.all([
       busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Track'),
       busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Position'),
+      busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Shuffle', 'Repeat'),
     ])
     const text = track.ok ? track.stdout : ''
-    return { status: logic.parseStatus(status.stdout), ...logic.parseTrack(text), duration: logic.parseDuration(text), position: at.ok ? logic.parsePosition(at.stdout) : -1 }
+    return {
+      status: logic.parseStatus(status.stdout),
+      ...logic.parseTrack(text),
+      duration: logic.parseDuration(text),
+      position: at.ok ? logic.parsePosition(at.stdout) : -1,
+      ...(modes.ok ? logic.parseModes(modes.stdout) : { shuffle: '', repeat: '' }),
+    }
   }
 
   // The picture of the album: a phone sends none over Bluetooth, so the box asks iTunes once for each album (setting "coverLookup").
@@ -203,7 +210,7 @@ exports.activate = (host) => {
       const started = playing && !view.playing
       lookupCover(now)
       position = { ms: now.position, duration: now.duration, at: clock() }
-      view = { connected: true, mac: source.mac, name, playing, status: now.status, title: now.title, artist: now.artist, album: now.album, source: source.name }
+      view = { connected: true, mac: source.mac, name, playing, status: now.status, title: now.title, artist: now.artist, album: now.album, shuffle: now.shuffle, repeat: now.repeat, source: source.name }
       // The phone starts: the box's own player makes way (it is paused, not stopped - the place is kept)
       if (started && config.pauseBox && logic.isPlaying(local)) await askPlayer('pause')
       // The other way round: an album of the box starts while the phone plays - the phone makes way (it is paused, not stopped)
@@ -259,6 +266,18 @@ exports.activate = (host) => {
       const done = await askPlayer(step > 0 ? `+${step}` : String(step))
       if (done && volume >= 0) volume = Math.min(100, Math.max(0, volume + step))
       return done
+    }
+    if (key === 'shuffle' || key === 'repeat') {
+      const path = player(view.mac)
+      // (a phone that does not tell its modes has none to change)
+      if (!view.connected || !path || !(key === 'shuffle' ? view.shuffle : view.repeat)) return false
+      const next = key === 'shuffle' ? logic.nextShuffle(view.shuffle) : logic.nextRepeat(view.repeat)
+      const set = await busctl('set-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', key === 'shuffle' ? 'Shuffle' : 'Repeat', 's', next)
+      if (set.ok) {
+        view = { ...view, [key]: next }
+        setTimeout(() => void tick(), 600)
+      }
+      return set.ok
     }
     const method = KEYS[String(key)]
     if (!method || !view.connected) return false
@@ -356,6 +375,8 @@ exports.activate = (host) => {
       title: view.title,
       artist: view.artist,
       album: view.album,
+      shuffle: view.shuffle ?? '',
+      repeat: view.repeat ?? '',
       pairing: pairing !== null,
       pairingLeft: pairingLeft(),
       boxName: name,

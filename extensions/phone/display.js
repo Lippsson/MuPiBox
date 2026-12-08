@@ -5,9 +5,9 @@
 
 /** The texts of the page (the language of the display; English when it is not one of these). */
 export const TEXTS = {
-  de: { title: 'Handy', idle: 'Verbunden – spielt nichts', playing: 'Spielt', prev: 'Zurück', next: 'Weiter', play: 'Abspielen', pause: 'Pause', louder: 'Lauter', quieter: 'Leiser', queue: 'Warteschlange', close: 'Zu', trackOf: 'Titel {n} von {t}' },
-  sv: { title: 'Mobil', idle: 'Ansluten – spelar inget', playing: 'Spelar', prev: 'Föregående', next: 'Nästa', play: 'Spela', pause: 'Paus', louder: 'Högre', quieter: 'Lägre', queue: 'Kö', close: 'Stäng', trackOf: 'Spår {n} av {t}' },
-  en: { title: 'Phone', idle: 'Connected – nothing playing', playing: 'Playing', prev: 'Previous', next: 'Next', play: 'Play', pause: 'Pause', louder: 'Louder', quieter: 'Quieter', queue: 'Queue', close: 'Close', trackOf: 'Track {n} of {t}' },
+  de: { title: 'Handy', idle: 'Verbunden – spielt nichts', playing: 'Spielt', prev: 'Zurück', next: 'Weiter', play: 'Abspielen', pause: 'Pause', louder: 'Lauter', quieter: 'Leiser', queue: 'Warteschlange', close: 'Zu', trackOf: 'Titel {n} von {t}', shuffle: 'Zufall', repeat: 'Wiederholen' },
+  sv: { title: 'Mobil', idle: 'Ansluten – spelar inget', playing: 'Spelar', prev: 'Föregående', next: 'Nästa', play: 'Spela', pause: 'Paus', louder: 'Högre', quieter: 'Lägre', queue: 'Kö', close: 'Stäng', trackOf: 'Spår {n} av {t}', shuffle: 'Blanda', repeat: 'Upprepa' },
+  en: { title: 'Phone', idle: 'Connected – nothing playing', playing: 'Playing', prev: 'Previous', next: 'Next', play: 'Play', pause: 'Pause', louder: 'Louder', quieter: 'Quieter', queue: 'Queue', close: 'Close', trackOf: 'Track {n} of {t}', shuffle: 'Shuffle', repeat: 'Repeat' },
 }
 
 export function textsFor(lang) {
@@ -39,6 +39,15 @@ export function queueCount(queue) {
   const total = queue?.items?.length ?? 0
   if (!total) return ''
   return queue.current >= 0 ? `${queue.current + 1} / ${total}` : String(total)
+}
+
+/** What the phone says (BlueZ's words) as the player page's: shuffle on or off, repeat 'off' | 'all' | 'one'. */
+export function shuffleOn(state) {
+  return !!state?.shuffle && state.shuffle !== 'off'
+}
+export function repeatMode(state) {
+  const mode = state?.repeat
+  return mode === 'singletrack' ? 'one' : mode === 'alltracks' || mode === 'group' ? 'all' : 'off'
 }
 
 export function activate(api) {
@@ -192,7 +201,21 @@ export function activate(api) {
         const level = document.createElement('div')
         level.style.cssText = 'min-width:64px;font-size:20px;font-variant-numeric:tabular-nums'
         volume.append(button(tx.quieter, MINUS, () => key('voldown'), 48), level, button(tx.louder, PLUS, () => key('volup'), 48))
-        middle.append(device, titleLine, artistLine, progress, keys, volume)
+        // shuffle and repeat (only what the phone offers); on while they are on
+        const modes = document.createElement('div')
+        modes.style.cssText = 'display:flex;gap:26px;align-items:center'
+        const modeButton = (label, tap) => {
+          const b = document.createElement('button')
+          b.type = 'button'
+          b.setAttribute('aria-label', label)
+          b.style.cssText = 'width:48px;height:48px;border-radius:50%;border:2px solid currentColor;background:transparent;color:inherit;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer'
+          b.addEventListener('click', tap)
+          return b
+        }
+        const shuffleBtn = modeButton(tx.shuffle, () => key('shuffle'))
+        const repeatBtn = modeButton(tx.repeat, () => key('repeat'))
+        modes.append(shuffleBtn, repeatBtn)
+        middle.append(device, titleLine, artistLine, progress, keys, volume, modes)
 
         box.append(coverBox, middle)
         content.append(box)
@@ -205,6 +228,14 @@ export function activate(api) {
           toggle.innerHTML = icon(state.playing ? PAUSE : PLAY, 42)
           toggle.setAttribute('aria-label', state.playing ? tx.pause : tx.play)
           level.textContent = Number(state.volume) >= 0 ? `${state.volume} %` : ''
+          // (the modes: hidden when the phone has none, filled while on)
+          const lined = (svg) => svg.replace('<svg ', '<svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" ')
+          shuffleBtn.style.display = state.shuffle ? 'flex' : 'none'
+          repeatBtn.style.display = state.repeat ? 'flex' : 'none'
+          shuffleBtn.style.background = shuffleOn(state) ? 'rgba(255,255,255,.3)' : 'transparent'
+          repeatBtn.style.background = repeatMode(state) !== 'off' ? 'rgba(255,255,255,.3)' : 'transparent'
+          shuffleBtn.innerHTML = lined(shuffleIcon)
+          repeatBtn.innerHTML = lined(repeatIcon(repeatMode(state) === 'one'))
           drawCover()
 
           const count = hasQueue() ? queueCount(queue) : ''
@@ -325,6 +356,10 @@ export function activate(api) {
   const open = () => (round() ? openRound() : openPlain())
   const openQueue = () => (round() ? openQueueRound() : openQueuePlain())
 
+  // (the icons of the shuffle and repeat buttons; the repeat of one track has a 1 in it)
+  const SHUFFLE_PATH = '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'
+  const repeatIcon = (one) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/>${one ? '<path d="M11 10h1.500v5" stroke-width="2"/>' : ''}</svg>`
+  const shuffleIcon = `<svg viewBox="0 0 24 24" aria-hidden="true">${SHUFFLE_PATH}</svg>`
   const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>'
   const SPEAKER = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M3 9.2h3.6L11.2 5v14l-4.6-4.2H3z"/><path d="M15 9.5a4 4 0 0 1 0 5M17.5 7a7.500 7.500 0 0 1 0 10"/></svg>'
   const solid = (inner, size) => `<svg class="kp-solid" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${inner}</svg>`
@@ -343,15 +378,15 @@ export function activate(api) {
       progress: at >= 0 && state.duration > 0 ? Math.min(100, (at / state.duration) * 100) : 0,
       live: false,
       canSkip: true,
-      // (AVRCP has no seeking, and the phone has neither shuffle nor repeat to ask for here)
+      // (AVRCP has no seeking)
       canSeek: false,
       smooth: false,
       position: clockText(at),
       duration: clockText(state.duration),
-      shuffle: false,
-      canShuffle: false,
-      repeat: 'off',
-      canRepeat: false,
+      shuffle: shuffleOn(state),
+      canShuffle: !!state.shuffle,
+      repeat: repeatMode(state),
+      canRepeat: !!state.repeat,
     }
   }
   const controlsHandle = () => {
@@ -370,8 +405,8 @@ export function activate(api) {
         volDown: () => key('voldown'),
         prev: () => key('prev'),
         next: () => key('next'),
-        toggleShuffle: none,
-        cycleRepeat: none,
+        toggleShuffle: () => key('shuffle'),
+        cycleRepeat: () => key('repeat'),
         wind: none,
         scrub: none,
         seekTo: none,
@@ -515,7 +550,13 @@ export function activate(api) {
           const skip = document.createElement('div')
           skip.className = 'kp-row kp-row-skip'
           skip.append(round2('kp-skip', tx.prev, solid(SOLID_PREV, 30), () => controls.prev()), round2('kp-skip', tx.next, solid(SOLID_NEXT, 30), () => controls.next()))
-          ctrl.append(time, main, skip)
+          // shuffle and repeat, as the player's row of the small buttons (only what the phone offers)
+          const modes = document.createElement('div')
+          modes.className = 'kp-row kp-row-seek'
+          const shuffleButton = round2('kp-seek', tx.shuffle, shuffleIcon, () => controls.toggleShuffle())
+          const repeatButton = round2('kp-seek', tx.repeat, repeatIcon(false), () => controls.cycleRepeat())
+          modes.append(shuffleButton, repeatButton)
+          ctrl.append(time, main, skip, modes)
           kp.append(ctrl)
           draw = () => {
             const now = controlsState()
@@ -525,6 +566,15 @@ export function activate(api) {
             time.style.visibility = now.position ? 'visible' : 'hidden'
             toggle.innerHTML = solid(state.playing ? SOLID_PAUSE : SOLID_PLAY, 46)
             toggle.setAttribute('aria-label', state.playing ? tx.pause : tx.play)
+            shuffleButton.style.display = now.canShuffle ? '' : 'none'
+            repeatButton.style.display = now.canRepeat ? '' : 'none'
+            shuffleButton.classList.toggle('kp-on', now.shuffle)
+            repeatButton.classList.toggle('kp-on', now.repeat !== 'off')
+            const icon1 = repeatIcon(now.repeat === 'one')
+            if (repeatButton.dataset.mode !== now.repeat) {
+              repeatButton.dataset.mode = now.repeat
+              repeatButton.innerHTML = icon1
+            }
           }
         }
         page.append(kp)

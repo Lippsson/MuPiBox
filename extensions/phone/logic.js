@@ -82,6 +82,26 @@ function parseTrack(text) {
   return { title: pick('Title'), artist: pick('Artist'), album: pick('Album') }
 }
 
+/**
+ * `busctl get-property ... Shuffle Repeat` (two lines, `s "off"` each; only a phone that has the settings answers): shuffle is
+ * 'off' | 'alltracks' | 'group', repeat 'off' | 'singletrack' | 'alltracks' | 'group'; '' for what is not there.
+ */
+function parseModes(text) {
+  const lines = String(text ?? '').split(/\r?\n/)
+  const word = (line) => /^\s*s\s+"([a-z]+)"/i.exec(line ?? '')?.[1]?.toLowerCase() ?? ''
+  const shuffle = word(lines[0])
+  const repeat = word(lines[1])
+  return { shuffle: ['off', 'alltracks', 'group'].includes(shuffle) ? shuffle : '', repeat: ['off', 'singletrack', 'alltracks', 'group'].includes(repeat) ? repeat : '' }
+}
+
+/** The mode the next press of the button chooses: shuffle on / off; repeat all, one, off (as the player's own button does). */
+function nextShuffle(current) {
+  return current === 'off' ? 'alltracks' : 'off'
+}
+function nextRepeat(current) {
+  return current === 'off' ? 'alltracks' : current === 'alltracks' || current === 'group' ? 'singletrack' : 'off'
+}
+
 /** `busctl get-property ... Position` ("u 135870", milliseconds) -> the position in ms, -1 when it is not a clear answer. */
 function parsePosition(text) {
   const found = /^\s*u\s+(\d+)/.exec(String(text ?? ''))
@@ -273,6 +293,9 @@ module.exports = {
   transportValue,
   isQueueItem,
   currentIndex,
+  parseModes,
+  nextShuffle,
+  nextRepeat,
   parsePosition,
   parseDuration,
   coverUrl,

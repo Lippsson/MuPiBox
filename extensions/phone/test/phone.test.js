@@ -84,6 +84,8 @@ function setup({ sources = '', status = 's "playing"', player = { currentPlayer:
     else if (cmd === 'pactl' && args[0] === 'load-module') out = '31\n'
     else if (cmd === 'bluetoothctl' && args[0] === 'info') out = 'Alias: Pixel\nConnected: yes\n'
     else if (cmd === 'bluetoothctl' && args[0] === 'show') out = 'Controller 2C\n\tAlias: mupibox\n'
+    else if (cmd === 'busctl' && args.includes('Shuffle') && args.includes('get-property')) out = state.modes ?? ''
+    else if (cmd === 'busctl' && args.includes('set-property') && (args.includes('Shuffle') || args.includes('Repeat'))) state.modeSet = `${args[args.length - 3]}=${args[args.length - 1]}`
     else if (cmd === 'busctl' && args.includes('tree')) out = state.tree ?? ''
     else if (cmd === 'busctl' && args.includes('Volume') && args.includes('get-property')) out = state.phoneVolume === undefined ? '' : `q ${state.phoneVolume}`
     else if (cmd === 'busctl' && args.includes('Volume') && args.includes('set-property')) state.phoneVolumeSet = args[args.length - 1]
@@ -409,4 +411,41 @@ test('an album of the box starts while the phone plays: the phone is paused - no
   await off.part.tick()
   assert.equal(off.calls.filter((c) => c.includes('Pause')).length, 0)
   await off.part.stop()
+})
+
+test('shuffle and repeat of the phone: shown, and changed with the keys', async () => {
+  const t = setup({ sources: SOURCES })
+  t.state.modes = 's "off"' + String.fromCharCode(10) + 's "alltracks"'
+  await t.part.tick()
+  const shown = (await t.call('get /now')).out
+  assert.equal(shown.shuffle, 'off')
+  assert.equal(shown.repeat, 'alltracks')
+  assert.equal((await t.call('post /key', { body: { key: 'shuffle' } })).out.ok, true)
+  assert.equal(t.state.modeSet, 'Shuffle=alltracks')
+  assert.equal((await t.call('get /now')).out.shuffle, 'alltracks')
+  // repeat goes all -> one -> off
+  assert.equal((await t.call('post /key', { body: { key: 'repeat' } })).out.ok, true)
+  assert.equal(t.state.modeSet, 'Repeat=singletrack')
+  await t.part.stop()
+  // a phone that does not tell its modes has none to change
+  const bare = setup({ sources: SOURCES })
+  await bare.part.tick()
+  assert.equal((await bare.call('post /key', { body: { key: 'shuffle' } })).out.ok, false)
+  assert.equal((await bare.call('get /now')).out.shuffle, '')
+  await bare.part.stop()
+})
+
+test('the modes in the words of the player page', async () => {
+  const d = await import('../display.js')
+  assert.equal(d.shuffleOn({ shuffle: 'alltracks' }), true)
+  assert.equal(d.shuffleOn({ shuffle: 'off' }), false)
+  assert.equal(d.shuffleOn({}), false)
+  assert.equal(d.repeatMode({ repeat: 'singletrack' }), 'one')
+  assert.equal(d.repeatMode({ repeat: 'alltracks' }), 'all')
+  assert.equal(d.repeatMode({ repeat: 'off' }), 'off')
+  assert.equal(logic.nextRepeat('off'), 'alltracks')
+  assert.equal(logic.nextRepeat('alltracks'), 'singletrack')
+  assert.equal(logic.nextRepeat('singletrack'), 'off')
+  assert.equal(logic.nextShuffle('alltracks'), 'off')
+  assert.deepEqual(logic.parseModes('junk'), { shuffle: '', repeat: '' })
 })
