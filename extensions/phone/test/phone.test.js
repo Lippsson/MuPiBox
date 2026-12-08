@@ -403,6 +403,22 @@ test('busctl text with its C escapes: umlauts, quotes, apostrophes', () => {
   assert.equal(track.artist, 'Sjö Å')
 })
 
+test('every language of the display has all the texts of the page, and the box says it is ready in each', async () => {
+  const d = await import('../display.js')
+  const keys = Object.keys(d.TEXTS.en).sort()
+  const langs = Object.keys(d.TEXTS)
+  // (the 17 languages of the app: de, en, fr, es, it, nl, sv, da, nb, fi, pl, pt, tr, uk, ru, cs, el)
+  assert.equal(langs.length, 17)
+  for (const lang of langs) {
+    assert.deepEqual(Object.keys(d.TEXTS[lang]).sort(), keys, lang)
+    assert.ok(Object.values(d.TEXTS[lang]).every((text) => typeof text === 'string' && text), lang)
+    assert.ok(d.TEXTS[lang].trackOf.includes('{n}') && d.TEXTS[lang].trackOf.includes('{t}'), lang)
+    assert.notEqual(logic.readyText(lang), '', lang)
+  }
+  assert.equal(logic.readyText('fr-FR'), 'Le Bluetooth est prêt')
+  assert.equal(logic.readyText('xx'), 'Bluetooth ist bereit')
+})
+
 test('the volume line shows the box volume, and the phone slider when it differs', async () => {
   const d = await import('../display.js')
   const tx = d.textsFor('de')

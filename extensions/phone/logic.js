@@ -312,9 +312,25 @@ function visibleName(configured) {
 /** What the box says when a button of the box opened the pairing (there is no screen to look at); the language of the box's voice. */
 function readyText(lang) {
   const code = String(lang ?? '').slice(0, 2).toLowerCase()
-  if (code === 'en') return 'Bluetooth is ready'
-  if (code === 'sv') return 'Bluetooth är redo'
-  return 'Bluetooth ist bereit'
+  const words = {
+    en: 'Bluetooth is ready',
+    sv: 'Bluetooth är redo',
+    fr: 'Le Bluetooth est prêt',
+    es: 'El Bluetooth está listo',
+    it: 'Il Bluetooth è pronto',
+    nl: 'Bluetooth is klaar',
+    da: 'Bluetooth er klar',
+    nb: 'Bluetooth er klar',
+    fi: 'Bluetooth on valmis',
+    pl: 'Bluetooth jest gotowy',
+    pt: 'O Bluetooth está pronto',
+    tr: 'Bluetooth hazır',
+    uk: 'Bluetooth готовий',
+    ru: 'Bluetooth готов',
+    cs: 'Bluetooth je připraven',
+    el: 'Το Bluetooth είναι έτοιμο',
+  }
+  return words[code] ?? 'Bluetooth ist bereit'
 }
 
 /** The lines of the status block (settings page) and the text the display shows. */
