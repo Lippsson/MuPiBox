@@ -64,6 +64,8 @@ test('the phone plays when the sound flows or it says so itself', () => {
   assert.equal(logic.isPhonePlaying({ state: 'RUNNING' }, ''), true)
   assert.equal(logic.isPhonePlaying({ state: 'IDLE' }, 'playing'), true)
   assert.equal(logic.isPhonePlaying({ state: 'IDLE' }, 'paused'), false)
+  assert.equal(logic.isPhonePlaying({ state: 'RUNNING' }, 'paused'), false)
+  assert.equal(logic.isPhonePlaying({ state: 'RUNNING' }, ''), true)
   assert.equal(logic.isPhonePlaying(undefined, 'playing'), false)
 })
 

@@ -99,12 +99,14 @@ function isPlaying(meta) {
 }
 
 /**
- * What "the phone is playing" means: Pulse has audio flowing from the source (RUNNING), or the phone says "playing" over AVRCP
- * (a phone that has just started and is not yet streaming).
+ * What "the phone is playing" means: what the phone says over AVRCP; a phone without AVRCP is playing while Pulse has audio
+ * flowing from its source (RUNNING).
  */
 function isPhonePlaying(source, avrcpStatus) {
   if (!source) return false
-  return source.state === 'RUNNING' || avrcpStatus === 'playing'
+  // (a phone that says over AVRCP what it does is believed: its source stays RUNNING for a moment after a pause)
+  if (avrcpStatus) return avrcpStatus === 'playing'
+  return source.state === 'RUNNING'
 }
 
 /** The name the box shows to a phone while it is visible: the name of the box from its config (letters, digits, space . _ -), else null. */
