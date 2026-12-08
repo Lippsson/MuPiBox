@@ -23,6 +23,8 @@ Sobald das Handy gekoppelt ist, schließt die Box sich wieder; die Karte **Verbi
 
 Starte am Handy irgendeine Musik oder ein Video: Der Ton kommt aus dem Lautsprecher der Box. Das Display zeigt den Reiter **Handy**. Ein Tipp darauf öffnet eine Seite, die wie der Player aufgebaut ist: das **Cover**, Titel, Interpret und Album, der **Fortschritt**, die Tasten **Zurück**, **Play/Pause** und **Weiter** (sie steuern das Handy) und die **Lautstärke** der Box mit **+** und **−**. Ein Handy schickt per Bluetooth kein Cover mit: Die Box sucht es deshalb bei Apple (iTunes) und schickt dafür Interpret und Album (abschaltbar mit **Cover im Internet suchen**). Die Lautstärke ist die der Box, wie bei allem, was sie spielt.
 
+Rechts steht die **Warteschlange** des Handys; ein Tipp auf einen Titel spielt ihn am Handy. Sie erscheint nur, wenn die Box die Liste lesen kann: Das geht mit einem Android-Handy und einem **gepatchten Bluetooth-Dienst** (`tools/bluez-browse` im Quellcode: `sudo bash install.sh`; zurück mit `--remove`). Ohne ihn bleibt die Seite wie oben, nur ohne Liste.
+
 Spielte die Box selbst gerade etwas, hält sie ihre Wiedergabe an, sobald das Handy beginnt (die Stelle bleibt erhalten). Mit der Option **Box pausieren, wenn das Handy spielt** lässt sich das ausschalten; dann hörst du beides gemischt. Die Lautstärke stellst du am Handy und an der Box ein.
 
 Entfernt sich das Handy oder wird Bluetooth ausgeschaltet, verschwindet der Reiter.

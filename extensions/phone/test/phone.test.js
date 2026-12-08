@@ -71,9 +71,9 @@ test('the phone plays when the sound flows or it says so itself', () => {
 
 // ---- the API part with pretend commands -------------------------------------------------------------------------------------------
 
-function setup({ sources = '', status = 's "playing"', player = { currentPlayer: 'mplayer', playing: false }, modules = '', settings: initial = {} } = {}) {
+function setup({ sources = '', status = 's "playing"', player = { currentPlayer: 'mplayer', playing: false }, modules = '', queue = '', settings: initial = {} } = {}) {
   const calls = []
-  const state = { sources, status, modules }
+  const state = { sources, status, modules, queue }
   const exec = (cmd, args, _opts, done) => {
     calls.push([cmd, ...args])
     const key = `${cmd} ${args.join(' ')}`
@@ -86,6 +86,7 @@ function setup({ sources = '', status = 's "playing"', player = { currentPlayer:
     else if (cmd === 'bluetoothctl' && args[0] === 'show') out = 'Controller 2C\n\tAlias: mupibox\n'
     else if (cmd === 'busctl' && args.includes('Status')) out = state.status
     else if (cmd === 'busctl' && args.includes('Track')) out = 'a{sv} 2 "Title" s "Song" "Artist" s "Band"'
+    else if (cmd === 'busctl' && args.includes('ListItems')) out = state.queue ?? ''
     else if (cmd === 'busctl' && args[1] === 'call') out = ''
     setImmediate(() => done(fail ? new Error('x') : null, out))
   }
@@ -260,4 +261,57 @@ test('the display helpers: times and the position that goes on', async () => {
   assert.equal(d.positionNow({ position: 59000, duration: 60000, playing: true }, 5000), 60000)
   assert.equal(d.positionNow({ position: 10000, duration: 60000, playing: false }, 5000), 10000)
   assert.equal(d.positionNow({ position: -1 }, 1000), -1)
+})
+
+const B = '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/player0/NowPlaying/'
+const QUEUE = JSON.stringify({
+  type: 'a{oa{sv}}',
+  data: [
+    {
+      [`${B}item2`]: { Metadata: { data: { Title: { data: 'Zwei' }, TrackNumber: { data: 2 } } } },
+      [`${B}item1`]: { Name: { data: 'Song' }, Metadata: { data: { Title: { data: 'Song' }, Artist: { data: 'Band' }, TrackNumber: { data: 1 } } } },
+      '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/player0/Filesystem/item1': { Name: { data: 'Ordner' } },
+    },
+  ],
+})
+
+test('the queue of the phone: in order, only NowPlaying, the playing track found; junk gives an empty list', () => {
+  const items = logic.parseQueue(QUEUE)
+  assert.deepEqual(items.map((i) => i.title), ['Song', 'Zwei'])
+  assert.equal(logic.currentIndex(items, { title: 'Song', artist: 'Band' }), 0)
+  assert.equal(logic.currentIndex(items, { title: 'Nope' }), -1)
+  assert.deepEqual(logic.parseQueue('not json'), [])
+  assert.deepEqual(logic.parseQueue('{}'), [])
+})
+
+test('only an item of this device queue is played', () => {
+  assert.equal(logic.isQueueItem('AA:BB:CC:DD:EE:FF', `${B}item3`), true)
+  assert.equal(logic.isQueueItem('AA:BB:CC:DD:EE:FF', `${B}item3 ; x`), false)
+  assert.equal(logic.isQueueItem('AA:BB:CC:DD:EE:FF', '/org/bluez/hci0/dev_11_22_33_44_55_66/player0/NowPlaying/item3'), false)
+})
+
+test('GET /queue gives the list when BlueZ can browse the phone, an empty answer when it cannot', async () => {
+  const t = setup({ sources: SOURCES, queue: QUEUE })
+  await t.part.tick()
+  const { out } = await t.call('get /queue')
+  assert.equal(out.available, true)
+  assert.deepEqual(out.items.map((i) => i.title), ['Song', 'Zwei'])
+  assert.equal(out.current, 0)
+  assert.ok(t.calls.some((c) => c.includes('ChangeFolder') && c.includes(`${B.slice(0, -1)}`)))
+  await t.part.stop()
+  const none = setup({ sources: SOURCES })
+  await none.part.tick()
+  assert.equal((await none.call('get /queue')).out.items.length, 0)
+  await none.part.stop()
+})
+
+test('a tap on a queue entry plays it on the phone - nothing else is accepted', async () => {
+  const t = setup({ sources: SOURCES, queue: QUEUE })
+  await t.part.tick()
+  assert.equal((await t.call('post /key', { body: { item: `${B}item2` } })).out.ok, true)
+  assert.ok(t.calls.some((c) => c[0] === 'busctl' && c.includes(`${B}item2`) && c.includes('Play') && c.includes('org.bluez.MediaItem1')))
+  const before = t.calls.length
+  assert.equal((await t.call('post /key', { body: { item: '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/agent' } })).out.ok, false)
+  assert.equal(t.calls.length, before)
+  await t.part.stop()
 })

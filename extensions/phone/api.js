@@ -168,6 +168,27 @@ exports.activate = (host) => {
   }
   const tick = () => (ticking ??= pass().finally(() => (ticking = null)))
 
+  // ---- the queue of the phone ----------------------------------------------------------------------------------------------------
+  // Only a BlueZ that browses the phone has it (its player then has the interface MediaFolder1): the answer says so with
+  // `available: false`, and the display shows no list. The folder "NowPlaying" is made the current one before every look.
+  let queueKept = { at: 0, mac: '', title: '', answer: { available: false, items: [], current: -1 } }
+  const readQueue = async () => {
+    if (!view.connected) return { available: false, items: [], current: -1 }
+    if (queueKept.mac === view.mac && queueKept.title === view.title && clock() - queueKept.at < 4000) return queueKept.answer
+    const base = player(view.mac)
+    let answer = { available: false, items: [], current: -1 }
+    if (base) {
+      await busctl('call', 'org.bluez', base, 'org.bluez.MediaFolder1', 'ChangeFolder', 'o', `${base}/NowPlaying`)
+      const listed = await busctl('--json=short', 'call', 'org.bluez', base, 'org.bluez.MediaFolder1', 'ListItems', 'a{sv}', '2', 'Start', 'u', '0', 'End', 'u', '199')
+      if (listed.ok) {
+        const items = logic.parseQueue(listed.stdout)
+        answer = { available: true, items, current: logic.currentIndex(items, view) }
+      }
+    }
+    queueKept = { at: clock(), mac: view.mac, title: view.title, answer }
+    return answer
+  }
+
   // ---- the keys of the phone ------------------------------------------------------------------------------------------------------
   const press = async (key) => {
     // (the box's volume is the same for everything it plays - the phone's sound goes through the same speaker)
@@ -319,9 +340,17 @@ exports.activate = (host) => {
 
   // the keys of the display: play, pause, next, previous
   host.route('post', '/key', async (req, res) => {
+    const item = req.body?.item
+    if (item !== undefined) {
+      const ok = view.connected && logic.isQueueItem(view.mac, item) && (await busctl('call', 'org.bluez', String(item), 'org.bluez.MediaItem1', 'Play')).ok
+      if (ok) setTimeout(() => void tick(), 600)
+      return res.json({ ok })
+    }
     const ok = await press(req.body?.key ?? req.query?.key)
     res.json({ ok })
   })
+  // the queue of the phone for the display's page
+  host.route('get', '/queue', async (_req, res) => res.json(await readQueue()))
 
   host.onSettings?.((settings) => {
     config = logic.readConfig(settings)

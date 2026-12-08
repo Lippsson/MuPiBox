@@ -105,6 +105,44 @@ function parseCover(json) {
   return /^https:\/\/[a-z0-9-]+\.mzstatic\.com\//i.test(url) ? url.replace(/\/\d+x\d+bb\./, '/600x600bb.') : ''
 }
 
+/**
+ * The play queue of the phone from `busctl --json=short call ... MediaFolder1 ListItems`: the items of the "NowPlaying" folder in the
+ * order of the queue (their track number, else the number of the item). Only a BlueZ that browses the phone has this (see docs).
+ */
+function parseQueue(text) {
+  let doc
+  try {
+    doc = JSON.parse(String(text ?? ''))
+  } catch {
+    return []
+  }
+  const map = doc?.data?.[0]
+  if (!map || typeof map !== 'object') return []
+  const items = []
+  for (const [path, props] of Object.entries(map)) {
+    const index = /\/NowPlaying\/item(\d+)$/.exec(path)?.[1]
+    if (index === undefined) continue
+    const meta = props?.Metadata?.data ?? {}
+    const title = String(meta.Title?.data ?? props?.Name?.data ?? '')
+    if (!title) continue
+    items.push({ path, index: Number(index), title, artist: String(meta.Artist?.data ?? ''), album: String(meta.Album?.data ?? ''), number: Number(meta.TrackNumber?.data ?? 0) })
+  }
+  return items.sort((x, y) => x.number - y.number || x.index - y.index).map(({ path, title, artist, album }) => ({ path, title, artist, album }))
+}
+
+/** Is `path` an item of the queue of this device's player? (only such a path is played) */
+function isQueueItem(mac, path) {
+  const base = devicePath(mac)
+  return !!base && String(path).startsWith(`${base}/player0/NowPlaying/item`) && /^\d+$/.test(String(path).slice(`${base}/player0/NowPlaying/item`.length))
+}
+
+/** The index of the track that plays now in a queue (by its title; -1 when it is not in the list). */
+function currentIndex(items, track) {
+  if (!track?.title) return -1
+  const same = (item) => item.title === track.title && (!track.artist || !item.artist || item.artist === track.artist)
+  return items.findIndex(same)
+}
+
 /** Whether `pactl list short modules` already has a loopback that takes `sourceName` (PulseAudio's own policy module makes one). */
 function hasLoopback(modulesText, sourceName) {
   return String(modulesText ?? '')
@@ -180,6 +218,9 @@ module.exports = {
   deviceName,
   parseStatus,
   parseTrack,
+  parseQueue,
+  isQueueItem,
+  currentIndex,
   parsePosition,
   parseDuration,
   coverUrl,

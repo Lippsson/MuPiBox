@@ -1,12 +1,12 @@
 // Phone stream, display part: a "Phone" tab after the categories while a phone (or another device) is connected over Bluetooth as
 // the sender of audio. A tap opens a page that is built like the player page: the cover, the title, the progress, the keys
-// (previous, play / pause, next) and the volume of the box.
+// (previous, play / pause, next), the volume of the box and - when the box can see it - the queue of the phone.
 
 /** The texts of the page (the language of the display; English when it is not one of these). */
 export const TEXTS = {
-  de: { title: 'Handy', idle: 'Verbunden – spielt nichts', playing: 'Spielt', prev: 'Zurück', next: 'Weiter', play: 'Abspielen', pause: 'Pause', louder: 'Lauter', quieter: 'Leiser' },
-  sv: { title: 'Mobil', idle: 'Ansluten – spelar inget', playing: 'Spelar', prev: 'Föregående', next: 'Nästa', play: 'Spela', pause: 'Paus', louder: 'Högre', quieter: 'Lägre' },
-  en: { title: 'Phone', idle: 'Connected – nothing playing', playing: 'Playing', prev: 'Previous', next: 'Next', play: 'Play', pause: 'Pause', louder: 'Louder', quieter: 'Quieter' },
+  de: { title: 'Handy', idle: 'Verbunden – spielt nichts', playing: 'Spielt', prev: 'Zurück', next: 'Weiter', play: 'Abspielen', pause: 'Pause', louder: 'Lauter', quieter: 'Leiser', queue: 'Warteschlange' },
+  sv: { title: 'Mobil', idle: 'Ansluten – spelar inget', playing: 'Spelar', prev: 'Föregående', next: 'Nästa', play: 'Spela', pause: 'Paus', louder: 'Högre', quieter: 'Lägre', queue: 'Kö' },
+  en: { title: 'Phone', idle: 'Connected – nothing playing', playing: 'Playing', prev: 'Previous', next: 'Next', play: 'Play', pause: 'Pause', louder: 'Louder', quieter: 'Quieter', queue: 'Queue' },
 }
 
 export function textsFor(lang) {
@@ -126,8 +126,59 @@ export function activate(api) {
         volume.append(button(tx.quieter, MINUS, () => key('voldown'), 48), level, button(tx.louder, PLUS, () => key('volup'), 48))
         middle.append(device, titleLine, artistLine, progress, keys, volume)
 
-        box.append(cover, middle)
+        // the right: the queue of the phone (only when the box can read it; a tap plays the track on the phone)
+        const side = document.createElement('div')
+        side.style.cssText = 'flex:1 1 260px;min-width:220px;max-width:400px;height:100%;display:none;flex-direction:column;gap:6px;min-height:0'
+        const head = document.createElement('div')
+        head.style.cssText = 'font-weight:700;font-size:18px;opacity:.85'
+        head.textContent = tx.queue
+        const list = document.createElement('div')
+        list.style.cssText = 'flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;touch-action:pan-y'
+        side.append(head, list)
+
+        box.append(cover, middle, side)
         content.append(box)
+
+        let queue = { available: false, items: [], current: -1 }
+        let queueFor = ''
+        let queueAt = 0
+        let queueBusy = false
+        let shown = ''
+        const drawQueue = () => {
+          side.style.display = queue.available && queue.items.length ? 'flex' : 'none'
+          const next = JSON.stringify([queue.items, queue.current])
+          if (next === shown) return
+          shown = next
+          list.replaceChildren()
+          queue.items.forEach((item, index) => {
+            const row = document.createElement('button')
+            row.type = 'button'
+            const current = index === queue.current
+            row.style.cssText = `text-align:left;border:0;color:inherit;font:inherit;padding:6px 10px;border-radius:8px;font-size:16px;line-height:1.2;cursor:pointer;background:${current ? 'rgba(255,255,255,.18)' : 'transparent'};${current ? 'font-weight:700;' : 'opacity:.85;'}`
+            row.textContent = `${index + 1}. ${item.title}`
+            row.addEventListener('click', () => {
+              void fetch(`${api.apiUrl}/ext/${api.id}/key`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: item.path }) }).catch(() => undefined)
+            })
+            list.append(row)
+          })
+          // (the playing track is brought into view)
+          const at = list.children[queue.current]
+          if (at) at.scrollIntoView({ block: 'center' })
+        }
+        // (asked again when the track changes, else every ten seconds)
+        const refreshQueue = async () => {
+          const key = `${state.title}|${state.artist}`
+          if (queueBusy || (key === queueFor && Date.now() - queueAt < 10000)) return
+          queueBusy = true
+          try {
+            const next = await api.fetchApi('/queue')
+            if (next) queue = next
+            queueFor = key
+            queueAt = Date.now()
+          } finally {
+            queueBusy = false
+          }
+        }
 
         const draw = () => {
           device.textContent = state.name || tx.title
@@ -153,8 +204,10 @@ export function activate(api) {
           progress.style.visibility = at >= 0 ? 'visible' : 'hidden'
         }
         draw()
+        void refreshQueue()
         const timer = setInterval(() => {
           draw()
+          void refreshQueue().then(drawQueue)
           // (the phone went away: the page closes with its tab)
           if (!state.connected) api.overlay.close()
         }, 500)

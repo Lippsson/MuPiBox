@@ -157,13 +157,13 @@
   {
     "id": "phone",
     "name": "Handy-Stream",
-    "version": "0.2.1",
-    "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter und der Lautstärke. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
+    "version": "0.3.0",
+    "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter, der Lautstärke und, wenn die Box sie lesen kann, der Warteschlange des Handys. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
     "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB4PSIxNDQiIHk9IjMyIiB3aWR0aD0iMjI0IiBoZWlnaHQ9IjQ0OCIgcng9IjQwIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIzMiIvPjxwYXRoIGQ9Ik0yMzIgMTEyaDQ4IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTIwMCAzMDBhODAgODAgMCAwIDEgMTEyIDBNMTY4IDI2OGExMjggMTI4IDAgMCAxIDE3NiAwIiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMjU2IiBjeT0iMzQ0IiByPSIxNiIgZmlsbD0iY3VycmVudENvbG9yIi8+PC9zdmc+Cg==",
     "hostApi": 12,
-    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/phone-0.2.1.mpx",
-    "sha256": "39eca82854be0fafcab162261ad41289d34a79b19c7180f135a4a3bbb4b6f56f",
-    "size": 13736,
+    "url": "https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/dist/phone-0.3.0.mpx",
+    "sha256": "564e13161b02f2d453d17a02ed83a8e4893fc5d0d3b2494123599ba4ef4f644c",
+    "size": 15651,
     "resources": {},
     "system": {
       "udev": 0,
