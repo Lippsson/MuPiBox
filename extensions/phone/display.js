@@ -405,9 +405,9 @@ export function activate(api) {
       progress: at >= 0 && state.duration > 0 ? Math.min(100, (at / state.duration) * 100) : 0,
       live: false,
       canSkip: true,
-      // (AVRCP has no place to jump to, only the winding keys: the phone may or may not do them)
-      canSeek: true,
-      smooth: true,
+      // (AVRCP has no place to jump to; the winding keys (`wind` below, `ff` / `rew`) are not offered: the phone apps tried ignore them)
+      canSeek: false,
+      smooth: false,
       position: clockText(at),
       duration: clockText(state.duration),
       shuffle: shuffleOn(state),
