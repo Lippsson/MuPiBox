@@ -39,6 +39,8 @@ exports.activate = (host) => {
   const covers = new Map() // "artist|album" -> the picture's address ('' when there is none): asked once per album
   let position = { ms: -1, duration: 0, at: 0 }
   let volume = -1 // the volume of the box (percent), -1: not known yet
+  let volumeLast = null // what the volume of the phone and of the box were at the last look (see logic.syncVolume)
+  let volumeHold = 0 // until when a change that was just made is given time to show
   let loopbackId = null // the module this part loaded (never one of PulseAudio's own)
   let boxName = ''
   let error = ''
@@ -86,6 +88,26 @@ exports.activate = (host) => {
       return response.ok ? await response.json() : null
     } catch {
       return null
+    }
+  }
+
+  // The volume of the phone (AVRCP "absolute volume": its slider tells the box what to do) and the box's own volume are one: PulseAudio
+  // does nothing with the phone's value, so the box takes it over, and the phone's slider follows the box's keys and its maximum.
+  const syncVolumes = async (mac) => {
+    const tree = await busctl('tree', 'org.bluez', '--list')
+    const path = tree.ok ? logic.transportPath(tree.stdout, mac) : null
+    if (!path) return
+    const asked = await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume')
+    const phone = asked.ok ? logic.parseTransportVolume(asked.stdout) : -1
+    if (clock() < volumeHold) return
+    const step = logic.syncVolume(volumeLast, phone, volume)
+    volumeLast = step.last
+    if (!step.action) return
+    volumeHold = clock() + 3000
+    if (step.action.to === 'box') {
+      if (await askPlayer(`=${step.action.value}`)) volume = step.action.value
+    } else {
+      await busctl('set-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume', 'q', String(logic.transportValue(step.action.value)))
     }
   }
 
@@ -143,6 +165,7 @@ exports.activate = (host) => {
         await unloadLoopback()
         view = { connected: false, mac: '', name: '', playing: false, status: '', title: '', artist: '', album: '', source: '' }
         position = { ms: -1, duration: 0, at: 0 }
+        volumeLast = null
         return
       }
       const local = await readLocal()
@@ -155,6 +178,7 @@ exports.activate = (host) => {
         log.info(`[phone] ${name} (${source.mac}) is connected`)
       }
       await ensureLoopback(source)
+      await syncVolumes(source.mac)
       const playing = logic.isPhonePlaying(source, now.status)
       const started = playing && !view.playing
       lookupCover(now)

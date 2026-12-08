@@ -143,6 +143,42 @@ function currentIndex(items, track) {
   return items.findIndex(same)
 }
 
+/** The object path of the audio stream of a device (`busctl tree org.bluez --list`): ".../dev_<MAC>/fd0", null when there is none. */
+function transportPath(treeText, mac) {
+  const base = devicePath(mac)
+  if (!base) return null
+  return (
+    String(treeText ?? '')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find((line) => line.startsWith(`${base}/fd`) && /^\d+$/.test(line.slice(`${base}/fd`.length))) ?? null
+  )
+}
+
+/** `busctl get-property ... MediaTransport1 Volume` ("q 61", 0..127 as AVRCP has it) -> percent, -1 when it is not a clear answer. */
+function parseTransportVolume(text) {
+  const found = /^\s*q\s+(\d+)/.exec(String(text ?? ''))
+  return found && Number(found[1]) <= 127 ? Math.round((Number(found[1]) * 100) / 127) : -1
+}
+
+/** Percent -> the value AVRCP wants (0..127). */
+function transportValue(percent) {
+  return Math.round((Math.min(100, Math.max(0, percent)) * 127) / 100)
+}
+
+/**
+ * The volume of the phone and the volume of the box are kept as one: whichever of them moved since the last look is taken over by
+ * the other (the phone's slider moves the box; the box's keys and its maximum move the phone's slider). `last` is what both were at
+ * the last look (null before the first one: nothing is changed then). Returns the new `last` and what is to be done ({ to, value }).
+ */
+function syncVolume(last, phone, box) {
+  if (!(phone >= 0) || !(box >= 0)) return { last, action: null }
+  if (!last) return { last: { phone, box }, action: null }
+  if (Math.abs(phone - last.phone) > 1) return { last: { phone, box: phone }, action: { to: 'box', value: phone } }
+  if (Math.abs(box - last.box) > 1) return { last: { phone: box, box }, action: { to: 'phone', value: box } }
+  return { last, action: null }
+}
+
 /** Whether `pactl list short modules` already has a loopback that takes `sourceName` (PulseAudio's own policy module makes one). */
 function hasLoopback(modulesText, sourceName) {
   return String(modulesText ?? '')
@@ -219,6 +255,10 @@ module.exports = {
   parseStatus,
   parseTrack,
   parseQueue,
+  transportPath,
+  parseTransportVolume,
+  transportValue,
+  syncVolume,
   isQueueItem,
   currentIndex,
   parsePosition,

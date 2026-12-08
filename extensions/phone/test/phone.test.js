@@ -84,6 +84,9 @@ function setup({ sources = '', status = 's "playing"', player = { currentPlayer:
     else if (cmd === 'pactl' && args[0] === 'load-module') out = '31\n'
     else if (cmd === 'bluetoothctl' && args[0] === 'info') out = 'Alias: Pixel\nConnected: yes\n'
     else if (cmd === 'bluetoothctl' && args[0] === 'show') out = 'Controller 2C\n\tAlias: mupibox\n'
+    else if (cmd === 'busctl' && args.includes('tree')) out = state.tree ?? ''
+    else if (cmd === 'busctl' && args.includes('Volume') && args.includes('get-property')) out = state.phoneVolume === undefined ? '' : `q ${state.phoneVolume}`
+    else if (cmd === 'busctl' && args.includes('Volume') && args.includes('set-property')) state.phoneVolumeSet = args[args.length - 1]
     else if (cmd === 'busctl' && args.includes('Status')) out = state.status
     else if (cmd === 'busctl' && args.includes('Track')) out = 'a{sv} 2 "Title" s "Song" "Artist" s "Band"'
     else if (cmd === 'busctl' && args.includes('ListItems')) out = state.queue ?? ''
@@ -111,7 +114,7 @@ function setup({ sources = '', status = 's "playing"', player = { currentPlayer:
     playerUrl: 'http://player',
     settings: () => settings,
     log: { info() {}, debug() {}, warn() {} },
-    deps: { execFile: exec, fetch, spawn },
+    deps: { execFile: exec, fetch, spawn, now: () => state.now ?? Date.now() },
     route: (method, sub, handler, options) => (routes[`${method} ${sub}`] = { handler, options }),
     say: async (t) => (host.said = t),
     config: () => ({ mupibox: { ttsLanguage: 'en', host: 'MuPiBox' } }),
@@ -317,4 +320,38 @@ test('a tap on a queue entry plays it on the phone - nothing else is accepted', 
   assert.equal((await t.call('post /key', { body: { item: '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/agent' } })).out.ok, false)
   assert.equal(t.calls.length, before)
   await t.part.stop()
+})
+
+test('the volume of the phone and of the box are one: the one that moved is taken over by the other', async () => {
+  const tree = ['/org/bluez', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0'].join('\n')
+  const player = { currentPlayer: 'mplayer', playing: false, volume: 40 }
+  const t = setup({ sources: SOURCES, player })
+  Object.assign(t.state, { tree, phoneVolume: 51, now: 1000 }) // 51 of 127 = 40 %
+  await t.part.tick()
+  // (the first look changes nothing)
+  assert.ok(!t.fetched.some((u) => u.includes('/=')))
+  // the phone's slider moves to 102 of 127 = 80 %: the box follows
+  t.state.phoneVolume = 102
+  t.state.now = 5000
+  await t.part.tick()
+  assert.ok(t.fetched.some((u) => u.startsWith('http://player/=80?src=phone')))
+  // (the box reports 80 now; nothing is sent back to the phone)
+  player.volume = 80
+  t.state.now = 9000
+  await t.part.tick()
+  assert.equal(t.state.phoneVolumeSet, undefined)
+  await t.part.stop()
+})
+
+test('the sync of the volumes: first look, a move of the phone, a move of the box, a phone without the value', () => {
+  assert.deepEqual(logic.syncVolume(null, 40, 40), { last: { phone: 40, box: 40 }, action: null })
+  assert.deepEqual(logic.syncVolume({ phone: 40, box: 40 }, 80, 40), { last: { phone: 80, box: 80 }, action: { to: 'box', value: 80 } })
+  assert.deepEqual(logic.syncVolume({ phone: 40, box: 40 }, 40, 25), { last: { phone: 25, box: 25 }, action: { to: 'phone', value: 25 } })
+  assert.equal(logic.syncVolume({ phone: 40, box: 40 }, 41, 40).action, null)
+  assert.equal(logic.syncVolume({ phone: 40, box: 40 }, -1, 70).action, null)
+  assert.equal(logic.parseTransportVolume('q 127'), 100)
+  assert.equal(logic.parseTransportVolume('q 300'), -1)
+  assert.equal(logic.transportValue(100), 127)
+  assert.equal(logic.transportPath(['/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0/x'].join('\n'), 'aa:bb:cc:dd:ee:ff'), '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0')
+  assert.equal(logic.transportPath('', 'AA:BB:CC:DD:EE:FF'), null)
 })
