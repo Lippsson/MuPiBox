@@ -322,39 +322,43 @@ test('a tap on a queue entry plays it on the phone - nothing else is accepted', 
   await t.part.stop()
 })
 
-test('the volume of the phone and of the box are one: the one that moved is taken over by the other', async () => {
-  const tree = ['/org/bluez', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0'].join('\n')
-  const player = { currentPlayer: 'mplayer', playing: false, volume: 40 }
-  const t = setup({ sources: SOURCES, player })
-  Object.assign(t.state, { tree, phoneVolume: 51, now: 1000 }) // 51 of 127 = 40 %
+test('the volume is the phone volume: it is shown as it is, the keys move it, the volume of the box stays as it is', async () => {
+  const tree = ['/org/bluez', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0'].join(String.fromCharCode(10))
+  const t = setup({ sources: SOURCES, player: { currentPlayer: 'mplayer', playing: false, volume: 40 } })
+  Object.assign(t.state, { tree, phoneVolume: 76, now: 1000 }) // 76 of 127 = 60 %
   await t.part.tick()
-  // (the first look changes nothing)
-  assert.ok(!t.fetched.some((u) => u.includes('/=')))
-  // the phone's slider moves to 102 of 127 = 80 %: the box follows
-  t.state.phoneVolume = 102
-  t.state.now = 5000
-  await t.part.tick()
-  assert.ok(t.fetched.some((u) => u.startsWith('http://player/=80?src=phone')))
-  // (the box reports 80 now; nothing is sent back to the phone)
-  player.volume = 80
+  const shown = (await t.call('get /now')).out
+  assert.equal(shown.volume, 60)
+  assert.equal(shown.boxVolume, 40)
+  // a key moves the phone's slider by 5 % (6 of 127), nothing is asked of the box's player
+  assert.equal((await t.call('post /key', { body: { key: 'volup' } })).out.ok, true)
+  assert.equal(t.state.phoneVolumeSet, String(logic.transportValue(65)))
+  assert.ok(!t.fetched.some((u) => /^http:\/\/player\/[+=-]/.test(u)))
+  // the phone's slider moved by itself: the next look shows it, and the box's volume is left alone
+  t.state.phoneVolume = 25
   t.state.now = 9000
-  await t.part.tick()
-  assert.equal(t.state.phoneVolumeSet, undefined)
+  assert.equal((await t.call('get /now')).out.volume, 20)
+  assert.ok(!t.fetched.some((u) => u.includes('/=')))
   await t.part.stop()
 })
 
-test('the sync of the volumes: first look, a move of the phone, a move of the box, a phone without the value', () => {
-  assert.deepEqual(logic.syncVolume(null, 40, 40), { last: { phone: 40, box: 40 }, action: null })
-  assert.deepEqual(logic.syncVolume({ phone: 40, box: 40 }, 80, 40), { last: { phone: 80, box: 80 }, action: { to: 'box', value: 80 } })
-  assert.deepEqual(logic.syncVolume({ phone: 40, box: 40 }, 40, 25), { last: { phone: 25, box: 25 }, action: { to: 'phone', value: 25 } })
-  assert.equal(logic.syncVolume({ phone: 40, box: 40 }, 41, 40).action, null)
-  assert.equal(logic.syncVolume({ phone: 40, box: 40 }, -1, 70).action, null)
+test('a phone without a volume of its own: the keys change the volume of the box as before', async () => {
+  const t = setup({ sources: SOURCES, player: { currentPlayer: 'mplayer', playing: false, volume: 40 } })
+  await t.part.tick()
+  assert.equal((await t.call('get /now')).out.volume, 40)
+  await t.call('post /key', { body: { key: 'volup' } })
+  assert.ok(t.fetched.some((u) => u.startsWith('http://player/+5?src=phone')))
+  await t.part.stop()
+})
+
+test('the volume helpers: the value of the stream, its path, percent to AVRCP', () => {
   assert.equal(logic.parseTransportVolume('q 127'), 100)
   assert.equal(logic.parseTransportVolume('q 300'), -1)
   assert.equal(logic.transportValue(100), 127)
-  assert.equal(logic.transportPath(['/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0/x'].join('\n'), 'aa:bb:cc:dd:ee:ff'), '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0')
+  assert.equal(logic.transportPath(['/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0/x'].join(String.fromCharCode(10)), 'aa:bb:cc:dd:ee:ff'), '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0')
   assert.equal(logic.transportPath('', 'AA:BB:CC:DD:EE:FF'), null)
 })
+
 
 test('the cover of a show that Apple does not know: the ARD Audiothek, the show must be the one the phone names', () => {
   const answer = {

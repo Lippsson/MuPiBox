@@ -39,9 +39,7 @@ exports.activate = (host) => {
   const covers = new Map() // "artist|album" -> the picture's address ('' when there is none): asked once per album
   let position = { ms: -1, duration: 0, at: 0 }
   let volume = -1 // the volume of the box (percent), -1: not known yet
-  let volumeLast = null // what the volume of the phone and of the box were at the last look (see logic.syncVolume)
   let boxWasPlaying = null // did the box's own player play at the last look (null: not known yet)
-  let volumeHold = 0 // until when a change that was just made is given time to show
   let loopbackId = null // the module this part loaded (never one of PulseAudio's own)
   let boxName = ''
   let error = ''
@@ -92,24 +90,26 @@ exports.activate = (host) => {
     }
   }
 
-  // The volume of the phone (AVRCP "absolute volume": its slider tells the box what to do) and the box's own volume are one: PulseAudio
-  // does nothing with the phone's value, so the box takes it over, and the phone's slider follows the box's keys and its maximum.
-  const syncVolumes = async (mac) => {
+  // The volume of the phone: its slider (AVRCP "absolute volume") is read from and written to the audio stream's transport. The phone
+  // itself turns the sound down by it before it sends it, so this is the volume that counts; the box's own volume (the player's, the
+  // knob, the maximum) stays as it is and counts on top - the two are NOT tied together (that made the sound twice as quiet).
+  let phoneVolume = -1 // percent, -1: not known (a phone without it)
+  let phoneVolumeAt = 0
+  let transportKept = { mac: '', path: '' }
+  const transportOf = async (mac) => {
+    if (transportKept.mac === mac && transportKept.path) return transportKept.path
     const tree = await busctl('tree', 'org.bluez', '--list')
     const path = tree.ok ? logic.transportPath(tree.stdout, mac) : null
-    if (!path) return
-    const asked = await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume')
-    const phone = asked.ok ? logic.parseTransportVolume(asked.stdout) : -1
-    if (clock() < volumeHold) return
-    const step = logic.syncVolume(volumeLast, phone, volume)
-    volumeLast = step.last
-    if (!step.action) return
-    volumeHold = clock() + 3000
-    if (step.action.to === 'box') {
-      if (await askPlayer(`=${step.action.value}`)) volume = step.action.value
-    } else {
-      await busctl('set-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume', 'q', String(logic.transportValue(step.action.value)))
-    }
+    transportKept = { mac, path: path ?? '' }
+    return path
+  }
+  const readPhoneVolume = async (mac) => {
+    phoneVolumeAt = clock()
+    const path = await transportOf(mac)
+    const asked = path ? await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume') : null
+    // (a stream that is gone has a new path next time)
+    if (path && !asked.ok) transportKept = { mac: '', path: '' }
+    phoneVolume = asked?.ok ? logic.parseTransportVolume(asked.stdout) : -1
   }
 
   const player = (mac) => {
@@ -183,8 +183,9 @@ exports.activate = (host) => {
         await unloadLoopback()
         view = { connected: false, mac: '', name: '', playing: false, status: '', title: '', artist: '', album: '', source: '' }
         position = { ms: -1, duration: 0, at: 0 }
-        volumeLast = null
         boxWasPlaying = null
+        phoneVolume = -1
+        transportKept = { mac: '', path: '' }
         return
       }
       const local = await readLocal()
@@ -197,7 +198,7 @@ exports.activate = (host) => {
         log.info(`[phone] ${name} (${source.mac}) is connected`)
       }
       await ensureLoopback(source)
-      await syncVolumes(source.mac)
+      await readPhoneVolume(source.mac)
       const playing = logic.isPhonePlaying(source, now.status)
       const started = playing && !view.playing
       lookupCover(now)
@@ -239,9 +240,22 @@ exports.activate = (host) => {
 
   // ---- the keys of the phone ------------------------------------------------------------------------------------------------------
   const press = async (key) => {
-    // (the box's volume is the same for everything it plays - the phone's sound goes through the same speaker)
     if (key === 'volup' || key === 'voldown') {
       const step = key === 'volup' ? logic.VOLUME_STEP : -logic.VOLUME_STEP
+      // the phone's own volume (what makes the sound louder or quieter on its way here) ...
+      if (view.connected) {
+        await readPhoneVolume(view.mac)
+        const path = phoneVolume >= 0 ? await transportOf(view.mac) : null
+        if (path) {
+          const target = Math.min(100, Math.max(0, phoneVolume + step))
+          const set = await busctl('set-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume', 'q', String(logic.transportValue(target)))
+          if (set.ok) {
+            phoneVolume = target
+            return true
+          }
+        }
+      }
+      // ... a phone that has none: the box's volume, which is the same for everything it plays
       const done = await askPlayer(step > 0 ? `+${step}` : String(step))
       if (done && volume >= 0) volume = Math.min(100, Math.max(0, volume + step))
       return done
@@ -331,6 +345,8 @@ exports.activate = (host) => {
   // ---- the routes -----------------------------------------------------------------------------------------------------------------
   const stateBody = async () => {
     const name = await adapterName()
+    // (the volume is asked for when it is wanted: a change on the phone shows at once)
+    if (view.connected && clock() - phoneVolumeAt > 500) await readPhoneVolume(view.mac)
     return {
       connected: view.connected,
       mac: view.mac,
@@ -343,7 +359,8 @@ exports.activate = (host) => {
       pairing: pairing !== null,
       pairingLeft: pairingLeft(),
       boxName: name,
-      volume,
+      volume: phoneVolume >= 0 ? phoneVolume : volume,
+      boxVolume: volume,
       position: position.ms,
       duration: position.duration,
       cover: coverOf(view),

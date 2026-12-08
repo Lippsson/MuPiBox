@@ -60,8 +60,11 @@ export function activate(api) {
     }
   }
 
+  // (a key is answered at once: the state is asked for again right after it, so that the page shows what it did)
   const post = (body) => {
-    void fetch(`${api.apiUrl}/ext/${api.id}/key`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => undefined)
+    void fetch(`${api.apiUrl}/ext/${api.id}/key`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(() => setTimeout(() => void pollNow(), 150))
+      .catch(() => undefined)
   }
   const key = (name) => post({ key: name })
 
@@ -666,7 +669,7 @@ export function activate(api) {
 
   api.tabs.set({ id: 'phone', src: api.url('icon.svg'), visible: false, onSelect: open })
 
-  api.every(2000, async () => {
+  async function pollNow() {
     const next = await api.fetchApi('/now')
     // (a server that does not answer for a moment: no change)
     if (!next) return
@@ -674,5 +677,6 @@ export function activate(api) {
     state = next
     stateAt = Date.now()
     if (was !== !!next.connected) api.tabs.set({ id: 'phone', src: api.url('icon.svg'), visible: !!next.connected, onSelect: open })
-  })
+  }
+  api.every(2000, pollNow)
 }
