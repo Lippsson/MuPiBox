@@ -81,6 +81,21 @@ export function activate(api) {
     }
   }
 
+  // The pages of this tab that are open (the player, the queue): while one is, the box keeps the volumes of box and phone together.
+  let pagesOpen = 0
+  const openPage = (page) =>
+    api.overlay.open({
+      ...page,
+      mount(content) {
+        pagesOpen++
+        const cleanup = page.mount(content)
+        return () => {
+          pagesOpen = Math.max(0, pagesOpen - 1)
+          if (typeof cleanup === 'function') cleanup()
+        }
+      },
+    })
+
   // (a key is answered at once: the state is asked for again right after it, so that the page shows what it did)
   const post = (body) => {
     void fetch(`${api.apiUrl}/ext/${api.id}/key`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -155,7 +170,7 @@ export function activate(api) {
   async function openPlain() {
     await loadLanguage()
     const tx = textsFor(language)
-    api.overlay.open({
+    openPage({
       title: tx.title,
       mount(content) {
         const box = document.createElement('div')
@@ -284,7 +299,7 @@ export function activate(api) {
   async function openQueuePlain() {
     await refreshQueue(true)
     const tx = textsFor(language)
-    api.overlay.open({
+    openPage({
       title: tx.queue,
       mount(content) {
         const wrap = document.createElement('div')
@@ -492,7 +507,7 @@ export function activate(api) {
   async function openRound() {
     await loadLanguage()
     const tx = textsFor(language)
-    api.overlay.open({
+    openPage({
       title: tx.title,
       flush: true,
       mount(content) {
@@ -628,7 +643,7 @@ export function activate(api) {
   async function openQueueRound() {
     await refreshQueue(true)
     const tx = textsFor(language)
-    api.overlay.open({
+    openPage({
       title: tx.queue,
       flush: true,
       mount(content) {
@@ -733,7 +748,7 @@ export function activate(api) {
   api.tabs.set({ id: 'phone', src: api.url('icon.svg'), visible: false, onSelect: open })
 
   async function pollNow() {
-    const next = await api.fetchApi('/now')
+    const next = await api.fetchApi(pagesOpen > 0 ? '/now?sync=1' : '/now')
     // (a server that does not answer for a moment: no change)
     if (!next) return
     const was = !!state.connected

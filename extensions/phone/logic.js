@@ -94,6 +94,18 @@ function parseModes(text) {
   return { shuffle: ['off', 'alltracks', 'group'].includes(shuffle) ? shuffle : '', repeat: ['off', 'singletrack', 'alltracks', 'group'].includes(repeat) ? repeat : '' }
 }
 
+/**
+ * The two volumes together: what to do now. `synced` is what both had at the last look (-1: not together yet - the box leads),
+ * `box` and `phone` what they are now (percent). { to: 'phone' | 'box', value } to set one of them, { to: '', value } when they agree.
+ * The phone's slider has 127 steps: a difference below 1 % is the same value. When both moved, the phone wins (it is what is touched).
+ */
+function volumeSync(synced, box, phone) {
+  if (synced < 0) return box === phone ? { to: '', value: box } : { to: 'phone', value: box }
+  if (phone !== synced) return phone === box ? { to: '', value: phone } : { to: 'box', value: phone }
+  if (box !== synced) return { to: 'phone', value: box }
+  return { to: '', value: synced }
+}
+
 /** The mode the next press of the button chooses: shuffle on / off; repeat all, one, off (as the player's own button does). */
 function nextShuffle(current) {
   return current === 'off' ? 'alltracks' : 'off'
@@ -295,6 +307,7 @@ module.exports = {
   currentIndex,
   parseModes,
   nextShuffle,
+  volumeSync,
   nextRepeat,
   parsePosition,
   parseDuration,

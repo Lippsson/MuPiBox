@@ -90,7 +90,7 @@ ${state.modes}`
     else if (cmd === 'busctl' && args.includes('set-property') && (args.includes('Shuffle') || args.includes('Repeat'))) state.modeSet = `${args[args.length - 3]}=${args[args.length - 1]}`
     else if (cmd === 'busctl' && args.includes('tree')) out = state.tree ?? ''
     else if (cmd === 'busctl' && args.includes('Volume') && args.includes('get-property')) out = state.phoneVolume === undefined ? '' : `q ${state.phoneVolume}`
-    else if (cmd === 'busctl' && args.includes('Volume') && args.includes('set-property')) state.phoneVolumeSet = args[args.length - 1]
+    else if (cmd === 'busctl' && args.includes('Volume') && args.includes('set-property')) (state.phoneVolumeSet = args[args.length - 1], (state.phoneVolume = Number(args[args.length - 1])))
     else if (cmd === 'busctl' && args.includes('Status')) out = state.status
     else if (cmd === 'busctl' && args.includes('Track')) out = 'a{sv} 2 "Title" s "Song" "Artist" s "Band"'
     else if (cmd === 'busctl' && args.includes('ListItems')) out = state.queue ?? ''
@@ -100,6 +100,8 @@ ${state.modes}`
   const fetched = []
   const fetch = async (url) => {
     fetched.push(String(url))
+    const set = /\/=(\d+)/.exec(String(url))
+    if (set) player.volume = Number(set[1])
     return { ok: true, json: async () => player }
   }
   const procs = []
@@ -130,7 +132,7 @@ ${state.modes}`
     await routes[key].handler({ body: {}, query: {}, headers: {}, socket: { remoteAddress: '127.0.0.1', localPort: 8200 }, ...req }, res)
     return { out, code: res.code }
   }
-  return { part, call, routes, calls, fetched, state, procs, host }
+  return { part, call, routes, calls, fetched, state, procs, host, player }
 }
 
 test('nothing connected: no tab, no loop', async () => {
@@ -274,6 +276,55 @@ test('a mode changed on the phone shows with the next look, without waiting for 
   assert.equal(next.shuffle, 'alltracks')
   assert.equal(next.repeat, 'singletrack')
   assert.equal(next.playing, false)
+  await t.part.stop()
+})
+
+test('the two volumes together: the box leads at first, then whichever moved', () => {
+  assert.deepEqual(logic.volumeSync(-1, 30, 48), { to: 'phone', value: 30 })
+  assert.deepEqual(logic.volumeSync(-1, 30, 30), { to: '', value: 30 })
+  assert.deepEqual(logic.volumeSync(30, 30, 80), { to: 'box', value: 80 })
+  assert.deepEqual(logic.volumeSync(30, 55, 30), { to: 'phone', value: 55 })
+  assert.deepEqual(logic.volumeSync(30, 30, 30), { to: '', value: 30 })
+  // both moved: the phone wins; both at the new value already: nothing to do
+  assert.deepEqual(logic.volumeSync(30, 40, 80), { to: 'box', value: 80 })
+  assert.deepEqual(logic.volumeSync(30, 60, 60), { to: '', value: 60 })
+  // every percent survives the 127 steps of the phone
+  for (let p = 0; p <= 100; p++) assert.equal(logic.parseTransportVolume(`q ${logic.transportValue(p)}`), p)
+})
+
+test('while a page is open, box and phone volume follow each other - not otherwise', async () => {
+  const tree = ['/org/bluez', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF', '/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF/fd0'].join(String.fromCharCode(10))
+  const t = setup({ sources: SOURCES, player: { currentPlayer: 'mplayer', playing: false, volume: 30 } })
+  Object.assign(t.state, { tree, phoneVolume: logic.transportValue(48), now: 1000 })
+  await t.part.tick()
+  // no page open: nothing is touched
+  let shown = (await t.call('get /now')).out
+  assert.equal(shown.volume, 48)
+  assert.equal(shown.boxVolume, 30)
+  assert.equal(t.state.phoneVolumeSet, undefined)
+  // a page opens: the phone is set to the box (30 %)
+  shown = (await t.call('get /now', { query: { sync: '1' } })).out
+  assert.equal(shown.volume, 30)
+  assert.equal(shown.boxVolume, 30)
+  assert.equal(t.state.phoneVolume, logic.transportValue(30))
+  // the phone's slider goes to 80 %: the box follows
+  t.state.phoneVolume = logic.transportValue(80)
+  t.state.now = 2000
+  shown = (await t.call('get /now', { query: { sync: '1' } })).out
+  assert.equal(shown.boxVolume, 80)
+  assert.ok(t.fetched.some((u) => u.includes('/=80')))
+  // the box goes to 55 % (its knob): the phone follows
+  t.state.now = 4000
+  t.player.volume = 55
+  shown = (await t.call('get /now', { query: { sync: '1' } })).out
+  assert.equal(t.state.phoneVolume, logic.transportValue(55))
+  assert.equal(shown.volume, 55)
+  // the page closes: after a few seconds nothing follows any more
+  t.state.now = 20000
+  t.state.phoneVolume = logic.transportValue(10)
+  shown = (await t.call('get /now')).out
+  assert.equal(shown.boxVolume, 55)
+  assert.equal(t.state.phoneVolume, logic.transportValue(10))
   await t.part.stop()
 })
 

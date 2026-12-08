@@ -219,6 +219,7 @@ exports.activate = (host) => {
       }
       await ensureLoopback(source)
       await readPhoneVolume(source.mac)
+      await syncVolumes()
       const playing = logic.isPhonePlaying(source, now.status)
       const started = playing && !view.playing
       lookupCover(now)
@@ -258,6 +259,53 @@ exports.activate = (host) => {
     return answer
   }
 
+  // ---- the volumes: together while a page of the tab is open ------------------------------------------------------------------------
+  // The display says so with every look (`/now?sync=1`); for a few seconds after the last one the volume of the box and the slider of
+  // the phone follow each other. On opening the box leads (the phone is set to it); then whichever moved since last time is followed.
+  // (Both count: at 30 % and 30 % the sound is about 9 % of the full one.)
+  let syncUntil = 0
+  let synced = -1 // the value both had at the last look (-1: not together yet)
+  let syncing = false
+  let boxReadAt = 0
+  const setPhoneVolume = async (percent) => {
+    const path = await transportOf(view.mac)
+    if (!path) return false
+    const set = await busctl('set-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume', 'q', String(logic.transportValue(percent)))
+    if (set.ok) phoneVolume = percent
+    return set.ok
+  }
+  const syncVolumes = async () => {
+    if (syncing) return
+    if (!view.connected || clock() > syncUntil || phoneVolume < 0) {
+      if (clock() > syncUntil || !view.connected) synced = -1
+      return
+    }
+    syncing = true
+    try {
+      if (clock() - boxReadAt > 500) {
+        const local = await readLocal()
+        if (Number.isFinite(local?.volume)) volume = local.volume
+        boxReadAt = clock()
+      }
+      if (volume < 0) return
+      const move = logic.volumeSync(synced, volume, phoneVolume)
+      if (move.to === 'phone') {
+        if (await setPhoneVolume(move.value)) synced = move.value
+      } else if (move.to === 'box') {
+        if (await askPlayer(`=${move.value}`)) {
+          volume = move.value
+          synced = move.value
+          // (the player may need a moment to say the same: its old answer is not taken for a change of the box)
+          boxReadAt = clock() + 600
+        }
+      } else {
+        synced = move.value
+      }
+    } finally {
+      syncing = false
+    }
+  }
+
   // ---- the keys of the phone ------------------------------------------------------------------------------------------------------
   const press = async (key) => {
     if (key === 'volup' || key === 'voldown') {
@@ -271,6 +319,7 @@ exports.activate = (host) => {
           const set = await busctl('set-property', 'org.bluez', path, 'org.bluez.MediaTransport1', 'Volume', 'q', String(logic.transportValue(target)))
           if (set.ok) {
             phoneVolume = target
+            await syncVolumes()
             return true
           }
         }
@@ -377,10 +426,12 @@ exports.activate = (host) => {
   }
 
   // ---- the routes -----------------------------------------------------------------------------------------------------------------
-  const stateBody = async () => {
+  const stateBody = async (sync = false) => {
+    if (sync) syncUntil = clock() + 4000
     const name = await adapterName()
     // (what changes quickly is asked for when it is wanted - not only with the pass every two seconds: a key or a slider on the phone shows at once)
     if (view.connected) await Promise.all([clock() - phoneVolumeAt > 400 ? readPhoneVolume(view.mac) : null, refreshQuick()])
+    if (view.connected) await syncVolumes()
     return {
       connected: view.connected,
       mac: view.mac,
@@ -415,7 +466,7 @@ exports.activate = (host) => {
     { session: true },
   )
   // the same for the display (on the box's own network, as the other tabs have it)
-  host.route('get', '/now', async (_req, res) => res.json(await stateBody()))
+  host.route('get', '/now', async (req, res) => res.json(await stateBody(String(req.query?.sync ?? '') === '1')))
 
   host.route(
     'post',
