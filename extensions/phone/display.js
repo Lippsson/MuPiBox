@@ -405,9 +405,9 @@ export function activate(api) {
       progress: at >= 0 && state.duration > 0 ? Math.min(100, (at / state.duration) * 100) : 0,
       live: false,
       canSkip: true,
-      // (AVRCP has no seeking)
-      canSeek: false,
-      smooth: false,
+      // (AVRCP has no place to jump to, only the winding keys: the phone may or may not do them)
+      canSeek: true,
+      smooth: true,
       position: clockText(at),
       duration: clockText(state.duration),
       shuffle: shuffleOn(state),
@@ -416,6 +416,7 @@ export function activate(api) {
       canRepeat: !!state.repeat,
     }
   }
+  let winding = ''
   const controlsHandle = () => {
     const listeners = new Set()
     const none = () => undefined
@@ -434,7 +435,13 @@ export function activate(api) {
         next: () => key('next'),
         toggleShuffle: () => key('shuffle'),
         cycleRepeat: () => key('repeat'),
-        wind: none,
+        // (said every half second: the key goes down when the mode starts or changes, and up with '0')
+        wind: (mode) => {
+          const next = mode === '0' ? '' : mode.startsWith('b') ? 'rew' : 'ff'
+          if (next === winding) return
+          winding = next
+          key(next || 'windstop')
+        },
         scrub: none,
         seekTo: none,
       },

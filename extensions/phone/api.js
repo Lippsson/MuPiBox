@@ -109,11 +109,14 @@ exports.activate = (host) => {
     const path = player(view.mac)
     if (!path || clock() - quickAt < 400) return
     quickAt = clock()
-    const asked = await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Status', 'Shuffle', 'Repeat')
+    const asked = await busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Status', 'Position', 'Shuffle', 'Repeat')
     if (!asked.ok || !view.connected) return
     const lines = asked.stdout.split(String.fromCharCode(10))
     const status = logic.parseStatus(lines[0])
-    const modes = logic.parseModes(lines.slice(1).join(String.fromCharCode(10)))
+    const at = logic.parsePosition(lines[1])
+    const modes = logic.parseModes(lines.slice(2).join(String.fromCharCode(10)))
+    // (the place as the phone says it now: the display counts on from it)
+    if (at >= 0) position = { ...position, ms: at, at: clock() }
     view = { ...view, status: status || view.status, playing: logic.isPhonePlaying({ state: view.sourceState }, status || view.status), shuffle: modes.shuffle, repeat: modes.repeat }
   }
   const readPhoneVolume = async (mac) => {
@@ -363,6 +366,14 @@ exports.activate = (host) => {
       }
       return set.ok
     }
+    // winding: the key is held down (AVRCP "fast forward" / "rewind", passthrough 0x49 / 0x48) until it is let go
+    if (key === 'ff' || key === 'rew' || key === 'windstop') {
+      const path = player(view.mac)
+      if (!view.connected || !path) return false
+      const sent = key === 'windstop' ? await busctl('call', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Release') : await busctl('call', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Press', 'y', key === 'ff' ? '0x49' : '0x48')
+      if (key === 'windstop') setTimeout(() => void tick(), 300)
+      return sent.ok
+    }
     const method = KEYS[String(key)]
     if (!method || !view.connected) return false
     const path = player(view.mac)
@@ -471,7 +482,8 @@ exports.activate = (host) => {
       boxName: name,
       volume: phoneVolume >= 0 ? phoneVolume : volume,
       boxVolume: volume,
-      position: position.ms,
+      // (the place as of now: the answer of the last look is up to two seconds old, and the display counts on from the moment it gets this one)
+      position: position.ms >= 0 && view.playing ? Math.min(position.duration > 0 ? position.duration : Infinity, position.ms + Math.max(0, clock() - position.at)) : position.ms,
       duration: position.duration,
       cover: coverOf(view),
       error,

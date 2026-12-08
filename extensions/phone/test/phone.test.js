@@ -87,16 +87,18 @@ function setup({ sources = '', status = 's "playing"', player = { currentPlayer:
     else if (cmd === 'bluetoothctl' && args[0] === 'info') out = 'Alias: Pixel\nConnected: yes\n'
     else if (cmd === 'bluetoothctl' && args[0] === 'show') out = 'Controller 2C\n\tAlias: mupibox\n'
     else if (cmd === 'busctl' && args.includes('Status') && args.includes('Shuffle') && args.includes('get-property')) out = state.modes === undefined ? '' : `${state.status}
+u ${state.position ?? 1000}
 ${state.modes}`
     else if (cmd === 'busctl' && args.includes('Shuffle') && args.includes('get-property')) out = state.modes ?? ''
     else if (cmd === 'busctl' && args.includes('set-property') && (args.includes('Shuffle') || args.includes('Repeat'))) state.modeSet = `${args[args.length - 3]}=${args[args.length - 1]}`
     else if (cmd === 'busctl' && args.includes('tree')) out = state.tree ?? ''
     else if (cmd === 'busctl' && args.includes('Volume') && args.includes('get-property')) out = state.phoneVolume === undefined ? '' : `q ${state.phoneVolume}`
     else if (cmd === 'busctl' && args.includes('Volume') && args.includes('set-property')) (state.phoneVolumeSet = args[args.length - 1], (state.phoneVolume = Number(args[args.length - 1])))
+    else if (cmd === 'busctl' && args.includes('Position') && args.includes('get-property')) out = state.position === undefined ? '' : `u ${state.position}`
     else if (cmd === 'busctl' && args.includes('Status')) out = state.status
     else if (cmd === 'busctl' && args.includes('Track')) out = 'a{sv} 2 "Title" s "Song" "Artist" s "Band"'
     else if (cmd === 'busctl' && args.includes('ListItems')) out = state.queue ?? ''
-    else if (cmd === 'busctl' && args[1] === 'call') out = ''
+    else if (cmd === 'busctl' && args[1] === 'call') (state.sent ??= []).push(args.slice(5).join(' '))
     setImmediate(() => done(fail ? new Error('x') : null, out))
   }
   const fetched = []
@@ -353,6 +355,22 @@ test('the loopback is turned up by what the phone turns the sound down', async (
   t.state.now = 5000
   await t.part.tick()
   assert.equal(t.state.inputVolumes.at(-1), '10=125%')
+  await t.part.stop()
+})
+
+test('the place goes on between two looks, and the winding keys are held down and let go', async () => {
+  const t = setup({ sources: SOURCES })
+  t.state.now = 10000
+  t.state.position = 5000
+  await t.part.tick()
+  // 1.5 s later the answer has moved on by as much (the display counts on from it)
+  t.state.now = 11500
+  const shown = (await t.call('get /now')).out
+  assert.ok(shown.position >= 6400 && shown.position <= 7000, String(shown.position))
+  assert.equal((await t.call('post /key', { body: { key: 'ff' } })).out.ok, true)
+  assert.equal((await t.call('post /key', { body: { key: 'windstop' } })).out.ok, true)
+  assert.equal((await t.call('post /key', { body: { key: 'rew' } })).out.ok, true)
+  assert.deepEqual(t.state.sent.slice(-3), ['Press y 0x49', 'Release', 'Press y 0x48'])
   await t.part.stop()
 })
 
