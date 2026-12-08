@@ -27,6 +27,8 @@ En knapp på omslagets nedre kant visar antalet spår (till exempel „3 / 12“
 
 Om boxen själv spelade pausar den sin uppspelning när mobilen börjar (platsen behålls). Alternativet **Box pausieren, wenn das Handy spielt** stänger av det; då hör du båda blandat. Ställ in volymen på mobilen och på boxen.
 
+Samma sak åt andra hållet: spelar mobilen och du startar ett album på boxen pausas **mobilen** (den förblir ansluten). Alternativet **Handy pausieren, wenn die Box spielt** stänger av det.
+
 När mobilen går ur räckhåll eller Bluetooth stängs av försvinner fliken.
 
 ## Inställningar
@@ -34,5 +36,6 @@ När mobilen går ur räckhåll eller Bluetooth stängs av försvinner fliken.
 | Inställning | Verkan |
 | --- | --- |
 | **Box pausieren, wenn das Handy spielt** | boxens egen uppspelning pausas så fort mobilen börjar |
+| **Handy pausieren, wenn die Box spielt** | startar ett album på boxen medan mobilen spelar pausas mobilen |
 | **Cover im Internet suchen** | boxen frågar Apple (iTunes) efter omslaget till albumet som spelas (artist och album skickas dit). Av: en mobilsymbol i stället för omslaget |
 | **Koppeln: so lange sichtbar** | hur länge boxen är synlig för nya enheter efter knappen |

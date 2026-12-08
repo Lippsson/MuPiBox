@@ -15,6 +15,7 @@ function readConfig(settings) {
   const minutes = Number(settings?.pairMinutes)
   return {
     pauseBox: settings?.pauseBox !== false,
+    pausePhone: settings?.pausePhone !== false,
     coverLookup: settings?.coverLookup !== false,
     pairMinutes: PAIR_MINUTES.includes(minutes) ? minutes : DEFAULT_PAIR_MINUTES,
   }

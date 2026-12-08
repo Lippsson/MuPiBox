@@ -55,9 +55,9 @@ test('only a real MAC makes an object path', () => {
 })
 
 test('settings: odd values are the defaults', () => {
-  assert.deepEqual(logic.readConfig(undefined), { pauseBox: true, coverLookup: true, pairMinutes: 2 })
-  assert.deepEqual(logic.readConfig({ pauseBox: false, pairMinutes: 5 }), { pauseBox: false, coverLookup: true, pairMinutes: 5 })
-  assert.deepEqual(logic.readConfig({ pairMinutes: 9 }), { pauseBox: true, coverLookup: true, pairMinutes: 2 })
+  assert.deepEqual(logic.readConfig(undefined), { pauseBox: true, pausePhone: true, coverLookup: true, pairMinutes: 2 })
+  assert.deepEqual(logic.readConfig({ pauseBox: false, pairMinutes: 5 }), { pauseBox: false, pausePhone: true, coverLookup: true, pairMinutes: 5 })
+  assert.deepEqual(logic.readConfig({ pairMinutes: 9 }), { pauseBox: true, pausePhone: true, coverLookup: true, pairMinutes: 2 })
 })
 
 test('the phone plays when the sound flows or it says so itself', () => {
@@ -376,4 +376,33 @@ test('the cover of a show that Apple does not know: the ARD Audiothek, the show 
   assert.equal(logic.parseArdCover(answer, { artist: 'Elsewhere' }), '')
   assert.equal(logic.ardTerm({ artist: 'Show', title: 'x' }), 'Show')
   assert.equal(logic.ardTerm({}), null)
+})
+
+test('an album of the box starts while the phone plays: the phone is paused - not when the box was playing already, not with the setting off', async () => {
+  const player = { currentPlayer: 'mplayer', playing: false }
+  const t = setup({ sources: SOURCES, player })
+  await t.part.tick()
+  const paused = () => t.calls.filter((c) => c.includes('Pause')).length
+  assert.equal(paused(), 0)
+  player.playing = true
+  await t.part.tick()
+  assert.equal(paused(), 1)
+  // (the box goes on playing: nothing more is sent)
+  await t.part.tick()
+  assert.equal(paused(), 1)
+  await t.part.stop()
+
+  const already = setup({ sources: SOURCES, player: { currentPlayer: 'mplayer', playing: true }, settings: { pauseBox: false } })
+  await already.part.tick()
+  await already.part.tick()
+  assert.equal(already.calls.filter((c) => c.includes('Pause')).length, 0)
+  await already.part.stop()
+
+  const offPlayer = { currentPlayer: 'mplayer', playing: false }
+  const off = setup({ sources: SOURCES, player: offPlayer, settings: { pausePhone: false } })
+  await off.part.tick()
+  offPlayer.playing = true
+  await off.part.tick()
+  assert.equal(off.calls.filter((c) => c.includes('Pause')).length, 0)
+  await off.part.stop()
 })

@@ -27,6 +27,8 @@ Am unteren Rand des Covers sitzt ein Knopf mit der Zahl der Titel (zum Beispiel 
 
 Spielte die Box selbst gerade etwas, hält sie ihre Wiedergabe an, sobald das Handy beginnt (die Stelle bleibt erhalten). Mit der Option **Box pausieren, wenn das Handy spielt** lässt sich das ausschalten; dann hörst du beides gemischt. Die Lautstärke stellst du am Handy und an der Box ein.
 
+Andersherum gilt dasselbe: Spielt das Handy und du startest auf der Box ein Album, wird das **Handy pausiert** (es bleibt verbunden). Mit **Handy pausieren, wenn die Box spielt** lässt sich das ausschalten.
+
 Entfernt sich das Handy oder wird Bluetooth ausgeschaltet, verschwindet der Reiter.
 
 ## Einstellungen
@@ -34,5 +36,6 @@ Entfernt sich das Handy oder wird Bluetooth ausgeschaltet, verschwindet der Reit
 | Einstellung | Wirkung |
 | --- | --- |
 | **Box pausieren, wenn das Handy spielt** | die eigene Wiedergabe der Box wird angehalten, sobald das Handy beginnt |
+| **Handy pausieren, wenn die Box spielt** | startet auf der Box ein Album, während das Handy spielt, wird das Handy pausiert |
 | **Cover im Internet suchen** | die Box fragt bei Apple (iTunes), sonst bei der ARD Audiothek, nach dem Cover, das gerade spielt (Interpret und Album gehen dorthin). Aus: ein Handy-Symbol statt des Covers |
 | **Koppeln: so lange sichtbar** | wie lange die Box nach dem Knopf (oder Taster) für neue Geräte sichtbar ist |

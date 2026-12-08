@@ -40,6 +40,7 @@ exports.activate = (host) => {
   let position = { ms: -1, duration: 0, at: 0 }
   let volume = -1 // the volume of the box (percent), -1: not known yet
   let volumeLast = null // what the volume of the phone and of the box were at the last look (see logic.syncVolume)
+  let boxWasPlaying = null // did the box's own player play at the last look (null: not known yet)
   let volumeHold = 0 // until when a change that was just made is given time to show
   let loopbackId = null // the module this part loaded (never one of PulseAudio's own)
   let boxName = ''
@@ -183,6 +184,7 @@ exports.activate = (host) => {
         view = { connected: false, mac: '', name: '', playing: false, status: '', title: '', artist: '', album: '', source: '' }
         position = { ms: -1, duration: 0, at: 0 }
         volumeLast = null
+        boxWasPlaying = null
         return
       }
       const local = await readLocal()
@@ -203,6 +205,11 @@ exports.activate = (host) => {
       view = { connected: true, mac: source.mac, name, playing, status: now.status, title: now.title, artist: now.artist, album: now.album, source: source.name }
       // The phone starts: the box's own player makes way (it is paused, not stopped - the place is kept)
       if (started && config.pauseBox && logic.isPlaying(local)) await askPlayer('pause')
+      // The other way round: an album of the box starts while the phone plays - the phone makes way (it is paused, not stopped)
+      const boxPlaying = logic.isPlaying(local)
+      const boxStarted = boxPlaying && boxWasPlaying === false
+      if (local) boxWasPlaying = boxPlaying
+      if (boxStarted && !started && config.pausePhone && playing) await press('pause')
     } catch (err) {
       log.warn(`[phone] ${String(err?.message ?? err)}`)
     }

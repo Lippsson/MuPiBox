@@ -27,6 +27,8 @@ A button on the bottom edge of the cover shows the number of tracks (for example
 
 If the box itself was playing, it pauses its playback as soon as the phone starts (the place is kept). The option **Pause the box when the phone plays** turns that off; you then hear both mixed. Set the volume on the phone and on the box.
 
+The same the other way round: if the phone plays and you start an album on the box, the **phone is paused** (it stays connected). The option **Pause the phone when the box plays** turns that off.
+
 When the phone moves away or Bluetooth is switched off, the tab disappears.
 
 ## Settings
@@ -34,5 +36,6 @@ When the phone moves away or Bluetooth is switched off, the tab disappears.
 | Setting | Effect |
 | --- | --- |
 | **Pause the box when the phone plays** | the box's own playback is paused as soon as the phone starts |
+| **Pause the phone when the box plays** | when an album starts on the box while the phone plays, the phone is paused |
 | **Search cover on the internet** | the box asks Apple (iTunes) for the cover of the album that is playing (artist and album are sent there). Off: a phone symbol instead of the cover |
 | **Pairing: visible for** | how long the box is visible to new devices after the button (or the pairing button) |
