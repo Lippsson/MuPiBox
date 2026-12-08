@@ -391,6 +391,18 @@ test('the place goes on between two looks, and the winding keys are held down an
   await t.part.stop()
 })
 
+test('busctl text with its C escapes: umlauts, quotes, apostrophes', () => {
+  const bs = String.fromCharCode(92)
+  assert.equal(logic.unescapeC(`besch${bs}303${bs}274tze`), 'beschütze')
+  assert.equal(logic.unescapeC(`${bs}303${bs}205${bs}303${bs}204${bs}303${bs}226${bs}303${bs}274`), 'ÅÄÖü')
+  assert.equal(logic.unescapeC(`erhalt${bs}'s ${bs}"x${bs}" a${bs}${bs}b`), `erhalt's "x" a${bs}b`)
+  assert.equal(logic.unescapeC(`${bs}xc3${bs}xa4 ${bs}342${bs}200${bs}223`), 'ä –')
+  assert.equal(logic.unescapeC('plain ü'), 'plain ü')
+  const track = logic.parseTrack(`a{sv} 2 "Title" s "Gott erhalt${bs}'s (besch${bs}303${bs}274tze)" "Artist" s "Sj${bs}303${bs}266 ${bs}303${bs}205"`)
+  assert.equal(track.title, "Gott erhalt's (beschütze)")
+  assert.equal(track.artist, 'Sjö Å')
+})
+
 test('the volume line shows the box volume, and the phone slider when it differs', async () => {
   const d = await import('../display.js')
   const tx = d.textsFor('de')

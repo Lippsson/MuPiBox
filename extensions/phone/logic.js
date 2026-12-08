@@ -72,12 +72,41 @@ function parseStatus(text) {
   return /^\s*s\s+"([a-z-]+)"/i.exec(String(text ?? ''))?.[1]?.toLowerCase() ?? ''
 }
 
+/**
+ * busctl writes a string the way C does: a character outside ASCII as the octal bytes of its UTF-8 (`\303\274` for "ü"), a quote,
+ * an apostrophe or a backslash with a backslash before it, `\n` and `\t`, `\xNN`. Back to the real text.
+ */
+function unescapeC(text) {
+  const raw = Buffer.from(String(text ?? ''), 'utf8')
+  const simple = { n: 10, t: 9, r: 13, a: 7, b: 8, f: 12, v: 11 }
+  const bytes = []
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] !== 92 || i + 1 >= raw.length) {
+      bytes.push(raw[i])
+      continue
+    }
+    const next = String.fromCharCode(raw[i + 1])
+    if (/[0-7]/.test(next)) {
+      let digits = ''
+      while (digits.length < 3 && i + 1 < raw.length && /[0-7]/.test(String.fromCharCode(raw[i + 1]))) digits += String.fromCharCode(raw[++i])
+      bytes.push(parseInt(digits, 8) & 255)
+    } else if (next === 'x' && /^[0-9a-f]{2}$/i.test(raw.subarray(i + 2, i + 4).toString())) {
+      bytes.push(parseInt(raw.subarray(i + 2, i + 4).toString(), 16))
+      i += 3
+    } else {
+      bytes.push(simple[next] ?? raw[i + 1])
+      i++
+    }
+  }
+  return Buffer.from(bytes).toString('utf8')
+}
+
 /** `busctl get-property ... Track` (a{sv} 3 "Title" s "..." "Artist" s "..."): title, artist, album. */
 function parseTrack(text) {
   const raw = String(text ?? '')
   const pick = (key) => {
     const found = new RegExp(`"${key}"\\s+s\\s+"((?:[^"\\\\]|\\\\.)*)"`).exec(raw)?.[1]
-    return found ? found.replace(/\\(["\\])/g, '$1') : ''
+    return found ? unescapeC(found) : ''
   }
   return { title: pick('Title'), artist: pick('Artist'), album: pick('Album') }
 }
@@ -318,6 +347,7 @@ module.exports = {
   deviceName,
   parseStatus,
   parseTrack,
+  unescapeC,
   parseQueue,
   transportPath,
   parseTransportVolume,
