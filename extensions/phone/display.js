@@ -5,9 +5,9 @@
 
 /** The texts of the page (the language of the display; English when it is not one of these). */
 export const TEXTS = {
-  de: { title: 'Handy', idle: 'Verbunden – spielt nichts', playing: 'Spielt', prev: 'Zurück', next: 'Weiter', play: 'Abspielen', pause: 'Pause', louder: 'Lauter', quieter: 'Leiser', queue: 'Warteschlange', close: 'Zu' },
-  sv: { title: 'Mobil', idle: 'Ansluten – spelar inget', playing: 'Spelar', prev: 'Föregående', next: 'Nästa', play: 'Spela', pause: 'Paus', louder: 'Högre', quieter: 'Lägre', queue: 'Kö', close: 'Stäng' },
-  en: { title: 'Phone', idle: 'Connected – nothing playing', playing: 'Playing', prev: 'Previous', next: 'Next', play: 'Play', pause: 'Pause', louder: 'Louder', quieter: 'Quieter', queue: 'Queue', close: 'Close' },
+  de: { title: 'Handy', idle: 'Verbunden – spielt nichts', playing: 'Spielt', prev: 'Zurück', next: 'Weiter', play: 'Abspielen', pause: 'Pause', louder: 'Lauter', quieter: 'Leiser', queue: 'Warteschlange', close: 'Zu', trackOf: 'Titel {n} von {t}' },
+  sv: { title: 'Mobil', idle: 'Ansluten – spelar inget', playing: 'Spelar', prev: 'Föregående', next: 'Nästa', play: 'Spela', pause: 'Paus', louder: 'Högre', quieter: 'Lägre', queue: 'Kö', close: 'Stäng', trackOf: 'Spår {n} av {t}' },
+  en: { title: 'Phone', idle: 'Connected – nothing playing', playing: 'Playing', prev: 'Previous', next: 'Next', play: 'Play', pause: 'Pause', louder: 'Louder', quieter: 'Quieter', queue: 'Queue', close: 'Close', trackOf: 'Track {n} of {t}' },
 }
 
 export function textsFor(lang) {
@@ -49,6 +49,7 @@ export function activate(api) {
   let queueFor = ''
   let queueAt = 0
   let queueBusy = false
+  let queueMisses = 0
 
   const loadLanguage = async () => {
     try {
@@ -71,7 +72,11 @@ export function activate(api) {
     queueBusy = true
     try {
       const next = await api.fetchApi('/queue')
-      if (next) queue = next
+      // (a look that finds nothing while the track changes is not believed at once: the list stays for two more looks)
+      if (next && (next.available || !queue.available || ++queueMisses >= 3)) {
+        queue = next
+        if (next.available) queueMisses = 0
+      }
       queueFor = at
       queueAt = Date.now()
     } finally {
@@ -87,7 +92,9 @@ export function activate(api) {
   const MINUS = '<path d="M5 11h14v2H5z"/>'
   const PLUS = '<path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/>'
   const CLOSE = '<path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/>'
-  const PHONE = '<path d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v12h8V5zm4 14.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>'
+  // the phone of icon.svg, for a cover that is not there: half the size of the cover, in a quiet colour
+  const PHONE_GLYPH = '<svg viewBox="0 0 128 128" style="width:52%;height:52%" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M38 0h52a10 10 0 0 1 10 10v108a10 10 0 0 1-10 10H38a10 10 0 0 1-10-10V10A10 10 0 0 1 38 0zM35 16v82h58V16zM52 6a2 2 0 0 0 0 4h24a2 2 0 0 0 0-4zM64.5 107a6 6 0 1 0 0 12 6 6 0 1 0 0-12z"/></svg>'
+  const NO_COVER = 'display:flex;align-items:center;justify-content:center;color:var(--km-lavender,rgba(255,255,255,.6));background:var(--km-night-4,#2b2b2b)'
   const icon = (path, size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${path}</svg>`
   // (the "list" sign of the player's track button)
   const LIST = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>'
@@ -95,17 +102,18 @@ export function activate(api) {
   /** The cover (the album's picture, else a phone on a coloured ground); `draw` sets the picture from the state. */
   function makeCover() {
     const cover = document.createElement('div')
-    cover.style.cssText = 'position:relative;width:100%;height:100%;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#3b6fd8,#7b3fd8);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);box-shadow:0 6px 24px rgba(0,0,0,.45)'
+    cover.style.cssText = 'position:relative;width:100%;height:100%;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.45);' + NO_COVER
     const picture = document.createElement('img')
     picture.alt = ''
     picture.draggable = false
     picture.style.cssText = 'width:100%;height:100%;object-fit:cover;display:none'
     const placeholder = document.createElement('div')
-    placeholder.innerHTML = icon(PHONE, 120)
+    placeholder.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center'
+    placeholder.innerHTML = PHONE_GLYPH
     cover.append(picture, placeholder)
     picture.addEventListener('error', () => {
       picture.style.display = 'none'
-      placeholder.style.display = ''
+      placeholder.style.display = 'flex'
     })
     const draw = () => {
       if (state.cover) {
@@ -114,13 +122,13 @@ export function activate(api) {
         placeholder.style.display = 'none'
       } else {
         picture.style.display = 'none'
-        placeholder.style.display = ''
+        placeholder.style.display = 'flex'
       }
     }
     return { cover, draw }
   }
 
-  async function open() {
+  async function openPlain() {
     await loadLanguage()
     const tx = textsFor(language)
     api.overlay.open({
@@ -137,7 +145,7 @@ export function activate(api) {
         handle.type = 'button'
         handle.setAttribute('aria-label', tx.queue)
         handle.style.cssText = 'position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);width:160px;height:48px;border-radius:24px;border:0;padding:0;background:var(--ion-color-primary,#2dd6c7);color:var(--ion-color-primary-contrast,#000);box-shadow:0 4px 12px rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:20px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent'
-        handle.addEventListener('click', () => void openQueue())
+        handle.addEventListener('click', () => void openQueuePlain())
         coverBox.append(cover, handle)
 
         // the middle: name, title, progress, keys, volume
@@ -227,7 +235,7 @@ export function activate(api) {
 
   // The queue as a window of its own, built like the track list of an album: the cover and "Close" on the left, the titles as rows
   // on the right (number or play sign, title, artist); the playing one in the accent colour. A tap plays a track on the phone.
-  async function openQueue() {
+  async function openQueuePlain() {
     await refreshQueue(true)
     const tx = textsFor(language)
     api.overlay.open({
@@ -245,7 +253,7 @@ export function activate(api) {
         closeButton.style.cssText = 'width:160px;height:64px;border:0;border-radius:32px;background:var(--ion-color-primary,#2dd6c7);color:var(--ion-color-primary-contrast,#000);font:inherit;font-size:20px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer'
         closeButton.innerHTML = `${icon(CLOSE, 26)}<span>${tx.close}</span>`
         // (back to the player page of the phone)
-        closeButton.addEventListener('click', () => void open())
+        closeButton.addEventListener('click', () => void openPlain())
         side.append(cover, closeButton)
 
         const list = document.createElement('div')
@@ -284,7 +292,7 @@ export function activate(api) {
             row.append(number, text)
             row.addEventListener('click', () => {
               post({ item: item.path })
-              void open()
+              void openPlain()
             })
             list.append(row)
           })
@@ -302,6 +310,355 @@ export function activate(api) {
         return () => {
           clearInterval(timer)
           wrap.remove()
+        }
+      },
+    })
+  }
+
+  // ---- the same pages in the look of the player page (the round-2 themes: every km theme and coverflow) --------------------------------
+  // They use the classes of the theme's own stylesheet (kp-*, kt-*, km-bar), so they look like the page of any album - and when an
+  // extension gives the player page its own controls (the media control), the round knob is there too.
+  const round = () => document.body.classList.contains('km') || document.body.classList.contains('cf')
+  const open = () => (round() ? openRound() : openPlain())
+  const openQueue = () => (round() ? openQueueRound() : openQueuePlain())
+
+  const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>'
+  const SPEAKER = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M3 9.2h3.6L11.2 5v14l-4.6-4.2H3z"/><path d="M15 9.5a4 4 0 0 1 0 5M17.5 7a7.500 7.500 0 0 1 0 10"/></svg>'
+  const solid = (inner, size) => `<svg class="kp-solid" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${inner}</svg>`
+  const SOLID_PLAY = '<path d="M7 4.5v15l12.500-7.500z"/>'
+  const SOLID_PAUSE = '<rect x="6" y="5" width="4.200" height="14" rx="1.200"/><rect x="13.800" y="5" width="4.200" height="14" rx="1.200"/>'
+  const SOLID_PREV = '<rect x="5" y="5" width="2.800" height="14" rx="1"/><path d="M19 5v14L8.500 12z"/>'
+  const SOLID_NEXT = '<rect x="16.200" y="5" width="2.800" height="14" rx="1"/><path d="M5 5v14l10.500-7z"/>'
+  const VOL_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M3 9.2h3.6L11.2 5v14l-4.6-4.2H3z"/><path d="M14.500 12h6"/></svg>'
+  const VOL_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M3 9.2h3.6L11.2 5v14l-4.6-4.2H3z"/><path d="M14.500 12h6M17.500 9v6"/></svg>'
+
+  /** What the media control (or any controls of an extension) is told about the phone - the player page's `PlayerControlsState`. */
+  const controlsState = () => {
+    const at = positionNow(state, Date.now() - stateAt)
+    return {
+      playing: !!state.playing,
+      progress: at >= 0 && state.duration > 0 ? Math.min(100, (at / state.duration) * 100) : 0,
+      live: false,
+      canSkip: true,
+      // (AVRCP has no seeking, and the phone has neither shuffle nor repeat to ask for here)
+      canSeek: false,
+      smooth: false,
+      position: clockText(at),
+      duration: clockText(state.duration),
+      shuffle: false,
+      canShuffle: false,
+      repeat: 'off',
+      canRepeat: false,
+    }
+  }
+  const controlsHandle = () => {
+    const listeners = new Set()
+    const none = () => undefined
+    return {
+      listeners,
+      handle: {
+        state: controlsState,
+        onState: (fn) => {
+          listeners.add(fn)
+          return () => listeners.delete(fn)
+        },
+        playPause: () => key(state.playing ? 'pause' : 'play'),
+        volUp: () => key('volup'),
+        volDown: () => key('voldown'),
+        prev: () => key('prev'),
+        next: () => key('next'),
+        toggleShuffle: none,
+        cycleRepeat: none,
+        wind: none,
+        scrub: none,
+        seekTo: none,
+      },
+    }
+  }
+
+  /** The header of the player page: the round back button, album (or show) and title, the volume of the box. Returns what draws it anew. */
+  function roundHeader(content, tx, onBack) {
+    // (the overlay's own back arrow gives way to the one of the theme)
+    const own = content.parentElement?.firstElementChild
+    if (own && own !== content) own.style.display = 'none'
+    const bar = document.createElement('div')
+    bar.className = 'km-bar km-bar-player'
+    const back = document.createElement('button')
+    back.type = 'button'
+    back.className = 'km-hbtn'
+    back.setAttribute('aria-label', 'Zurück')
+    back.innerHTML = BACK
+    back.addEventListener('click', onBack)
+    const titles = document.createElement('div')
+    titles.className = 'km-htitle kp-titles'
+    const t1 = document.createElement('span')
+    t1.className = 'kp-t1'
+    const t2 = document.createElement('span')
+    t2.className = 'kp-t2'
+    titles.append(t1, t2)
+    const level = document.createElement('div')
+    level.style.cssText = 'flex:none;display:flex;align-items:center;gap:6px;font-size:20px;font-weight:600;color:var(--km-on-band);font-variant-numeric:tabular-nums'
+    bar.append(back, titles, level)
+    return {
+      bar,
+      draw() {
+        // (the album, as on any album's page - a show or a podcast has none: its name stands there)
+        t1.textContent = state.album || state.artist || state.name || tx.title
+        t2.textContent = state.title && (state.album || state.artist) ? state.title : state.title ? '' : nowLine(state, tx)
+        level.innerHTML = Number(state.volume) >= 0 ? `${SPEAKER}<span>${state.volume} %</span>` : ''
+      },
+    }
+  }
+
+  /** The cover with a phone on a coloured ground when there is no picture; `draw` follows the state. */
+  function roundCover(className) {
+    const cover = document.createElement('div')
+    cover.className = className
+    cover.style.cssText = NO_COVER
+    const picture = document.createElement('img')
+    picture.alt = ''
+    picture.draggable = false
+    picture.style.cssText = 'width:100%;height:100%;object-fit:cover;display:none'
+    const placeholder = document.createElement('div')
+    placeholder.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center'
+    placeholder.innerHTML = PHONE_GLYPH
+    cover.append(picture, placeholder)
+    picture.addEventListener('error', () => {
+      picture.style.display = 'none'
+      placeholder.style.display = 'flex'
+    })
+    return {
+      cover,
+      draw() {
+        const has = !!state.cover
+        if (has && picture.getAttribute('src') !== state.cover) picture.src = state.cover
+        picture.style.display = has ? '' : 'none'
+        placeholder.style.display = has ? 'none' : 'flex'
+      },
+    }
+  }
+
+  async function openRound() {
+    await loadLanguage()
+    const tx = textsFor(language)
+    api.overlay.open({
+      title: tx.title,
+      flush: true,
+      mount(content) {
+        const shell = document.createElement('div')
+        shell.className = 'km-r2'
+        shell.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden'
+        const header = roundHeader(content, tx, () => api.overlay.close())
+        const page = document.createElement('div')
+        page.className = 'player-content'
+        page.style.cssText = 'flex:1;min-height:0;position:relative'
+        const kp = document.createElement('div')
+        kp.className = 'kp'
+        const { cover, draw: drawCover } = roundCover('kp-cover')
+        const handle = document.createElement('button')
+        handle.type = 'button'
+        handle.className = 'kp-tbtn'
+        handle.style.display = 'none'
+        handle.addEventListener('click', () => void openQueue())
+        const panel = document.createElement('div')
+        panel.className = 'kp-panel'
+        kp.append(cover, handle, panel)
+
+        // the controls: the round knob of the media control when there is one, else the buttons of the player page
+        const { handle: controls, listeners } = controlsHandle()
+        const ext = document.createElement('div')
+        ext.className = 'kp-ctrl kp-ctrl-ext'
+        const extHost = document.createElement('div')
+        extHost.className = 'kp-ext-host'
+        ext.append(extHost)
+        kp.append(ext)
+        const undoKnob = typeof api.player?.mountControls === 'function' ? api.player.mountControls(extHost, controls) : null
+        let draw
+        if (undoKnob) {
+          draw = () => undefined
+        } else {
+          ext.remove()
+          const ctrl = document.createElement('div')
+          ctrl.className = 'kp-ctrl'
+          const time = document.createElement('div')
+          time.className = 'kp-time'
+          const trackBar = document.createElement('div')
+          trackBar.style.cssText = 'height:32px;display:flex;align-items:center'
+          const rail = document.createElement('div')
+          rail.style.cssText = 'width:100%;height:12px;border-radius:6px;background:var(--km-night-3,rgba(255,255,255,.2));overflow:hidden'
+          const fill = document.createElement('div')
+          fill.style.cssText = 'height:100%;width:0;border-radius:6px;background:var(--km-apricot,#f4a261)'
+          rail.append(fill)
+          trackBar.append(rail)
+          const times = document.createElement('div')
+          times.className = 'km-times'
+          const elapsed = document.createElement('span')
+          const total = document.createElement('span')
+          times.append(elapsed, total)
+          time.append(trackBar, times)
+          const round2 = (cls, label, inner, tap) => {
+            const b = document.createElement('button')
+            b.type = 'button'
+            b.className = `kp-btn ${cls}`
+            b.setAttribute('aria-label', label)
+            b.innerHTML = inner
+            b.addEventListener('click', tap)
+            return b
+          }
+          const main = document.createElement('div')
+          main.className = 'kp-row kp-row-main'
+          const toggle = round2('kp-play', tx.play, solid(SOLID_PLAY, 46), () => controls.playPause())
+          main.append(round2('kp-vol-btn', tx.quieter, VOL_DOWN, () => controls.volDown()), toggle, round2('kp-vol-btn', tx.louder, VOL_UP, () => controls.volUp()))
+          const skip = document.createElement('div')
+          skip.className = 'kp-row kp-row-skip'
+          skip.append(round2('kp-skip', tx.prev, solid(SOLID_PREV, 30), () => controls.prev()), round2('kp-skip', tx.next, solid(SOLID_NEXT, 30), () => controls.next()))
+          ctrl.append(time, main, skip)
+          kp.append(ctrl)
+          draw = () => {
+            const now = controlsState()
+            fill.style.width = `${now.progress}%`
+            elapsed.textContent = now.position
+            total.textContent = now.duration
+            time.style.visibility = now.position ? 'visible' : 'hidden'
+            toggle.innerHTML = solid(state.playing ? SOLID_PAUSE : SOLID_PLAY, 46)
+            toggle.setAttribute('aria-label', state.playing ? tx.pause : tx.play)
+          }
+        }
+        page.append(kp)
+        shell.append(header.bar, page)
+        content.append(shell)
+
+        let shownCount = ''
+        const tick = () => {
+          header.draw()
+          drawCover()
+          draw()
+          for (const fn of listeners) fn(controlsState())
+          const count = hasQueue() ? queueCount(queue) : ''
+          if (count !== shownCount) {
+            shownCount = count
+            handle.style.display = count ? '' : 'none'
+            handle.innerHTML = count ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="kp-tcount">${count}</span>` : ''
+          }
+        }
+        tick()
+        void refreshQueue()
+        const timer = setInterval(() => {
+          tick()
+          void refreshQueue()
+          // (the phone went away: the page closes with its tab)
+          if (!state.connected) api.overlay.close()
+        }, 500)
+        return () => {
+          clearInterval(timer)
+          undoKnob?.()
+          shell.remove()
+        }
+      },
+    })
+  }
+
+  // The queue as the track list of the player page: the cover and "Close" on the left, a row for each title, a pager on the right.
+  async function openQueueRound() {
+    await refreshQueue(true)
+    const tx = textsFor(language)
+    api.overlay.open({
+      title: tx.queue,
+      flush: true,
+      mount(content) {
+        const shell = document.createElement('div')
+        shell.className = 'km-r2'
+        shell.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden'
+        const header = roundHeader(content, tx, () => void openRound())
+        const page = document.createElement('div')
+        page.className = 'player-content'
+        page.style.cssText = 'flex:1;min-height:0;position:relative'
+        const kt = document.createElement('div')
+        kt.className = 'kt'
+
+        const side = document.createElement('div')
+        side.className = 'kt-side'
+        const { cover, draw: drawCover } = roundCover('kt-cover')
+        cover.style.overflow = 'hidden'
+        const closeButton = document.createElement('button')
+        closeButton.type = 'button'
+        closeButton.className = 'kt-close'
+        closeButton.innerHTML = `${icon(CLOSE, 24)}<span>${tx.close}</span>`
+        closeButton.addEventListener('click', () => void openRound())
+        side.append(cover, closeButton)
+
+        const main = document.createElement('div')
+        main.className = 'kt-main'
+        const head = document.createElement('div')
+        head.className = 'kt-head'
+        const scroll = document.createElement('div')
+        scroll.className = 'kt-scroll'
+        main.append(head, scroll)
+
+        const pager = document.createElement('div')
+        pager.className = 'kt-pager'
+        const pageButton = (direction, path) => {
+          const b = document.createElement('button')
+          b.type = 'button'
+          b.className = 'kt-page'
+          b.setAttribute('aria-label', direction < 0 ? 'up' : 'down')
+          b.innerHTML = `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
+          // (a page less one row, so the row at the edge stays in sight)
+          b.addEventListener('click', () => scroll.scrollBy({ top: direction * Math.max(66, scroll.clientHeight - 66), behavior: 'smooth' }))
+          return b
+        }
+        pager.append(pageButton(-1, 'M6 15l6-6 6 6'), pageButton(1, 'M6 9l6 6 6-6'))
+        kt.append(side, main, pager)
+        page.append(kt)
+        shell.append(header.bar, page)
+        content.append(shell)
+
+        let shown = ''
+        const drawList = () => {
+          const next = JSON.stringify([queue.items, queue.current])
+          if (next === shown) return
+          shown = next
+          head.textContent = queue.current >= 0 ? tx.trackOf.replace('{n}', String(queue.current + 1)).replace('{t}', String(queue.items.length)) : ''
+          scroll.replaceChildren()
+          queue.items.forEach((item, index) => {
+            const row = document.createElement('button')
+            row.type = 'button'
+            row.className = index === queue.current ? 'kt-row kt-on' : 'kt-row'
+            const number = document.createElement('span')
+            number.className = 'kt-num'
+            if (index === queue.current) number.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">${PLAY}</svg>`
+            else number.textContent = String(index + 1)
+            const name = document.createElement('span')
+            name.className = 'kt-name'
+            name.textContent = item.title
+            if (item.artist) {
+              const small = document.createElement('small')
+              small.textContent = item.artist
+              name.append(small)
+            }
+            row.append(number, name)
+            row.addEventListener('click', () => {
+              post({ item: item.path })
+              void openRound()
+            })
+            scroll.append(row)
+          })
+          // (the playing track is brought into view)
+          scroll.querySelector('.kt-on')?.scrollIntoView({ block: 'center' })
+        }
+        header.draw()
+        drawCover()
+        drawList()
+        const timer = setInterval(() => {
+          header.draw()
+          drawCover()
+          void refreshQueue().then(drawList)
+          // (the phone went away: the page closes with its tab)
+          if (!state.connected) api.overlay.close()
+        }, 1000)
+        return () => {
+          clearInterval(timer)
+          shell.remove()
         }
       },
     })
