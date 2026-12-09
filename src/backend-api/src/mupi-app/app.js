@@ -18062,8 +18062,8 @@ function extFormHtml(e, fields, cards = false) {
       }
       if (it.type === 'form') {
         // a button that opens a dialog the extension describes (hostApi 17): wired by extFormMount, see openExtForm
-        if (it.inline) return `<div class="field ext-form-inline" data-ext-dep="" data-xforminline="${index}"></div>`
-        return `<div class="field ext-action" data-ext-dep=""><button type="button" class="btn" data-xform="${index}">${esc(it.label)}</button>${help}</div>`
+        if (it.inline) return `<div class="field ext-form-inline" data-ext-dep="${esc(it.dep ?? '')}" data-xforminline="${index}"></div>`
+        return `<div class="field ext-action" data-ext-dep="${esc(it.dep ?? '')}"><button type="button" class="btn" data-xform="${index}">${esc(it.label)}</button>${help}</div>`
       }
       if (it.type === 'list') {
         // a list with a picture for each entry (hostApi 8): drawn by extFormMount from what the extension's route answers
@@ -18196,7 +18196,10 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     // (a card of a group that is not there yet)
     for (const c of sheet.querySelectorAll('[data-xcard]')) {
       const g = groups.find((x) => String(x.index) === c.dataset.xcard)
-      c.hidden = g ? !groupOn(g) : false
+      // (a card whose heading has a `dep` (hostApi 22) is there only while that switch is on)
+      const depName = g?.heading.dep
+      const depOff = depName ? sheet.querySelector(`[data-xk="${CSS.escape(depName)}"]`)?.checked === false : false
+      c.hidden = (g ? !groupOn(g) : false) || depOff
     }
     // (the "+" of a series, while one of its groups is not there yet)
     for (const row of sheet.querySelectorAll('[data-xaddrow]')) row.hidden = !groups.some((g) => String(g.series) === row.dataset.xaddrow && !groupOn(g))
