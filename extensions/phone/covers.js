@@ -1,7 +1,7 @@
 'use strict'
 // Where the box looks for the cover of what the phone plays. A phone sends no picture over Bluetooth, so the box asks the internet,
 // once for each album (or title). Each source is a few lines of data in SOURCES below; this file reads them. How to change a source
-// or add one (the path to the picture in the JSON answer, the allowed picture address): docs/handy-stream-cover.md.
+// or add one (the path to the picture in the JSON answer, the allowed picture address): the manual page handy-stream-cover.md.
 //
 // The two rules every source follows:
 //   - the picture must come from the address the source allows (`allow`): whatever else an answer holds is never fetched or shown;
@@ -309,7 +309,7 @@ function buildAllCustom(rows) {
 
 /**
  * Asks the sources for a cover. `request` is fetch; `trace(text)` (optional) gets a line for every step (the helper script of
- * docs/handy-stream-cover.md prints them). `find(track, order)` gives the picture's address, '' when no source has one, and null
+ * the manual page handy-stream-cover.md prints them). `find(track, order)` gives the picture's address, '' when no source has one, and null
  * when not one source could be reached at all (so that the caller asks again later instead of remembering "no cover").
  * `extra()` gives the user's own sources; `resolve(hostname)` (dns lookup, the addresses of the name) lets a step of such a source
  * only go to a public address: a name that leads into the home network is not asked (see customChecks).

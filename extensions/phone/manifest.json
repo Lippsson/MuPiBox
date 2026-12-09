@@ -1,9 +1,9 @@
 {
   "id": "phone",
   "name": "Handy-Stream",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter, der Lautstärke und, wenn die Box sie lesen kann, der Warteschlange des Handys. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
-  "hostApi": 17,
+  "hostApi": 22,
   "resources": {},
   "api": "api.js",
   "display": "display.js",
@@ -49,6 +49,8 @@
   },
   "ui": {
     "title": "Handy-Stream",
+    "heading": "Handy-Stream",
+    "place": "system",
     "help": "Das Handy wird einmal gekoppelt und verbindet sich danach von selbst, sobald es in der Nähe ist. Solange es verbunden ist, erscheint auf dem Display der Reiter „Handy“, und was das Handy spielt, kommt aus dem Lautsprecher der Box. Zum Koppeln: unten auf „Handy koppeln“ tippen und am Handy in den Bluetooth-Einstellungen die Box wählen.",
     "items": [
       {
@@ -110,7 +112,7 @@
         "type": "heading",
         "label": "Cover-Quellen",
         "card": true,
-        "help": "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt."
+        "help": "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der [Anleitung zu den Cover-Quellen](/manual/?p=erweiterungen/handy-stream-cover.html)."
       },
       {
         "key": "coverOrder",

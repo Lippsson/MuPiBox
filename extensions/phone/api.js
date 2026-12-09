@@ -26,7 +26,7 @@ exports.activate = (host) => {
   const start = deps.spawn ?? spawn
   const request = deps.fetch ?? fetch
   const clock = deps.now ?? Date.now
-  // The user's own cover sources (the table "Eigene Quellen" of the page; docs/handy-stream-cover.md): up to three rows in a file of the extension
+  // The user's own cover sources (the fields "Eigene Quelle" of the page; the manual page handy-stream-cover.md): one row in a file of the extension
   const coverFile = path.join(host.dataDir ?? __dirname, 'cover-sources.json')
   const readRows = () => {
     try {
@@ -181,7 +181,7 @@ exports.activate = (host) => {
   // (an app that puts one line into artist and album - Sveriges Radio's date line - has a picture per title, not per album)
   const coverKey = (track) => (track.album && track.album !== track.artist ? `${track.artist}|${track.album}` : `${track.artist}|${track.album}|${track.title}`)
   // The picture of the album: a phone sends none over Bluetooth, so the box asks the internet once for each album (setting "coverLookup"),
-  // the sources of `coverOrder` one after the other (covers.js; docs/handy-stream-cover.md). The answer is not waited for: the
+  // the sources of `coverOrder` one after the other (covers.js; the manual page handy-stream-cover.md). The answer is not waited for: the
   // picture comes with a later pass.
   const resolveName = deps.resolve ?? (async (name) => (await dns.lookup(name, { all: true })).map((found) => found.address))
   const finder = coverlib.createCoverFinder({
@@ -586,7 +586,7 @@ exports.activate = (host) => {
         ok: true,
         title: 'Eigene Cover-Quellen',
         message:
-          'Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung docs/handy-stream-cover.md.',
+          'Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.',
         fields,
         submit: 'Speichern',
       })

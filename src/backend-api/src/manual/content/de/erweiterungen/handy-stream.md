@@ -45,4 +45,4 @@ Entfernt sich das Handy oder wird Bluetooth ausgeschaltet, verschwindet der Reit
 | **Eigene Quelle** | eine eigene Quelle aus vier Feldern: Name, Adresse der Suche (mit `{artist}`, `{album}` oder `{title}`), Pfad zum Bild in der JSON-Antwort (z. B. `results.0.image`) und Server der Bilder. Sie erscheint als „Eigene Quelle“ in der Reihenfolge; sind die Felder leer, zählt sie nicht. Es gelten strenge Regeln (nur `https://`, kein Name aus dem Heimnetz, Bilder nur vom angegebenen Server) |
 | **Koppeln: so lange sichtbar** | wie lange die Box nach dem Knopf (oder Taster) für neue Geräte sichtbar ist |
 
-Wie die Coversuche aufgebaut sind, wie man Pfad zum Bild und erlaubte Bildadresse einer Quelle ausprobiert und eine neue Quelle einbaut, steht im Quellcode in `docs/handy-stream-cover.md`.
+Wie die Coversuche aufgebaut sind, wie man Pfad zum Bild und erlaubte Bildadresse einer Quelle ausprobiert und eine neue Quelle einbaut, steht auf der Seite [Handy-Stream: Coversuche](handy-stream-cover.md).

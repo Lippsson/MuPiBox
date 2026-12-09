@@ -17995,12 +17995,15 @@ function extGroups(fields) {
 
 // A help text of an extension's field: plain text, in which `[name](https://address)` is a link that opens in a new tab (only https;
 // the name is not translated). The text round it is translated as usual: the observer takes each piece of text by itself.
+// (hostApi 22) `[name](/manual/?p=erweiterungen/seite.html)` is a link to a page of the manual of the box, in the language of the app;
+// its name is translated like any other text.
 function extHelpHtml(text) {
-  const link = /\[([^\]\n]{1,60})\]\((https:\/\/[^\s()]{1,200})\)/g
+  const link = /\[([^\]\n]{1,60})\]\((https:\/\/[^\s()]{1,200}|\/manual\/\?p=[a-z0-9-]+(?:\/[a-z0-9-]+)*\.html(?:#[a-z0-9-]{1,60})?)\)/g
   let out = ''
   let at = 0
   for (const m of String(text).matchAll(link)) {
-    out += `${esc(text.slice(at, m.index))}<a href="${esc(m[2])}" target="_blank" rel="noopener noreferrer" translate="no">${esc(m[1])}</a>`
+    const manual = m[2].startsWith('/manual/')
+    out += `${esc(text.slice(at, m.index))}<a href="${esc(m[2])}" target="_blank" rel="noopener noreferrer"${manual ? '' : ' translate="no"'}>${esc(manual ? tr(m[1]) : m[1])}</a>`
     at = m.index + m[0].length
   }
   return out + esc(String(text).slice(at))

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict'
 // Try the cover search of the Handy-Stream extension on this computer, without a box or a phone.
-// Full explanation: docs/handy-stream-cover.md
+// Full explanation: the manual page "Handy-Stream: Coversuche" (src/backend-api/src/manual/content/de/erweiterungen/handy-stream-cover.md)
 //
 //   node tools/phone-cover-try.js find  --artist "Hubert von Goisern" --album "Eswaramoi" --title "Koa Hiatamadl" [--sources itunes,sr,ard]
 //       Asks the real sources in the given order exactly as the box does and prints every step and the picture that wins.

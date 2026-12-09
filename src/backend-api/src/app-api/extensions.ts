@@ -50,7 +50,9 @@ if (!process.env.MUPIBOX_EXT_DIR && process.env.NODE_ENV !== 'test' && process.e
 // 20: a `preview` item - a page of the extension drawn in a frame beside the design fields, Weather 1.12.0;
 // 21: the second choice beside a field (`extra`) may be a list of them, and one may take its choices from a route of the extension
 //     (`from`): Buttons 1.8.0 has "Album" beside the action "Album abspielen", the albums the library gave a name)
-export const HOST_API = 21
+// 22: a help text may link to a page of the manual of the box: `[name](/manual/?p=erweiterungen/seite.html)`, the name is translated
+//     (Handy-Stream 0.11.0: the guide to the cover sources)
+export const HOST_API = 22
 // (the catalog of the MuPiBox, in its repository: what is in it is trusted - an extension can do everything on the box; while 5.1
 // is not with splitti yet, the 5.1 branch of the fork that builds it)
 const DEFAULT_CATALOG = 'https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/catalog.json'
