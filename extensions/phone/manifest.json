@@ -1,7 +1,7 @@
 {
   "id": "phone",
   "name": "Handy-Stream",
-  "version": "0.7.8",
+  "version": "0.8.0",
   "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter, der Lautstärke und, wenn die Box sie lesen kann, der Warteschlange des Handys. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
   "hostApi": 12,
   "resources": {},
@@ -29,6 +29,22 @@
         2,
         5
       ]
+    },
+    "coverOrder": {
+      "type": "string",
+      "default": "itunes,sr,ard"
+    },
+    "coverItunes": {
+      "type": "boolean",
+      "default": true
+    },
+    "coverSr": {
+      "type": "boolean",
+      "default": true
+    },
+    "coverArd": {
+      "type": "boolean",
+      "default": true
     }
   },
   "ui": {
@@ -69,7 +85,7 @@
       {
         "key": "coverLookup",
         "label": "Cover im Internet suchen",
-        "help": "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb bei Apple (iTunes) und, wenn dort nichts ist (Hörbuch, Hörspiel, Podcast), bei Sveriges Radio und der ARD Audiothek nach dem Cover, das gerade spielt, und schickt dafür Interpret und Album. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers."
+        "help": "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers."
       },
       {
         "key": "pairMinutes",
@@ -89,6 +105,47 @@
             "label": "5 Minuten"
           }
         ]
+      },
+      {
+        "type": "heading",
+        "label": "Cover-Quellen",
+        "card": true,
+        "help": "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt."
+      },
+      {
+        "key": "coverOrder",
+        "label": "Reihenfolge der Quellen",
+        "help": "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt.",
+        "type": "order",
+        "choices": [
+          {
+            "value": "itunes",
+            "label": "Apple (iTunes)"
+          },
+          {
+            "value": "sr",
+            "label": "Sveriges Radio"
+          },
+          {
+            "value": "ard",
+            "label": "ARD Audiothek"
+          }
+        ]
+      },
+      {
+        "key": "coverItunes",
+        "label": "Apple (iTunes)",
+        "help": "Musik: Alben und Singles. Kennt keine Hörbücher, Podcasts und Radiosendungen."
+      },
+      {
+        "key": "coverSr",
+        "label": "Sveriges Radio",
+        "help": "Sendungen, Folgen und Kanäle von Sveriges Radio (schwedisch)."
+      },
+      {
+        "key": "coverArd",
+        "label": "ARD Audiothek",
+        "help": "Sendungen und Podcasts der ARD Audiothek, auch von BR, NDR, WDR, SWR, HR, MDR, rbb und Deutschlandfunk."
       }
     ]
   }

@@ -4835,7 +4835,6 @@
  "Handy pausieren, wenn die Box spielt": "Pozastavit telefon, když hraje box",
  "Spielt das Handy gerade und startet man auf der Box ein Album, wird das Handy pausiert (es bleibt verbunden, die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt.": "Pokud telefon hraje a ty na boxu spustíš album, telefon se pozastaví (zůstane připojen, místo zůstane zachováno). Při vypnuté volbě je slyšet obojí smíchané.",
  "Cover im Internet suchen": "Hledat obaly na internetu",
- "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb bei Apple (iTunes) und, wenn dort nichts ist (Hörbuch, Hörspiel, Podcast), bei Sveriges Radio und der ARD Audiothek nach dem Cover, das gerade spielt, und schickt dafür Interpret und Album. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Telefon neposílá obal přes Bluetooth. Box se proto ptá u Apple (iTunes) a pokud tam nic není (audiokniha, rozhlasová hra, podcast), u Sveriges Radio a ARD Audiothek na obal toho, co hraje, a posílá k tomu interpreta a album. Vypnuto: stránka místo obalu ukazuje symbol telefonu.",
  "Koppeln: so lange sichtbar": "Párování: viditelný po dobu",
  "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.": "Po tlačítku „Spárovat telefon“ (nebo tlačítku na boxu) je box pro nová zařízení viditelný po tuto dobu. Jakmile je zařízení spárováno, box se zase zavře.",
  "Die Box ist sichtbar (noch {} Min.): auf dem Handy in den Bluetooth-Einstellungen „{}“ wählen": "Box je viditelný (ještě {} min): vyber „{}“ v nastavení Bluetooth telefonu",
@@ -4844,5 +4843,13 @@
  "Kein Handy verbunden": "Žádný telefon není připojen",
  "PulseAudio antwortet nicht": "PulseAudio neodpovídá",
  "Bluetooth lässt sich nicht öffnen": "Bluetooth nelze otevřít",
- "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Box je viditelný {} min. Vyber box v nastavení Bluetooth telefonu."
+ "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Box je viditelný {} min. Vyber box v nastavení Bluetooth telefonu.",
+ "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Telefon neposílá obal přes Bluetooth. Box proto hledá obal toho, co hraje, na internetu a posílá interpreta, album a název do zdrojů níže. Vypnuto: stránka místo obalu ukazuje symbol telefonu.",
+ "Cover-Quellen": "Zdroje obalů",
+ "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt.": "Odkud box bere obal, když ho telefon neposílá. Zdroje se ptají jeden po druhém; vyhrává první, který něco najde.",
+ "Reihenfolge der Quellen": "Pořadí zdrojů",
+ "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt.": "Uchop zdroj za držadlo a přesuň ho na jiné místo. Co je výš, se ptá jako první.",
+ "Musik: Alben und Singles. Kennt keine Hörbücher, Podcasts und Radiosendungen.": "Hudba: alba a singly. Nezná audioknihy, podcasty ani rozhlasové pořady.",
+ "Sendungen, Folgen und Kanäle von Sveriges Radio (schwedisch).": "Pořady, epizody a kanály Sveriges Radio (švédsky).",
+ "Sendungen und Podcasts der ARD Audiothek, auch von BR, NDR, WDR, SWR, HR, MDR, rbb und Deutschlandfunk.": "Pořady a podcasty ARD Audiothek, i od BR, NDR, WDR, SWR, HR, MDR, rbb a Deutschlandfunk."
 }

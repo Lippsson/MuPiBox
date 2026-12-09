@@ -4835,7 +4835,6 @@
  "Handy pausieren, wenn die Box spielt": "Pausar o telemóvel quando a caixa reproduz",
  "Spielt das Handy gerade und startet man auf der Box ein Album, wird das Handy pausiert (es bleibt verbunden, die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt.": "Se o telemóvel estiver a reproduzir e iniciares um álbum na caixa, o telemóvel é pausado (continua ligado, a posição fica guardada). Com a opção desligada, ouvem-se os dois misturados.",
  "Cover im Internet suchen": "Procurar capas na internet",
- "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb bei Apple (iTunes) und, wenn dort nichts ist (Hörbuch, Hörspiel, Podcast), bei Sveriges Radio und der ARD Audiothek nach dem Cover, das gerade spielt, und schickt dafür Interpret und Album. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Um telemóvel não envia a capa por Bluetooth. Por isso a caixa pergunta à Apple (iTunes) e, se aí não houver nada (audiolivro, rádio-teatro, podcast), à Sveriges Radio e à ARD Audiothek pela capa do que está a tocar, enviando o artista e o álbum. Desligado: a página mostra um símbolo de telemóvel em vez da capa.",
  "Koppeln: so lange sichtbar": "Emparelhamento: visível durante",
  "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.": "Depois do botão «Emparelhar telemóvel» (ou do botão da caixa), a caixa fica visível para novos dispositivos durante este tempo. Assim que um dispositivo é emparelhado, fecha-se de novo.",
  "Die Box ist sichtbar (noch {} Min.): auf dem Handy in den Bluetooth-Einstellungen „{}“ wählen": "A caixa está visível (mais {} min): escolhe «{}» nas definições Bluetooth do telemóvel",
@@ -4844,5 +4843,13 @@
  "Kein Handy verbunden": "Nenhum telemóvel ligado",
  "PulseAudio antwortet nicht": "O PulseAudio não responde",
  "Bluetooth lässt sich nicht öffnen": "Não é possível abrir o Bluetooth",
- "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "A caixa está visível durante {} minutos. Escolhe a caixa nas definições Bluetooth do telemóvel."
+ "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "A caixa está visível durante {} minutos. Escolhe a caixa nas definições Bluetooth do telemóvel.",
+ "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Um telemóvel não envia a capa por Bluetooth. Por isso a caixa procura na internet a capa do que está a tocar e envia o artista, o álbum e o título às fontes abaixo. Desligado: a página mostra um símbolo de telemóvel em vez da capa.",
+ "Cover-Quellen": "Fontes das capas",
+ "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt.": "De onde a caixa vai buscar a capa quando o telemóvel não envia nenhuma. As fontes são consultadas uma a seguir à outra; ganha a primeira que encontrar algo.",
+ "Reihenfolge der Quellen": "Ordem das fontes",
+ "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt.": "Pega numa fonte pela pega e move-a para outro sítio. O que está mais acima é consultado primeiro.",
+ "Musik: Alben und Singles. Kennt keine Hörbücher, Podcasts und Radiosendungen.": "Música: álbuns e singles. Não conhece audiolivros, podcasts nem programas de rádio.",
+ "Sendungen, Folgen und Kanäle von Sveriges Radio (schwedisch).": "Programas, episódios e canais da Sveriges Radio (em sueco).",
+ "Sendungen und Podcasts der ARD Audiothek, auch von BR, NDR, WDR, SWR, HR, MDR, rbb und Deutschlandfunk.": "Programas e podcasts da ARD Audiothek, também da BR, NDR, WDR, SWR, HR, MDR, rbb e Deutschlandfunk."
 }

@@ -4801,7 +4801,6 @@
  "Handy pausieren, wenn die Box spielt",
  "Spielt das Handy gerade und startet man auf der Box ein Album, wird das Handy pausiert (es bleibt verbunden, die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt.",
  "Cover im Internet suchen",
- "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb bei Apple (iTunes) und, wenn dort nichts ist (Hörbuch, Hörspiel, Podcast), bei Sveriges Radio und der ARD Audiothek nach dem Cover, das gerade spielt, und schickt dafür Interpret und Album. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.",
  "Koppeln: so lange sichtbar",
  "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.",
  "Die Box ist sichtbar (noch {} Min.): auf dem Handy in den Bluetooth-Einstellungen „{}“ wählen",
@@ -4810,5 +4809,13 @@
  "Kein Handy verbunden",
  "PulseAudio antwortet nicht",
  "Bluetooth lässt sich nicht öffnen",
- "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen."
+ "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.",
+ "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.",
+ "Cover-Quellen",
+ "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt.",
+ "Reihenfolge der Quellen",
+ "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt.",
+ "Musik: Alben und Singles. Kennt keine Hörbücher, Podcasts und Radiosendungen.",
+ "Sendungen, Folgen und Kanäle von Sveriges Radio (schwedisch).",
+ "Sendungen und Podcasts der ARD Audiothek, auch von BR, NDR, WDR, SWR, HR, MDR, rbb und Deutschlandfunk."
 ]

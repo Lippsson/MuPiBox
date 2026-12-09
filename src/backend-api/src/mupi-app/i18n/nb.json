@@ -4835,7 +4835,6 @@
  "Handy pausieren, wenn die Box spielt": "Sett telefonen på pause når boksen spiller",
  "Spielt das Handy gerade und startet man auf der Box ein Album, wird das Handy pausiert (es bleibt verbunden, die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt.": "Hvis telefonen spiller og du starter et album på boksen, settes telefonen på pause (den forblir tilkoblet, stedet beholdes). Er valget av, hører man begge blandet.",
  "Cover im Internet suchen": "Søk etter cover på internett",
- "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb bei Apple (iTunes) und, wenn dort nichts ist (Hörbuch, Hörspiel, Podcast), bei Sveriges Radio und der ARD Audiothek nach dem Cover, das gerade spielt, und schickt dafür Interpret und Album. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "En telefon sender ikke coveret med via Bluetooth. Derfor spør boksen hos Apple (iTunes) og, hvis det ikke finnes noe der (lydbok, hørespill, podkast), hos Sveriges Radio og ARD Audiothek etter coveret til det som spilles, og sender artist og album med. Av: siden viser et telefonsymbol i stedet for coveret.",
  "Koppeln: so lange sichtbar": "Paring: synlig i",
  "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.": "Etter knappen «Pare telefon» (eller knappen på boksen) er boksen synlig for nye enheter så lenge. Så snart en enhet er paret, lukkes den igjen.",
  "Die Box ist sichtbar (noch {} Min.): auf dem Handy in den Bluetooth-Einstellungen „{}“ wählen": "Boksen er synlig (ytterligere {} min.): velg «{}» i Bluetooth-innstillingene på telefonen",
@@ -4844,5 +4843,13 @@
  "Kein Handy verbunden": "Ingen telefon tilkoblet",
  "PulseAudio antwortet nicht": "PulseAudio svarer ikke",
  "Bluetooth lässt sich nicht öffnen": "Bluetooth kan ikke åpnes",
- "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Boksen er synlig i {} minutter. Velg boksen i Bluetooth-innstillingene på telefonen."
+ "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Boksen er synlig i {} minutter. Velg boksen i Bluetooth-innstillingene på telefonen.",
+ "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "En telefon sender ikke coveret med via Bluetooth. Derfor leter boksen på internett etter coveret til det som spilles og sender artist, album og tittel til kildene nedenfor. Av: siden viser et telefonsymbol i stedet for coveret.",
+ "Cover-Quellen": "Cover-kilder",
+ "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt.": "Hvor boksen henter coveret fra når telefonen ikke sender noe. Kildene spørres etter hverandre; den første med treff vinner.",
+ "Reihenfolge der Quellen": "Rekkefølgen på kildene",
+ "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt.": "Ta tak i en kilde i håndtaket og flytt den til et annet sted. Det som står høyere opp, spørres først.",
+ "Musik: Alben und Singles. Kennt keine Hörbücher, Podcasts und Radiosendungen.": "Musikk: album og singler. Kjenner ikke lydbøker, podkaster eller radioprogrammer.",
+ "Sendungen, Folgen und Kanäle von Sveriges Radio (schwedisch).": "Programmer, episoder og kanaler fra Sveriges Radio (svensk).",
+ "Sendungen und Podcasts der ARD Audiothek, auch von BR, NDR, WDR, SWR, HR, MDR, rbb und Deutschlandfunk.": "Programmer og podkaster fra ARD Audiothek, også fra BR, NDR, WDR, SWR, HR, MDR, rbb og Deutschlandfunk."
 }

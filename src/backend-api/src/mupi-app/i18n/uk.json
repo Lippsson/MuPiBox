@@ -4835,7 +4835,6 @@
  "Handy pausieren, wenn die Box spielt": "Ставити телефон на паузу, коли грає бокс",
  "Spielt das Handy gerade und startet man auf der Box ein Album, wird das Handy pausiert (es bleibt verbunden, die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt.": "Якщо телефон грає, а ти запускаєш альбом на боксі, телефон ставиться на паузу (він лишається з’єднаним, місце зберігається). Якщо опцію вимкнено, чути обидва разом.",
  "Cover im Internet suchen": "Шукати обкладинки в інтернеті",
- "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb bei Apple (iTunes) und, wenn dort nichts ist (Hörbuch, Hörspiel, Podcast), bei Sveriges Radio und der ARD Audiothek nach dem Cover, das gerade spielt, und schickt dafür Interpret und Album. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Телефон не надсилає обкладинку через Bluetooth. Тому бокс запитує в Apple (iTunes), а якщо там нічого немає (аудіокнига, радіоп’єса, подкаст), у Sveriges Radio та ARD Audiothek обкладинку того, що грає, і надсилає для цього виконавця й альбом. Вимкнено: сторінка показує символ телефона замість обкладинки.",
  "Koppeln: so lange sichtbar": "Спарювання: видимий протягом",
  "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.": "Після кнопки «Спарити телефон» (або кнопки на боксі) бокс видимий для нових пристроїв протягом цього часу. Щойно пристрій спарено, бокс знову закривається.",
  "Die Box ist sichtbar (noch {} Min.): auf dem Handy in den Bluetooth-Einstellungen „{}“ wählen": "Бокс видимий (ще {} хв): вибери «{}» у налаштуваннях Bluetooth телефона",
@@ -4844,5 +4843,13 @@
  "Kein Handy verbunden": "Телефон не з’єднано",
  "PulseAudio antwortet nicht": "PulseAudio не відповідає",
  "Bluetooth lässt sich nicht öffnen": "Не вдається відкрити Bluetooth",
- "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Бокс видимий {} хв. Вибери бокс у налаштуваннях Bluetooth телефона."
+ "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Бокс видимий {} хв. Вибери бокс у налаштуваннях Bluetooth телефона.",
+ "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Телефон не надсилає обкладинку через Bluetooth. Тому бокс шукає в інтернеті обкладинку того, що грає, і надсилає виконавця, альбом і назву до джерел нижче. Вимкнено: сторінка показує символ телефона замість обкладинки.",
+ "Cover-Quellen": "Джерела обкладинок",
+ "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt.": "Звідки бокс бере обкладинку, коли телефон її не надсилає. Джерела опитуються по черзі; перше, що знайде, перемагає.",
+ "Reihenfolge der Quellen": "Порядок джерел",
+ "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt.": "Візьми джерело за ручку й перемісти його на інше місце. Те, що вище, опитується першим.",
+ "Musik: Alben und Singles. Kennt keine Hörbücher, Podcasts und Radiosendungen.": "Музика: альбоми й сингли. Не знає аудіокниг, подкастів і радіопрограм.",
+ "Sendungen, Folgen und Kanäle von Sveriges Radio (schwedisch).": "Програми, випуски й канали Sveriges Radio (шведською).",
+ "Sendungen und Podcasts der ARD Audiothek, auch von BR, NDR, WDR, SWR, HR, MDR, rbb und Deutschlandfunk.": "Програми й подкасти ARD Audiothek, зокрема від BR, NDR, WDR, SWR, HR, MDR, rbb і Deutschlandfunk."
 }

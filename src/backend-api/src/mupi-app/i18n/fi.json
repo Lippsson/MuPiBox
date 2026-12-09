@@ -4835,7 +4835,6 @@
  "Handy pausieren, wenn die Box spielt": "Keskeytä puhelin, kun laatikko toistaa",
  "Spielt das Handy gerade und startet man auf der Box ein Album, wird das Handy pausiert (es bleibt verbunden, die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt.": "Jos puhelin toistaa ja käynnistät albumin laatikossa, puhelin keskeytetään (se pysyy yhdistettynä, kohta säilyy). Kun valinta on pois, kuuluu molemmat sekoitettuna.",
  "Cover im Internet suchen": "Hae kansikuvat internetistä",
- "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb bei Apple (iTunes) und, wenn dort nichts ist (Hörbuch, Hörspiel, Podcast), bei Sveriges Radio und der ARD Audiothek nach dem Cover, das gerade spielt, und schickt dafür Interpret und Album. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Puhelin ei lähetä kansikuvaa Bluetoothilla. Siksi laatikko kysyy kansikuvaa Applelta (iTunes) ja, jos sieltä ei löydy (äänikirja, kuunnelma, podcast), Sveriges Radiolta ja ARD Audiothekilta ja lähettää sitä varten esittäjän ja albumin. Pois: sivu näyttää puhelinsymbolin kansikuvan sijaan.",
  "Koppeln: so lange sichtbar": "Pariliitos: näkyvissä",
  "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.": "Painikkeen ”Pariliitä puhelin” (tai laatikon painikkeen) jälkeen laatikko on näkyvissä uusille laitteille tämän ajan. Heti kun laite on pariliitetty, se sulkeutuu taas.",
  "Die Box ist sichtbar (noch {} Min.): auf dem Handy in den Bluetooth-Einstellungen „{}“ wählen": "Laatikko on näkyvissä (vielä {} min): valitse ”{}” puhelimen Bluetooth-asetuksista",
@@ -4844,5 +4843,13 @@
  "Kein Handy verbunden": "Ei puhelinta yhdistetty",
  "PulseAudio antwortet nicht": "PulseAudio ei vastaa",
  "Bluetooth lässt sich nicht öffnen": "Bluetoothia ei voi avata",
- "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Laatikko on näkyvissä {} minuuttia. Valitse laatikko puhelimen Bluetooth-asetuksista."
+ "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Laatikko on näkyvissä {} minuuttia. Valitse laatikko puhelimen Bluetooth-asetuksista.",
+ "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Puhelin ei lähetä kansikuvaa Bluetoothilla. Siksi laatikko hakee internetistä toistettavan kansikuvan ja lähettää esittäjän, albumin ja kappaleen nimen alla oleville lähteille. Pois: sivu näyttää puhelinsymbolin kansikuvan sijaan.",
+ "Cover-Quellen": "Kansikuvalähteet",
+ "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt.": "Mistä laatikko hakee kansikuvan, kun puhelin ei lähetä sitä. Lähteiltä kysytään yksi kerrallaan; ensimmäinen osuma voittaa.",
+ "Reihenfolge der Quellen": "Lähteiden järjestys",
+ "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt.": "Tartu lähteeseen kahvasta ja siirrä se toiseen kohtaan. Ylempänä oleva kysytään ensin.",
+ "Musik: Alben und Singles. Kennt keine Hörbücher, Podcasts und Radiosendungen.": "Musiikki: albumit ja singlet. Ei tunne äänikirjoja, podcasteja eikä radio-ohjelmia.",
+ "Sendungen, Folgen und Kanäle von Sveriges Radio (schwedisch).": "Sveriges Radion ohjelmat, jaksot ja kanavat (ruotsiksi).",
+ "Sendungen und Podcasts der ARD Audiothek, auch von BR, NDR, WDR, SWR, HR, MDR, rbb und Deutschlandfunk.": "ARD Audiothekin ohjelmat ja podcastit, myös BR:n, NDR:n, WDR:n, SWR:n, HR:n, MDR:n, rbb:n ja Deutschlandfunkin."
 }

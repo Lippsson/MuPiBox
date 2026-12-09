@@ -4835,7 +4835,6 @@
  "Handy pausieren, wenn die Box spielt": "Metti in pausa il telefono quando la box riproduce",
  "Spielt das Handy gerade und startet man auf der Box ein Album, wird das Handy pausiert (es bleibt verbunden, die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt.": "Se il telefono sta riproducendo e avvii un album sulla box, il telefono viene messo in pausa (resta collegato, la posizione resta). Con l’opzione disattivata si sentono entrambi mescolati.",
  "Cover im Internet suchen": "Cerca le copertine su Internet",
- "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb bei Apple (iTunes) und, wenn dort nichts ist (Hörbuch, Hörspiel, Podcast), bei Sveriges Radio und der ARD Audiothek nach dem Cover, das gerade spielt, und schickt dafür Interpret und Album. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Un telefono non invia la copertina via Bluetooth. Perciò la box chiede ad Apple (iTunes) e, se lì non c’è nulla (audiolibro, radiodramma, podcast), a Sveriges Radio e alla ARD Audiothek la copertina di ciò che sta suonando, inviando artista e album. Disattivato: la pagina mostra un simbolo del telefono al posto della copertina.",
  "Koppeln: so lange sichtbar": "Accoppiamento: visibile per",
  "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.": "Dopo il pulsante «Accoppia telefono» (o il tasto della box), la box resta visibile ai nuovi dispositivi per questo tempo. Appena un dispositivo è accoppiato, si chiude di nuovo.",
  "Die Box ist sichtbar (noch {} Min.): auf dem Handy in den Bluetooth-Einstellungen „{}“ wählen": "La box è visibile (ancora {} min): scegli «{}» nelle impostazioni Bluetooth del telefono",
@@ -4844,5 +4843,13 @@
  "Kein Handy verbunden": "Nessun telefono collegato",
  "PulseAudio antwortet nicht": "PulseAudio non risponde",
  "Bluetooth lässt sich nicht öffnen": "Impossibile aprire il Bluetooth",
- "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "La box è visibile per {} minuti. Scegli la box nelle impostazioni Bluetooth del telefono."
+ "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "La box è visibile per {} minuti. Scegli la box nelle impostazioni Bluetooth del telefono.",
+ "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Un telefono non invia la copertina via Bluetooth. Perciò la box la cerca su Internet per ciò che sta suonando e invia artista, album e titolo alle fonti qui sotto. Disattivato: la pagina mostra un simbolo del telefono al posto della copertina.",
+ "Cover-Quellen": "Fonti delle copertine",
+ "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt.": "Da dove la box prende la copertina quando il telefono non ne invia. Le fonti vengono interrogate una dopo l’altra; vince la prima che trova qualcosa.",
+ "Reihenfolge der Quellen": "Ordine delle fonti",
+ "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt.": "Afferra una fonte dalla maniglia e spostala in un altro punto. Ciò che sta più in alto viene interrogato per primo.",
+ "Musik: Alben und Singles. Kennt keine Hörbücher, Podcasts und Radiosendungen.": "Musica: album e singoli. Non conosce audiolibri, podcast o programmi radio.",
+ "Sendungen, Folgen und Kanäle von Sveriges Radio (schwedisch).": "Programmi, episodi e canali di Sveriges Radio (in svedese).",
+ "Sendungen und Podcasts der ARD Audiothek, auch von BR, NDR, WDR, SWR, HR, MDR, rbb und Deutschlandfunk.": "Programmi e podcast della ARD Audiothek, anche di BR, NDR, WDR, SWR, HR, MDR, rbb e Deutschlandfunk."
 }

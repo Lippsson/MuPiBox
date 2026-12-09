@@ -4835,7 +4835,6 @@
  "Handy pausieren, wenn die Box spielt": "Kutu çalarken telefonu duraklat",
  "Spielt das Handy gerade und startet man auf der Box ein Album, wird das Handy pausiert (es bleibt verbunden, die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt.": "Telefon çalarken kutuda bir albüm başlatırsan telefon duraklatılır (bağlı kalır, yer korunur). Seçenek kapalıysa ikisi karışık duyulur.",
  "Cover im Internet suchen": "Kapakları internette ara",
- "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb bei Apple (iTunes) und, wenn dort nichts ist (Hörbuch, Hörspiel, Podcast), bei Sveriges Radio und der ARD Audiothek nach dem Cover, das gerade spielt, und schickt dafür Interpret und Album. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Telefon kapağı Bluetooth ile göndermez. Bu yüzden kutu, çalan parçanın kapağını Apple’a (iTunes) ve orada yoksa (sesli kitap, radyo oyunu, podcast) Sveriges Radio’ya ve ARD Audiothek’e sorar; bunun için sanatçıyı ve albümü gönderir. Kapalı: sayfa kapak yerine bir telefon simgesi gösterir.",
  "Koppeln: so lange sichtbar": "Eşleştirme: şu kadar görünür",
  "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.": "“Telefonu eşleştir” düğmesinden (veya kutunun tuşundan) sonra kutu yeni cihazlara bu süre boyunca görünür. Bir cihaz eşleşir eşleşmez yeniden kapanır.",
  "Die Box ist sichtbar (noch {} Min.): auf dem Handy in den Bluetooth-Einstellungen „{}“ wählen": "Kutu görünür (yaklaşık {} dk daha): telefonun Bluetooth ayarlarında “{}” öğesini seç",
@@ -4844,5 +4843,13 @@
  "Kein Handy verbunden": "Bağlı telefon yok",
  "PulseAudio antwortet nicht": "PulseAudio yanıt vermiyor",
  "Bluetooth lässt sich nicht öffnen": "Bluetooth açılamıyor",
- "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Kutu {} dakika görünür. Telefonun Bluetooth ayarlarında kutuyu seç."
+ "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Kutu {} dakika görünür. Telefonun Bluetooth ayarlarında kutuyu seç.",
+ "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Telefon kapağı Bluetooth ile göndermez. Bu yüzden kutu, çalan parçanın kapağını internette arar ve sanatçıyı, albümü ve parça adını aşağıdaki kaynaklara gönderir. Kapalı: sayfa kapak yerine bir telefon simgesi gösterir.",
+ "Cover-Quellen": "Kapak kaynakları",
+ "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt.": "Telefon kapak göndermediğinde kutunun kapağı nereden aldığı. Kaynaklara sırayla sorulur; sonuç bulan ilk kaynak kazanır.",
+ "Reihenfolge der Quellen": "Kaynakların sırası",
+ "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt.": "Bir kaynağı tutamağından tut ve başka bir yere taşı. Daha üstte olana önce sorulur.",
+ "Musik: Alben und Singles. Kennt keine Hörbücher, Podcasts und Radiosendungen.": "Müzik: albümler ve single’lar. Sesli kitapları, podcast’leri ve radyo programlarını bilmez.",
+ "Sendungen, Folgen und Kanäle von Sveriges Radio (schwedisch).": "Sveriges Radio’nun programları, bölümleri ve kanalları (İsveççe).",
+ "Sendungen und Podcasts der ARD Audiothek, auch von BR, NDR, WDR, SWR, HR, MDR, rbb und Deutschlandfunk.": "ARD Audiothek’in programları ve podcast’leri; BR, NDR, WDR, SWR, HR, MDR, rbb ve Deutschlandfunk dahil."
 }

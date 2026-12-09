@@ -101,6 +101,21 @@ function unescapeC(text) {
   return Buffer.from(bytes).toString('utf8')
 }
 
+/**
+ * The length of an episode that only a text names: Sveriges Radio's Play app sends "Duration 0" and puts the date line
+ * "7 jan. 2020 • Kl 05:45 • 1:21 tim" into artist and album. Hours and minutes from such a line, in ms (the minute is rounded, so half
+ * of it is added); 0 when there is no length in the text.
+ */
+function durationFromText(text) {
+  const raw = String(text ?? '')
+  const clock = /(\d+):(\d{2})\s*tim\b/i.exec(raw)
+  const spoken = raw.replace(/\bKl\s*\d{1,2}[:.]\d{2}/gi, '')
+  const hours = /(\d+)\s*tim\w*/i.exec(spoken)
+  const mins = /(\d+)\s*min\w*/i.exec(spoken)
+  const minutes = clock ? Number(clock[1]) * 60 + Number(clock[2]) : Number(hours?.[1] ?? 0) * 60 + Number(mins?.[1] ?? 0)
+  return minutes > 0 ? minutes * 60000 + 30000 : 0
+}
+
 /** `busctl get-property ... Track` (a{sv} 3 "Title" s "..." "Artist" s "..."): title, artist, album. */
 function parseTrack(text) {
   const raw = String(text ?? '')
@@ -155,84 +170,9 @@ function parseDuration(text) {
   return found ? Number(found[1]) : 0
 }
 
-/** The address that asks iTunes for the album art of a track (the search needs no key). */
-function coverUrl(track) {
-  const term = [track?.artist, track?.album || track?.title].filter(Boolean).join(' ').trim()
-  return term ? `https://itunes.apple.com/search?entity=album&limit=1&term=${encodeURIComponent(term)}` : null
-}
-
-/** The picture from an iTunes answer (a bigger size than the 100 px it names); '' when there is none. Only Apple's picture server counts. */
-function parseCover(json) {
-  const url = String(json?.results?.[0]?.artworkUrl100 ?? '')
-  return /^https:\/\/[a-z0-9-]+\.mzstatic\.com\//i.test(url) ? url.replace(/\/\d+x\d+bb\./, '/600x600bb.') : ''
-}
-
-/** What the ARD Audiothek is asked for: the show (the artist, as a podcast app names it), else the album, else the title; null when there is nothing. */
-function ardTerm(track) {
-  return String(track?.artist || track?.album || track?.title || '').trim() || null
-}
-
 /** Lower case, only letters and digits: so that a show's title and what the phone calls it can be compared. */
 function plain(text) {
   return String(text ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-}
-
-/**
- * The picture of the show from an ARD Audiothek search answer: the first show whose title is what the phone names (or part of it, or
- * contains it); '' when none is. Only the ARD's picture server counts.
- */
-function parseArdCover(json, track) {
-  const wanted = [track?.artist, track?.album, track?.title].map(plain).filter(Boolean)
-  for (const node of json?.data?.search?.programSets?.nodes ?? []) {
-    const title = plain(node?.title)
-    const url = String(node?.image?.url ?? '')
-    if (!title || !wanted.some((w) => w.includes(title) || title.includes(w))) continue
-    if (/^https:\/\/api\.ardmediathek\.de\//i.test(url)) return url.replace('{width}', '600')
-  }
-  return ''
-}
-
-/**
- * The picture of a Sveriges Radio programme or channel (the answer of api.sr.se `programs/index` or `channels`, with `name` and
- * `programimage` / `image`): the one whose name is what the phone names (or is in it, from six letters on, so that "P3" does not
- * match every title; the longest name wins); '' when none is. Only SR's picture server counts.
- */
-function parseSrCover(json, track) {
-  const wanted = [track?.artist, track?.album, track?.title].map(plain).filter(Boolean)
-  let best = ''
-  let bestLength = 0
-  for (const entry of [...(json?.programs ?? []), ...(json?.channels ?? [])]) {
-    const name = plain(entry?.name)
-    const url = String(entry?.programimage ?? entry?.image ?? '')
-    if (!name || name.length < bestLength || !/^https:\/\/static-cdn\.sr\.se\//i.test(url)) continue
-    if (wanted.some((w) => w === name || (name.length >= 6 && w.includes(name)))) {
-      best = url
-      bestLength = name.length
-    }
-  }
-  return best
-}
-
-/**
- * Sveriges Radio's own search for an episode by the title the phone shows (its Play app sends the episode's title, and a date line
- * for artist and album). The page of sverigesradio.se asks the same address; the open API's search has been switched off.
- */
-function srEpisodeUrl(track) {
-  const title = String(track?.title ?? '').trim().slice(0, 120)
-  return title ? `https://web-api.sr.se/v1/search/episode?query=${encodeURIComponent(title)}` : null
-}
-
-/** The picture (600 x 600) of the episode in the answer of that search whose title is the phone's title; '' when there is none. */
-function parseSrEpisodeCover(json, track) {
-  const wanted = plain(track?.title)
-  if (!wanted) return ''
-  for (const hit of json?.hits ?? []) {
-    const doc = hit?.document
-    if (plain(doc?.title) !== wanted) continue
-    const image = /^https:\/\/static-cdn\.sr\.se\/images\/(\d+)\/([\w-]+\.(?:jpe?g|png|webp))$/i.exec(String(doc?.imageUrl ?? ''))
-    if (image) return `https://image-api.sr.se/v1/static/AA/${image[1]}/${image[2]}?w=600&h=600&q=75`
-  }
-  return ''
 }
 
 /**
@@ -406,7 +346,9 @@ module.exports = {
   deviceName,
   parseStatus,
   parseTrack,
+  durationFromText,
   unescapeC,
+  plain,
   parseQueue,
   transportPath,
   parseTransportVolume,
@@ -421,13 +363,6 @@ module.exports = {
   nextRepeat,
   parsePosition,
   parseDuration,
-  coverUrl,
-  parseCover,
-  ardTerm,
-  parseArdCover,
-  parseSrCover,
-  srEpisodeUrl,
-  parseSrEpisodeCover,
   hasLoopback,
   parseModuleId,
   isPlaying,

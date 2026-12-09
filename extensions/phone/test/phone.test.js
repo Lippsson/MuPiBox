@@ -102,8 +102,14 @@ ${state.modes}`
     setImmediate(() => done(fail ? new Error('x') : null, out))
   }
   const fetched = []
-  const fetch = async (url) => {
+  const fetch = async (url, options) => {
     fetched.push(String(url))
+    if (options?.body) (state.bodies ??= []).push(String(options.body))
+    for (const [part, answer] of state.answers ?? []) {
+      if (!String(url).includes(part)) continue
+      if (answer === 'fail') throw new Error('offline')
+      return { ok: !answer?.status, status: answer?.status ?? 200, json: async () => answer }
+    }
     const set = /\/=(\d+)/.exec(String(url))
     if (set) player.volume = Number(set[1])
     return { ok: true, json: async () => player }
@@ -249,15 +255,6 @@ test('reads the position and the length of the track', () => {
   assert.equal(logic.parsePosition('Failed'), -1)
   assert.equal(logic.parseDuration('a{sv} 2 "Title" s "X" "Duration" u 318000'), 318000)
   assert.equal(logic.parseDuration('a{sv} 1 "Title" s "X"'), 0)
-})
-
-test('the cover: the search address, and only Apple\'s picture server is believed', () => {
-  assert.match(logic.coverUrl({ artist: 'Hubert von Goisern', album: 'Eswaramoi' }), /^https:\/\/itunes\.apple\.com\/search\?.*term=Hubert%20von%20Goisern%20Eswaramoi$/)
-  assert.equal(logic.coverUrl({}), null)
-  const ok = { results: [{ artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/x/y/100x100bb.jpg' }] }
-  assert.equal(logic.parseCover(ok), 'https://is1-ssl.mzstatic.com/image/thumb/x/y/600x600bb.jpg')
-  assert.equal(logic.parseCover({ results: [{ artworkUrl100: 'https://evil.example/100x100bb.jpg' }] }), '')
-  assert.equal(logic.parseCover({ results: [] }), '')
 })
 
 test('the volume keys change the volume of the box through its player', async () => {
@@ -419,39 +416,17 @@ test('every language of the display has all the texts of the page, and the box s
   assert.equal(logic.readyText('xx'), 'Bluetooth ist bereit')
 })
 
-test('the cover of a Sveriges Radio programme or channel', () => {
-  const lists = {
-    programs: [
-      { name: 'Lundströms Bokradio', programimage: 'https://static-cdn.sr.se/images/1/a.jpg?preset=api-default-square' },
-      { name: 'Radio', programimage: 'https://static-cdn.sr.se/images/1/short.jpg' },
-      { name: 'Bokpodden i P1', programimage: 'https://evil.example/x.jpg' },
-    ],
-    channels: [{ name: 'P3', image: 'https://static-cdn.sr.se/images/3/p3.jpg?preset=api-default-square' }],
-  }
-  assert.equal(logic.parseSrCover(lists, { artist: 'Sveriges Radio', album: 'Lundströms Bokradio', title: 'Avsnitt 4' }), 'https://static-cdn.sr.se/images/1/a.jpg?preset=api-default-square')
-  assert.equal(logic.parseSrCover(lists, { artist: 'Lundströms Bokradio – Avsnitt 4', title: 'x' }), 'https://static-cdn.sr.se/images/1/a.jpg?preset=api-default-square')
-  // a channel, named exactly
-  assert.equal(logic.parseSrCover(lists, { artist: 'P3', title: 'Musik' }), 'https://static-cdn.sr.se/images/3/p3.jpg?preset=api-default-square')
-  // a short name only counts when it is the whole text; another picture server never
-  assert.equal(logic.parseSrCover(lists, { artist: 'Radio Nova', title: 'P3 Guld i P3' }), '')
-  assert.equal(logic.parseSrCover(lists, { album: 'Bokpodden i P1' }), '')
-  assert.equal(logic.parseSrCover({}, { album: 'x' }), '')
-})
-
-test('the cover of a Sveriges Radio episode, found by its title', () => {
-  const track = { title: 'Molly Sandén – Längtar efter nästa steg', artist: '17 dec. 2019 • Kl 12:18 • 1:02 tim', album: '17 dec. 2019 • Kl 12:18 • 1:02 tim' }
-  assert.equal(logic.srEpisodeUrl(track), 'https://web-api.sr.se/v1/search/episode?query=Molly%20Sand%C3%A9n%20%E2%80%93%20L%C3%A4ngtar%20efter%20n%C3%A4sta%20steg')
-  assert.equal(logic.srEpisodeUrl({ title: ' ' }), null)
-  const answer = {
-    hits: [
-      { document: { title: 'Ett annat avsnitt' + String.fromCharCode(10), imageUrl: 'https://static-cdn.sr.se/images/1/a.jpg' } },
-      { document: { title: 'Molly Sandén – Längtar efter nästa steg' + String.fromCharCode(10), imageUrl: 'https://static-cdn.sr.se/images/5177/4d3f55f4-d62a-48d4-b4b0-ccbff060957f.jpg' } },
-    ],
-  }
-  assert.equal(logic.parseSrEpisodeCover(answer, track), 'https://image-api.sr.se/v1/static/AA/5177/4d3f55f4-d62a-48d4-b4b0-ccbff060957f.jpg?w=600&h=600&q=75')
-  assert.equal(logic.parseSrEpisodeCover(answer, { title: 'Hej' }), '')
-  assert.equal(logic.parseSrEpisodeCover({ hits: [{ document: { title: 'x', imageUrl: 'https://evil.example/images/1/a.jpg' } }] }, { title: 'x' }), '')
-  assert.equal(logic.parseSrEpisodeCover({}, track), '')
+test('a length that only the text names (Sveriges Radio Play): hours and minutes of the date line', () => {
+  const line = (text) => logic.durationFromText(text)
+  assert.equal(line('7 jan. 2020 • Kl 05:45 • 1:21 tim'), 81 * 60000 + 30000)
+  assert.equal(line('17 dec. 2019 • Kl 12:18 • 1:02 tim'), 62 * 60000 + 30000)
+  assert.equal(line('3 mars 2021 • Kl 18:03 • 58 min'), 58 * 60000 + 30000)
+  assert.equal(line('1 tim 5 min'), 65 * 60000 + 30000)
+  assert.equal(line('2 timmar'), 120 * 60000 + 30000)
+  // the time of day is not a length; a text without one gives 0
+  assert.equal(line('7 jan. 2020 • Kl 05:45'), 0)
+  assert.equal(line('Eswaramoi 1992-1998'), 0)
+  assert.equal(line(''), 0)
 })
 
 test('the volume line shows the box volume, and the phone slider when it differs', async () => {
@@ -568,28 +543,6 @@ test('the volume helpers: the value of the stream, its path, percent to AVRCP', 
 })
 
 
-test('the cover of a show that Apple does not know: the ARD Audiothek, the show must be the one the phone names', () => {
-  const answer = {
-    data: {
-      search: {
-        programSets: {
-          nodes: [
-            { title: 'Kant für Eilige', image: { url: 'https://api.ardmediathek.de/image-service/images/urn:ard:image:1?w={width}' } },
-            { title: 'Katharina Thalbach liest "Sofies Welt"', image: { url: 'https://api.ardmediathek.de/image-service/images/urn:ard:image:2?w={width}&ch=ab' } },
-            { title: 'Elsewhere', image: { url: 'https://evil.example/x.png' } },
-          ],
-        },
-      },
-    },
-  }
-  const track = { artist: 'Katharina Thalbach liest "Sofies Welt"', title: 'Folge 3 (3/21)', album: '' }
-  assert.equal(logic.parseArdCover(answer, track), 'https://api.ardmediathek.de/image-service/images/urn:ard:image:2?w=600&ch=ab')
-  assert.equal(logic.parseArdCover(answer, { artist: 'Someone else' }), '')
-  assert.equal(logic.parseArdCover(answer, { artist: 'Elsewhere' }), '')
-  assert.equal(logic.ardTerm({ artist: 'Show', title: 'x' }), 'Show')
-  assert.equal(logic.ardTerm({}), null)
-})
-
 test('an album of the box starts while the phone plays: the phone is paused - not when the box was playing already, not with the setting off', async () => {
   const player = { currentPlayer: 'mplayer', playing: false }
   const t = setup({ sources: SOURCES, player })
@@ -654,4 +607,181 @@ test('the modes in the words of the player page', async () => {
   assert.equal(logic.nextRepeat('singletrack'), 'off')
   assert.equal(logic.nextShuffle('alltracks'), 'off')
   assert.deepEqual(logic.parseModes('junk'), { shuffle: '', repeat: '' })
+})
+
+// ---- the sources of the cover (covers.js) ---------------------------------------------------------------------------------------
+
+const covers = require('../covers.js')
+
+const ITUNES = { results: [{ artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/x/y/100x100bb.jpg' }] }
+const SR_EPISODES = {
+  hits: [
+    { document: { title: 'Ett annat avsnitt' + String.fromCharCode(10), imageUrl: 'https://static-cdn.sr.se/images/1/a.jpg' } },
+    { document: { title: 'Molly Sandén – Längtar efter nästa steg' + String.fromCharCode(10), imageUrl: 'https://static-cdn.sr.se/images/5177/4d3f55f4-d62a-48d4-b4b0-ccbff060957f.jpg' } },
+  ],
+}
+const SR_PROGRAMS = {
+  programs: [
+    { name: 'Lundströms Bokradio', programimage: 'https://static-cdn.sr.se/images/1/a.jpg?preset=api-default-square' },
+    { name: 'Radio', programimage: 'https://static-cdn.sr.se/images/1/short.jpg' },
+    { name: 'Bokpodden i P1', programimage: 'https://evil.example/x.jpg' },
+  ],
+}
+const SR_CHANNELS = { channels: [{ name: 'P3', image: 'https://static-cdn.sr.se/images/3/p3.jpg?preset=api-default-square' }] }
+const ARD = {
+  data: {
+    search: {
+      programSets: {
+        nodes: [
+          { title: 'Kant für Eilige', image: { url: 'https://api.ardmediathek.de/image-service/images/urn:ard:image:1?w={width}' } },
+          { title: 'Katharina Thalbach liest "Sofies Welt"', image: { url: 'https://api.ardmediathek.de/image-service/images/urn:ard:image:2?w={width}&ch=ab' } },
+          { title: 'Elsewhere', image: { url: 'https://evil.example/x.png' } },
+        ],
+      },
+    },
+  },
+}
+
+test('the placeholders of a question: first non-empty, joined, safe for an address, nothing to ask when empty', () => {
+  const track = { artist: 'Hubert von Goisern', album: '', title: 'Heast as net & so' }
+  assert.equal(covers.fill('q={title}', track, true), 'q=Heast%20as%20net%20%26%20so')
+  assert.equal(covers.fill('{album|title}', track, false), 'Heast as net & so')
+  assert.equal(covers.fill('{artist+album|title}', track, false), 'Hubert von Goisern Heast as net & so')
+  assert.equal(covers.fill('{album}', track, false), null)
+  assert.equal(covers.fill('no placeholder, { search(query: $q) { x } }', track, false), 'no placeholder, { search(query: $q) { x } }')
+  assert.equal(covers.fill('{title}', { title: 'x'.repeat(300) }, false).length, 120)
+  assert.deepEqual(covers.fillBody({ q: '{artist}', n: 5, list: ['{title}'] }, track), { q: 'Hubert von Goisern', n: 5, list: ['Heast as net & so'] })
+  assert.equal(covers.fillBody({ q: '{album}' }, track), null)
+})
+
+test('a path into the answer: names and places in lists', () => {
+  const json = { a: { b: [{ c: 'x' }, { c: 'y' }] }, n: null }
+  assert.equal(covers.getPath(json, 'a.b.1.c'), 'y')
+  assert.equal(covers.getPath(json, 'a.b.5.c'), undefined)
+  assert.equal(covers.getPath(json, 'n.x'), undefined)
+  assert.equal(covers.getPath(json, ''), json)
+})
+
+test('the picture in an answer: the path, the allowed address, the name of the entry', () => {
+  const [itunes, sr, ard] = covers.SOURCES
+  // Apple: the first entry, a bigger size, only Apple's picture server
+  assert.equal(covers.pickCover(itunes.steps[0], ITUNES, {}), 'https://is1-ssl.mzstatic.com/image/thumb/x/y/600x600bb.jpg')
+  assert.equal(covers.pickCover(itunes.steps[0], { results: [{ artworkUrl100: 'https://evil.example/100x100bb.jpg' }] }, {}), '')
+  assert.equal(covers.pickCover(itunes.steps[0], { results: [] }, {}), '')
+  assert.equal(covers.pickCover(itunes.steps[0], { other: 1 }, {}), '')
+  // SR episode: the title must be the phone's, the picture comes as 600 x 600
+  const track = { title: 'Molly Sandén – Längtar efter nästa steg', artist: '17 dec. 2019 • Kl 12:18 • 1:02 tim', album: '17 dec. 2019 • Kl 12:18 • 1:02 tim' }
+  assert.equal(covers.pickCover(sr.steps[0], SR_EPISODES, track), 'https://image-api.sr.se/v1/static/AA/5177/4d3f55f4-d62a-48d4-b4b0-ccbff060957f.jpg?w=600&h=600&q=75')
+  assert.equal(covers.pickCover(sr.steps[0], SR_EPISODES, { title: 'Hej' }), '')
+  assert.equal(covers.pickCover(sr.steps[0], { hits: [{ document: { title: 'x', imageUrl: 'https://evil.example/images/1/a.jpg' } }] }, { title: 'x' }), '')
+  // SR programmes and channels: equal, or (from six letters on) part of the text; the longest name wins
+  const part = sr.steps[1]
+  assert.equal(covers.pickCover(part, SR_PROGRAMS, { artist: 'Sveriges Radio', album: 'Lundströms Bokradio', title: 'Avsnitt 4' }), 'https://static-cdn.sr.se/images/1/a.jpg?preset=api-default-square')
+  assert.equal(covers.pickCover(part, SR_PROGRAMS, { artist: 'Lundströms Bokradio – Avsnitt 4', title: 'x' }), 'https://static-cdn.sr.se/images/1/a.jpg?preset=api-default-square')
+  assert.equal(covers.pickCover(sr.steps[2], SR_CHANNELS, { artist: 'P3', title: 'Musik' }), 'https://static-cdn.sr.se/images/3/p3.jpg?preset=api-default-square')
+  assert.equal(covers.pickCover(part, SR_PROGRAMS, { artist: 'Radio Nova', title: 'P3 Guld i P3' }), '')
+  assert.equal(covers.pickCover(part, SR_PROGRAMS, { album: 'Bokpodden i P1' }), '')
+  // ARD: one contains the other; only the ARD's picture server
+  const ardTrack = { artist: 'Katharina Thalbach liest "Sofies Welt"', title: 'Folge 3 (3/21)', album: '' }
+  assert.equal(covers.pickCover(ard.steps[0], ARD, ardTrack), 'https://api.ardmediathek.de/image-service/images/urn:ard:image:2?w=600&ch=ab')
+  assert.equal(covers.pickCover(ard.steps[0], ARD, { artist: 'Someone else' }), '')
+  assert.equal(covers.pickCover(ard.steps[0], ARD, { artist: 'Elsewhere' }), '')
+})
+
+test('a step without a list: the answer is one entry, or the list itself', () => {
+  const step = { image: 'data.0.cover.url', allow: /^https:\/\/pics\.example\//i }
+  assert.equal(covers.pickCover(step, { data: [{ cover: { url: 'https://pics.example/a.jpg' } }] }, {}), 'https://pics.example/a.jpg')
+  assert.equal(covers.pickCover({ ...step, image: 'url' }, [{ url: 'https://pics.example/b.jpg' }, { url: 'https://pics.example/c.jpg' }], {}), 'https://pics.example/b.jpg')
+  assert.equal(covers.pickCover(step, 'text', {}), '')
+  assert.equal(covers.pickCover(step, null, {}), '')
+})
+
+test('which sources are asked, in which order', () => {
+  assert.deepEqual(covers.sourceOrder({}), ['itunes', 'sr', 'ard'])
+  assert.deepEqual(covers.sourceOrder({ coverOrder: 'ard,itunes,sr' }), ['ard', 'itunes', 'sr'])
+  // a name that is no source is ignored, a source that is not named comes last, a double counts once
+  assert.deepEqual(covers.sourceOrder({ coverOrder: 'sr,nothing,sr' }), ['sr', 'itunes', 'ard'])
+  assert.deepEqual(covers.sourceOrder({ coverOrder: 'ard,sr,itunes', coverSr: false }), ['ard', 'itunes'])
+  assert.deepEqual(covers.sourceOrder({ coverItunes: false, coverSr: false, coverArd: false }), [])
+})
+
+test('the finder asks the sources one after the other, the first picture wins, a list is kept for a day', async () => {
+  const asked = []
+  const answers = [
+    ['itunes.apple.com', { results: [] }],
+    ['web-api.sr.se', { hits: [] }],
+    ['programs/index', SR_PROGRAMS],
+    ['channels', SR_CHANNELS],
+    ['ardaudiothek', ARD],
+  ]
+  let now = 1000
+  const request = async (url, options) => {
+    asked.push(String(url))
+    const answer = answers.find(([part]) => String(url).includes(part))?.[1]
+    return { ok: Boolean(answer), status: answer ? 200 : 404, json: async () => answer, options }
+  }
+  const traced = []
+  const finder = covers.createCoverFinder({ request, clock: () => now, trace: (line) => traced.push(line) })
+  const found = await finder.find({ artist: 'Sveriges Radio', album: 'Lundströms Bokradio', title: 'Avsnitt 4' }, ['itunes', 'sr', 'ard'])
+  assert.equal(found, 'https://static-cdn.sr.se/images/1/a.jpg?preset=api-default-square')
+  assert.equal(asked.length, 3) // Apple, the episode search, the programme list - the ARD is not asked any more
+  assert.ok(traced.some((line) => line.startsWith('sr: picture ')))
+  // the second track: the list of the programmes comes from the day before, only the questions about the track are asked
+  asked.length = 0
+  await finder.find({ artist: 'x', album: 'y', title: 'z' }, ['sr'])
+  assert.ok(!asked.some((url) => url.includes('programs/index')), asked.join(' '))
+  now += 25 * 3600000
+  await finder.find({ artist: 'x', album: 'y', title: 'z' }, ['sr'])
+  assert.ok(asked.some((url) => url.includes('programs/index')))
+  // the ARD question: a POST with the show as the search text
+  let body = ''
+  const post = covers.createCoverFinder({ request: async (_url, options) => ((body = options.body), { ok: true, json: async () => ARD }) })
+  assert.equal(await post.find({ artist: 'Katharina Thalbach liest "Sofies Welt"', title: 'Folge 3' }, ['ard']), 'https://api.ardmediathek.de/image-service/images/urn:ard:image:2?w=600&ch=ab')
+  assert.equal(JSON.parse(body).variables.q, 'Katharina Thalbach liest "Sofies Welt"')
+  // a source that has nothing to ask (no title, no album, no artist) is skipped
+  asked.length = 0
+  assert.equal(await finder.find({}, ['itunes', 'sr', 'ard']), '')
+  assert.deepEqual(asked, [])
+})
+
+test('the finder says null when not one source could be reached, and an empty answer when they know nothing', async () => {
+  const offline = covers.createCoverFinder({ request: async () => { throw new Error('offline') } })
+  assert.equal(await offline.find({ artist: 'a', title: 'b' }, ['itunes', 'ard']), null)
+  const errors = covers.createCoverFinder({ request: async () => ({ ok: false, status: 500, json: async () => ({}) }) })
+  assert.equal(await errors.find({ artist: 'a', title: 'b' }, ['itunes']), null)
+  const empty = covers.createCoverFinder({ request: async () => ({ ok: true, status: 200, json: async () => ({ results: [] }) }) })
+  assert.equal(await empty.find({ artist: 'a', title: 'b' }, ['itunes']), '')
+  assert.equal(await empty.find({ artist: 'a', title: 'b' }, []), '')
+})
+
+test('the box asks the sources of the settings in their order, and again when they change', async () => {
+  const order = (settings) => {
+    const t = setup({ sources: SOURCES, settings })
+    t.state.answers = [['itunes.apple.com', { results: [] }], ['web-api.sr.se', { hits: [] }], ['api.sr.se', { programs: [], channels: [] }], ['ardaudiothek', { data: {} }]]
+    return t
+  }
+  const all = order({})
+  await all.part.tick()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  const hosts = (t) => t.fetched.filter((u) => /^https:/.test(u)).map((u) => new URL(u).hostname)
+  assert.deepEqual([...new Set(hosts(all))], ['itunes.apple.com', 'web-api.sr.se', 'api.sr.se', 'api.ardaudiothek.de'])
+  await all.part.stop()
+  const reversed = order({ coverOrder: 'ard,itunes', coverSr: false })
+  await reversed.part.tick()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.deepEqual([...new Set(hosts(reversed))], ['api.ardaudiothek.de', 'itunes.apple.com'])
+  await reversed.part.stop()
+  const off = order({ coverLookup: false })
+  await off.part.tick()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.deepEqual(hosts(off), [])
+  await off.part.stop()
+  // a picture that is found goes into the state
+  const found = order({})
+  found.state.answers.unshift(['itunes.apple.com', ITUNES])
+  await found.part.tick()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  await found.part.tick()
+  assert.equal((await found.call('get /now')).out.cover, 'https://is1-ssl.mzstatic.com/image/thumb/x/y/600x600bb.jpg')
+  await found.part.stop()
 })

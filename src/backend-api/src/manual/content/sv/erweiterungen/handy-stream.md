@@ -39,5 +39,7 @@ När mobilen går ur räckhåll eller Bluetooth stängs av försvinner fliken.
 | --- | --- |
 | **Box pausieren, wenn das Handy spielt** | boxens egen uppspelning pausas så fort mobilen börjar |
 | **Handy pausieren, wenn die Box spielt** | startar ett album på boxen medan mobilen spelar pausas mobilen |
-| **Cover im Internet suchen** | boxen frågar Apple (iTunes) efter omslaget till albumet som spelas (artist och album skickas dit). Av: en mobilsymbol i stället för omslaget |
+| **Omslag på internet** | huvudbrytare: boxen frågar på internet efter omslaget till det som spelas (artist, album och titel går till källorna nedanför). Av: en mobilsymbol i stället för omslaget |
+| **Källornas ordning** | dra i handtaget; översta källan frågas först, den första med träff vinner |
+| **Apple (iTunes)**, **Sveriges Radio**, **ARD Audiothek** | varje källa kan stängas av för sig. Apple känner musik, Sveriges Radio programmen och avsnitten i svensk radio, ARD Audiothek poddar, ljudböcker och hörspel från ARD (även från BR, NDR, WDR, SWR, HR, MDR, rbb och Deutschlandfunk) |
 | **Koppeln: so lange sichtbar** | hur länge boxen är synlig för nya enheter efter knappen |

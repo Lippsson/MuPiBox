@@ -10,6 +10,7 @@
 
 const { execFile, spawn } = require('node:child_process')
 const logic = require('./logic.js')
+const coverlib = require('./covers.js')
 
 const TICK_MS = 2000
 const COMMAND_MS = 6000
@@ -22,7 +23,8 @@ exports.activate = (host) => {
   const start = deps.spawn ?? spawn
   const request = deps.fetch ?? fetch
   const clock = deps.now ?? Date.now
-  const settingsNow = () => logic.readConfig(typeof host.settings === 'function' ? host.settings() : {})
+  const readSettings = (settings) => ({ ...logic.readConfig(settings), coverSources: coverlib.sourceOrder(settings) })
+  const settingsNow = () => readSettings(typeof host.settings === 'function' ? host.settings() : {})
   let config = settingsNow()
 
   const run = (cmd, args, env) =>
@@ -147,74 +149,43 @@ exports.activate = (host) => {
       busctl('get-property', 'org.bluez', path, 'org.bluez.MediaPlayer1', 'Shuffle', 'Repeat'),
     ])
     const text = track.ok ? track.stdout : ''
+    const named = logic.parseTrack(text)
+    const place = at.ok ? logic.parsePosition(at.stdout) : -1
+    // (an app that sends no length - Sveriges Radio's - may name it in the text; a place beyond it makes the length the place)
+    let duration = logic.parseDuration(text) || logic.durationFromText(named.album || named.artist)
+    if (duration > 0 && place > duration) duration = place
     return {
       status: logic.parseStatus(status.stdout),
-      ...logic.parseTrack(text),
-      duration: logic.parseDuration(text),
-      position: at.ok ? logic.parsePosition(at.stdout) : -1,
+      ...named,
+      duration,
+      position: place,
       ...(modes.ok ? logic.parseModes(modes.stdout) : { shuffle: '', repeat: '' }),
     }
   }
 
   // (an app that puts one line into artist and album - Sveriges Radio's date line - has a picture per title, not per album)
   const coverKey = (track) => (track.album && track.album !== track.artist ? `${track.artist}|${track.album}` : `${track.artist}|${track.album}|${track.title}`)
-  // The picture of the album: a phone sends none over Bluetooth, so the box asks iTunes once for each album (setting "coverLookup").
-  // The answer is not waited for: the picture comes with a later pass.
+  // The picture of the album: a phone sends none over Bluetooth, so the box asks the internet once for each album (setting "coverLookup"),
+  // the sources of `coverOrder` one after the other (covers.js; docs/handy-stream-cover.md). The answer is not waited for: the
+  // picture comes with a later pass.
+  const finder = coverlib.createCoverFinder({ request: (url, options) => request(url, options), clock })
+  let askedSources = ''
   const lookupCover = (track) => {
     const key = coverKey(track)
-    if (!config.coverLookup || covers.has(key) || !track.title) return
-    const url = logic.coverUrl(track)
-    if (!url) return
+    // (other sources or another order: what was found so far is asked for again)
+    const sources = config.coverSources.join(',')
+    if (sources !== askedSources) {
+      askedSources = sources
+      covers.clear()
+    }
+    if (!config.coverLookup || !sources || covers.has(key) || !track.title) return
     covers.set(key, '')
     if (covers.size > 100) covers.delete(covers.keys().next().value)
-    request(url, { signal: AbortSignal.timeout(8000) })
-      .then((response) => (response.ok ? response.json() : null))
-      .then(async (json) => {
-        const found = json ? logic.parseCover(json) : ''
-        // (nothing at Apple - an audio book, a radio play, a podcast: the ARD Audiothek may know the show)
-        covers.set(key, found || (await srCover(track)) || (await ardCover(track)))
-      })
+    finder
+      .find(track, config.coverSources)
+      // (null: no source could be reached - not remembered as "no cover", the next pass asks again)
+      .then((found) => (found === null ? covers.delete(key) : covers.set(key, found)))
       .catch(() => covers.delete(key))
-  }
-  // Sveriges Radio: the lists of its programmes and channels (about 500 entries, they hardly change: asked again after a day)
-  let srLists = { at: 0, programs: [], channels: [] }
-  const srCover = async (track) => {
-    try {
-      // (the episode itself first: its title is what the phone knows; then the programme or channel by name)
-      const episodeUrl = logic.srEpisodeUrl(track)
-      if (episodeUrl) {
-        const response = await request(episodeUrl, { headers: { 'user-agent': 'MuPiBox' }, signal: AbortSignal.timeout(8000) })
-        const found = response.ok ? logic.parseSrEpisodeCover(await response.json(), track) : ''
-        if (found) return found
-      }
-      if (!srLists.programs.length || clock() - srLists.at > 24 * 3600 * 1000) {
-        const [programs, channels] = await Promise.all(
-          ['programs/index', 'channels'].map(async (path) => {
-            const response = await request(`https://api.sr.se/api/v2/${path}?format=json&pagination=false`, { headers: { 'user-agent': 'MuPiBox' }, signal: AbortSignal.timeout(8000) })
-            return response.ok ? await response.json() : null
-          }),
-        )
-        if (programs?.programs?.length) srLists = { at: clock(), programs: programs.programs, channels: channels?.channels ?? [] }
-      }
-      return logic.parseSrCover(srLists, track)
-    } catch {
-      return ''
-    }
-  }
-  const ardCover = async (track) => {
-    const term = logic.ardTerm(track)
-    if (!term) return ''
-    try {
-      const response = await request('https://api.ardaudiothek.de/graphql', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'user-agent': 'MuPiBox' },
-        body: JSON.stringify({ query: 'query($q: String, $limit: Int) { search(query: $q, limit: $limit) { programSets { nodes { title image { url } } } } }', variables: { q: term, limit: 5 } }),
-        signal: AbortSignal.timeout(8000),
-      })
-      return response.ok ? logic.parseArdCover(await response.json(), track) : ''
-    } catch {
-      return ''
-    }
   }
   const coverOf = (track) => covers.get(coverKey(track)) ?? ''
 
@@ -571,7 +542,7 @@ exports.activate = (host) => {
   host.route('get', '/queue', async (_req, res) => res.json(await readQueue()))
 
   host.onSettings?.((settings) => {
-    config = logic.readConfig(settings)
+    config = readSettings(settings)
   })
 
   // ---- start and end --------------------------------------------------------------------------------------------------------------

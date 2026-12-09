@@ -4835,7 +4835,6 @@
  "Handy pausieren, wenn die Box spielt": "Παύση του κινητού όταν παίζει το box",
  "Spielt das Handy gerade und startet man auf der Box ein Album, wird das Handy pausiert (es bleibt verbunden, die Stelle bleibt erhalten). Ist die Option aus, hört man beides gemischt.": "Αν το κινητό παίζει και ξεκινήσεις ένα άλμπουμ στο box, το κινητό μπαίνει σε παύση (παραμένει συνδεδεμένο, η θέση διατηρείται). Με την επιλογή απενεργοποιημένη ακούγονται και τα δύο μαζί.",
  "Cover im Internet suchen": "Αναζήτηση εξωφύλλων στο διαδίκτυο",
- "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb bei Apple (iTunes) und, wenn dort nichts ist (Hörbuch, Hörspiel, Podcast), bei Sveriges Radio und der ARD Audiothek nach dem Cover, das gerade spielt, und schickt dafür Interpret und Album. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Ένα κινητό δεν στέλνει το εξώφυλλο μέσω Bluetooth. Γι’ αυτό το box ρωτά την Apple (iTunes) και, αν εκεί δεν υπάρχει τίποτα (ηχητικό βιβλίο, ραδιοφωνικό θέατρο, podcast), το Sveriges Radio και το ARD Audiothek για το εξώφυλλο αυτού που παίζει, στέλνοντας καλλιτέχνη και άλμπουμ. Απενεργοποιημένο: η σελίδα δείχνει ένα σύμβολο κινητού αντί για το εξώφυλλο.",
  "Koppeln: so lange sichtbar": "Ζευγάρωμα: ορατό για",
  "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.": "Μετά το κουμπί «Ζευγάρωμα κινητού» (ή το κουμπί του box) το box είναι ορατό σε νέες συσκευές για τόση ώρα. Μόλις ζευγαρώσει μια συσκευή, κλείνει ξανά.",
  "Die Box ist sichtbar (noch {} Min.): auf dem Handy in den Bluetooth-Einstellungen „{}“ wählen": "Το box είναι ορατό (ακόμη {} λεπτά): διάλεξε «{}» στις ρυθμίσεις Bluetooth του κινητού",
@@ -4844,5 +4843,13 @@
  "Kein Handy verbunden": "Δεν υπάρχει συνδεδεμένο κινητό",
  "PulseAudio antwortet nicht": "Το PulseAudio δεν απαντά",
  "Bluetooth lässt sich nicht öffnen": "Το Bluetooth δεν μπορεί να ανοίξει",
- "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Το box είναι ορατό για {} λεπτά. Διάλεξε το box στις ρυθμίσεις Bluetooth του κινητού."
+ "Die Box ist {} Minuten sichtbar. Auf dem Handy in den Bluetooth-Einstellungen die Box wählen.": "Το box είναι ορατό για {} λεπτά. Διάλεξε το box στις ρυθμίσεις Bluetooth του κινητού.",
+ "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers.": "Ένα κινητό δεν στέλνει το εξώφυλλο μέσω Bluetooth. Γι’ αυτό το box ψάχνει στο διαδίκτυο το εξώφυλλο αυτού που παίζει και στέλνει καλλιτέχνη, άλμπουμ και τίτλο στις πηγές παρακάτω. Απενεργοποιημένο: η σελίδα δείχνει ένα σύμβολο κινητού αντί για το εξώφυλλο.",
+ "Cover-Quellen": "Πηγές εξωφύλλων",
+ "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt.": "Από πού παίρνει το box το εξώφυλλο όταν το κινητό δεν στέλνει. Οι πηγές ρωτιούνται η μία μετά την άλλη· κερδίζει η πρώτη που θα βρει κάτι.",
+ "Reihenfolge der Quellen": "Σειρά των πηγών",
+ "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt.": "Πιάσε μια πηγή από τη λαβή και μετακίνησέ την σε άλλη θέση. Ό,τι είναι πιο πάνω ρωτιέται πρώτο.",
+ "Musik: Alben und Singles. Kennt keine Hörbücher, Podcasts und Radiosendungen.": "Μουσική: άλμπουμ και σινγκλ. Δεν γνωρίζει ηχητικά βιβλία, podcast ή ραδιοφωνικές εκπομπές.",
+ "Sendungen, Folgen und Kanäle von Sveriges Radio (schwedisch).": "Εκπομπές, επεισόδια και κανάλια του Sveriges Radio (στα σουηδικά).",
+ "Sendungen und Podcasts der ARD Audiothek, auch von BR, NDR, WDR, SWR, HR, MDR, rbb und Deutschlandfunk.": "Εκπομπές και podcast του ARD Audiothek, και από τα BR, NDR, WDR, SWR, HR, MDR, rbb και Deutschlandfunk."
 }
