@@ -45,4 +45,4 @@ När mobilen går ur räckhåll eller Bluetooth stängs av försvinner fliken.
 | **Egen källa** | en egen källa av fyra fält: namn, adress till sökningen (med `{artist}`, `{album}` eller `{title}`), sökväg till bilden i JSON-svaret (t.ex. `results.0.image`) och bildernas server. Den visas som ”Egen källa” i ordningen; är fälten tomma räknas den inte. Strikta regler gäller (bara `https://`, inget namn från hemnätet, bilder bara från angiven server) |
 | **Koppeln: so lange sichtbar** | hur länge boxen är synlig för nya enheter efter knappen |
 
-Hur omslagssökningarna är uppbyggda, hur man provar sökvägen till bilden och den tillåtna bildadressen för en källa och hur man lägger till en ny källa står på sidan [Mobilströmning: omslagssökning](handy-stream-cover.md) (på tyska).
+Hur omslagssökningarna är uppbyggda, hur man provar sökvägen till bilden och den tillåtna bildadressen för en källa och hur man lägger till en ny källa står på sidan [Mobilströmning: omslagssökning](handy-stream-cover.md).

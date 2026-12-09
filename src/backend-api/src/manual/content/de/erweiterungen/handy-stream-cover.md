@@ -369,7 +369,7 @@ Das Beispiel ist also nur eine Vorlage, keine fertige BR-Quelle.)
 6. **Testen.** In `extensions/phone/test/phone.test.js` einen Test nach dem Muster „the picture in an answer“ schreiben
    (`covers.pickCover(step, antwort, track)` mit einer echten Antwort, einer mit fremdem Bildserver und einer ohne Treffer).
    `node --test extensions/phone/test/phone.test.js`.
-7. **Version erhöhen** (`manifest.json`), packen (`node tools/mpx/pack.mjs phone`), diese Seite ergänzen (`src/backend-api/src/manual/content/de/erweiterungen/handy-stream-cover.md`).
+7. **Version erhöhen** (`manifest.json`), packen (`node tools/mpx/pack.mjs phone`), diese Seite ergänzen (`src/backend-api/src/manual/content/de/erweiterungen/handy-stream-cover.md`, und die Übersetzungen daneben in `en/` und `sv/`).
 
 ## 6. Grenzen und Hinweise
 

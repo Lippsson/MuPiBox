@@ -45,4 +45,4 @@ When the phone moves away or Bluetooth is switched off, the tab disappears.
 | **Own source** | one source of your own made of four fields: name, address of the search (with `{artist}`, `{album}` or `{title}`), path to the picture in the JSON answer (e.g. `results.0.image`) and server of the pictures. It appears as “Own source” in the order; if the fields are empty, it does not count. Strict rules apply (`https://` only, no name of the home network, pictures only from the given server) |
 | **Pairing: visible for** | how long the box is visible to new devices after the button (or the pairing button) |
 
-How the cover searches are built, how to try out the path to the picture and the allowed picture address of a source, and how to add a new source is described on the page [Phone stream: cover search](handy-stream-cover.md) (in German).
+How the cover searches are built, how to try out the path to the picture and the allowed picture address of a source, and how to add a new source is described on the page [Phone stream: cover search](handy-stream-cover.md).
