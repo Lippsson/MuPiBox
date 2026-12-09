@@ -193,6 +193,49 @@ function parseArdCover(json, track) {
 }
 
 /**
+ * The picture of a Sveriges Radio programme or channel (the answer of api.sr.se `programs/index` or `channels`, with `name` and
+ * `programimage` / `image`): the one whose name is what the phone names (or is in it, from six letters on, so that "P3" does not
+ * match every title; the longest name wins); '' when none is. Only SR's picture server counts.
+ */
+function parseSrCover(json, track) {
+  const wanted = [track?.artist, track?.album, track?.title].map(plain).filter(Boolean)
+  let best = ''
+  let bestLength = 0
+  for (const entry of [...(json?.programs ?? []), ...(json?.channels ?? [])]) {
+    const name = plain(entry?.name)
+    const url = String(entry?.programimage ?? entry?.image ?? '')
+    if (!name || name.length < bestLength || !/^https:\/\/static-cdn\.sr\.se\//i.test(url)) continue
+    if (wanted.some((w) => w === name || (name.length >= 6 && w.includes(name)))) {
+      best = url
+      bestLength = name.length
+    }
+  }
+  return best
+}
+
+/**
+ * Sveriges Radio's own search for an episode by the title the phone shows (its Play app sends the episode's title, and a date line
+ * for artist and album). The page of sverigesradio.se asks the same address; the open API's search has been switched off.
+ */
+function srEpisodeUrl(track) {
+  const title = String(track?.title ?? '').trim().slice(0, 120)
+  return title ? `https://web-api.sr.se/v1/search/episode?query=${encodeURIComponent(title)}` : null
+}
+
+/** The picture (600 x 600) of the episode in the answer of that search whose title is the phone's title; '' when there is none. */
+function parseSrEpisodeCover(json, track) {
+  const wanted = plain(track?.title)
+  if (!wanted) return ''
+  for (const hit of json?.hits ?? []) {
+    const doc = hit?.document
+    if (plain(doc?.title) !== wanted) continue
+    const image = /^https:\/\/static-cdn\.sr\.se\/images\/(\d+)\/([\w-]+\.(?:jpe?g|png|webp))$/i.exec(String(doc?.imageUrl ?? ''))
+    if (image) return `https://image-api.sr.se/v1/static/AA/${image[1]}/${image[2]}?w=600&h=600&q=75`
+  }
+  return ''
+}
+
+/**
  * The play queue of the phone from `busctl --json=short call ... MediaFolder1 ListItems`: the items of the "NowPlaying" folder in the
  * order of the queue (their track number, else the number of the item). Only a BlueZ that browses the phone has this (see docs).
  */
@@ -382,6 +425,9 @@ module.exports = {
   parseCover,
   ardTerm,
   parseArdCover,
+  parseSrCover,
+  srEpisodeUrl,
+  parseSrEpisodeCover,
   hasLoopback,
   parseModuleId,
   isPlaying,

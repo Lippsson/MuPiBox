@@ -156,10 +156,12 @@ exports.activate = (host) => {
     }
   }
 
+  // (an app that puts one line into artist and album - Sveriges Radio's date line - has a picture per title, not per album)
+  const coverKey = (track) => (track.album && track.album !== track.artist ? `${track.artist}|${track.album}` : `${track.artist}|${track.album}|${track.title}`)
   // The picture of the album: a phone sends none over Bluetooth, so the box asks iTunes once for each album (setting "coverLookup").
   // The answer is not waited for: the picture comes with a later pass.
   const lookupCover = (track) => {
-    const key = `${track.artist}|${track.album || track.title}`
+    const key = coverKey(track)
     if (!config.coverLookup || covers.has(key) || !track.title) return
     const url = logic.coverUrl(track)
     if (!url) return
@@ -170,9 +172,34 @@ exports.activate = (host) => {
       .then(async (json) => {
         const found = json ? logic.parseCover(json) : ''
         // (nothing at Apple - an audio book, a radio play, a podcast: the ARD Audiothek may know the show)
-        covers.set(key, found || (await ardCover(track)))
+        covers.set(key, found || (await srCover(track)) || (await ardCover(track)))
       })
       .catch(() => covers.delete(key))
+  }
+  // Sveriges Radio: the lists of its programmes and channels (about 500 entries, they hardly change: asked again after a day)
+  let srLists = { at: 0, programs: [], channels: [] }
+  const srCover = async (track) => {
+    try {
+      // (the episode itself first: its title is what the phone knows; then the programme or channel by name)
+      const episodeUrl = logic.srEpisodeUrl(track)
+      if (episodeUrl) {
+        const response = await request(episodeUrl, { headers: { 'user-agent': 'MuPiBox' }, signal: AbortSignal.timeout(8000) })
+        const found = response.ok ? logic.parseSrEpisodeCover(await response.json(), track) : ''
+        if (found) return found
+      }
+      if (!srLists.programs.length || clock() - srLists.at > 24 * 3600 * 1000) {
+        const [programs, channels] = await Promise.all(
+          ['programs/index', 'channels'].map(async (path) => {
+            const response = await request(`https://api.sr.se/api/v2/${path}?format=json&pagination=false`, { headers: { 'user-agent': 'MuPiBox' }, signal: AbortSignal.timeout(8000) })
+            return response.ok ? await response.json() : null
+          }),
+        )
+        if (programs?.programs?.length) srLists = { at: clock(), programs: programs.programs, channels: channels?.channels ?? [] }
+      }
+      return logic.parseSrCover(srLists, track)
+    } catch {
+      return ''
+    }
   }
   const ardCover = async (track) => {
     const term = logic.ardTerm(track)
@@ -189,7 +216,7 @@ exports.activate = (host) => {
       return ''
     }
   }
-  const coverOf = (track) => covers.get(`${track.artist}|${track.album || track.title}`) ?? ''
+  const coverOf = (track) => covers.get(coverKey(track)) ?? ''
 
   const pass = async () => {
     try {

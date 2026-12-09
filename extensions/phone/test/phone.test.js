@@ -419,6 +419,41 @@ test('every language of the display has all the texts of the page, and the box s
   assert.equal(logic.readyText('xx'), 'Bluetooth ist bereit')
 })
 
+test('the cover of a Sveriges Radio programme or channel', () => {
+  const lists = {
+    programs: [
+      { name: 'Lundströms Bokradio', programimage: 'https://static-cdn.sr.se/images/1/a.jpg?preset=api-default-square' },
+      { name: 'Radio', programimage: 'https://static-cdn.sr.se/images/1/short.jpg' },
+      { name: 'Bokpodden i P1', programimage: 'https://evil.example/x.jpg' },
+    ],
+    channels: [{ name: 'P3', image: 'https://static-cdn.sr.se/images/3/p3.jpg?preset=api-default-square' }],
+  }
+  assert.equal(logic.parseSrCover(lists, { artist: 'Sveriges Radio', album: 'Lundströms Bokradio', title: 'Avsnitt 4' }), 'https://static-cdn.sr.se/images/1/a.jpg?preset=api-default-square')
+  assert.equal(logic.parseSrCover(lists, { artist: 'Lundströms Bokradio – Avsnitt 4', title: 'x' }), 'https://static-cdn.sr.se/images/1/a.jpg?preset=api-default-square')
+  // a channel, named exactly
+  assert.equal(logic.parseSrCover(lists, { artist: 'P3', title: 'Musik' }), 'https://static-cdn.sr.se/images/3/p3.jpg?preset=api-default-square')
+  // a short name only counts when it is the whole text; another picture server never
+  assert.equal(logic.parseSrCover(lists, { artist: 'Radio Nova', title: 'P3 Guld i P3' }), '')
+  assert.equal(logic.parseSrCover(lists, { album: 'Bokpodden i P1' }), '')
+  assert.equal(logic.parseSrCover({}, { album: 'x' }), '')
+})
+
+test('the cover of a Sveriges Radio episode, found by its title', () => {
+  const track = { title: 'Molly Sandén – Längtar efter nästa steg', artist: '17 dec. 2019 • Kl 12:18 • 1:02 tim', album: '17 dec. 2019 • Kl 12:18 • 1:02 tim' }
+  assert.equal(logic.srEpisodeUrl(track), 'https://web-api.sr.se/v1/search/episode?query=Molly%20Sand%C3%A9n%20%E2%80%93%20L%C3%A4ngtar%20efter%20n%C3%A4sta%20steg')
+  assert.equal(logic.srEpisodeUrl({ title: ' ' }), null)
+  const answer = {
+    hits: [
+      { document: { title: 'Ett annat avsnitt' + String.fromCharCode(10), imageUrl: 'https://static-cdn.sr.se/images/1/a.jpg' } },
+      { document: { title: 'Molly Sandén – Längtar efter nästa steg' + String.fromCharCode(10), imageUrl: 'https://static-cdn.sr.se/images/5177/4d3f55f4-d62a-48d4-b4b0-ccbff060957f.jpg' } },
+    ],
+  }
+  assert.equal(logic.parseSrEpisodeCover(answer, track), 'https://image-api.sr.se/v1/static/AA/5177/4d3f55f4-d62a-48d4-b4b0-ccbff060957f.jpg?w=600&h=600&q=75')
+  assert.equal(logic.parseSrEpisodeCover(answer, { title: 'Hej' }), '')
+  assert.equal(logic.parseSrEpisodeCover({ hits: [{ document: { title: 'x', imageUrl: 'https://evil.example/images/1/a.jpg' } }] }, { title: 'x' }), '')
+  assert.equal(logic.parseSrEpisodeCover({}, track), '')
+})
+
 test('the volume line shows the box volume, and the phone slider when it differs', async () => {
   const d = await import('../display.js')
   const tx = d.textsFor('de')
