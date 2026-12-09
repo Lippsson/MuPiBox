@@ -5,9 +5,9 @@
 //
 //   node tools/phone-cover-try.js find  --artist "Hubert von Goisern" --album "Eswaramoi" --title "Koa Hiatamadl" [--sources itunes,sr,ard]
 //       Asks the real sources in the given order exactly as the box does and prints every step and the picture that wins.
-//       --custom rows.json  also tries your own sources: the groups of the card "Eigene Quelle 1-3" as a JSON list
+//       --custom rows.json  also tries your own source: the card "Eigene Quelle" as a JSON list with one entry
 //                           ([{"name":"BR","url":"https://…{title}","image":"items.0.cover.url","host":"img.example.de"}]);
-//                           they are the sources custom1, custom2, custom3 (the same checks as on the box: what is wrong is named)
+//                           it is the source custom1 (the same checks as on the box: what is wrong is named)
 //
 //   node tools/phone-cover-try.js probe "<address with {artist} {album} {title}>" --artist ... [--title ...] \
 //        [--items results] [--image artworkUrl100] [--allow "^https://is1-ssl\.mzstatic\.com/"] \

@@ -1,7 +1,7 @@
 {
   "id": "phone",
   "name": "Handy-Stream",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter, der Lautstärke und, wenn die Box sie lesen kann, der Warteschlange des Handys. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
   "hostApi": 17,
   "resources": {},
@@ -32,7 +32,7 @@
     },
     "coverOrder": {
       "type": "string",
-      "default": "itunes,sr,ard,custom1,custom2,custom3"
+      "default": "itunes,sr,ard,custom1"
     },
     "coverItunes": {
       "type": "boolean",
@@ -115,7 +115,7 @@
       {
         "key": "coverOrder",
         "label": "Reihenfolge der Quellen",
-        "help": "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle 1–3“ sind die drei Gruppen darunter; eine leere Gruppe wird übersprungen.",
+        "help": "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.",
         "type": "order",
         "choices": [
           {
@@ -132,15 +132,7 @@
           },
           {
             "value": "custom1",
-            "label": "Eigene Quelle 1"
-          },
-          {
-            "value": "custom2",
-            "label": "Eigene Quelle 2"
-          },
-          {
-            "value": "custom3",
-            "label": "Eigene Quelle 3"
+            "label": "Eigene Quelle"
           }
         ]
       },

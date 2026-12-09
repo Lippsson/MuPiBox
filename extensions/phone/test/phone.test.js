@@ -795,8 +795,8 @@ test('the box asks the sources of the settings in their order, and again when th
 const ROW = { name: 'BR', url: 'https://api.example-br.de/search?q={artist|album|title}', image: 'items.0.cover.url', host: 'img.example-br.de' }
 
 test('an own source: what is a source, what is not, which field is wrong', () => {
-  const built = covers.buildCustom(ROW, 1)
-  assert.equal(built.source.id, 'custom2')
+  const built = covers.buildCustom(ROW, 0)
+  assert.equal(built.source.id, 'custom1')
   assert.equal(built.source.label, 'BR')
   const step = built.source.steps[0]
   assert.equal(step.custom, true)
@@ -821,9 +821,11 @@ test('an own source: what is a source, what is not, which field is wrong', () =>
   assert.equal(wrong({ image: 'a[0]' }), 'image')
   assert.equal(wrong({ image: '../x' }), 'image')
   for (const host of ['', '10.0.0.1', 'nas.local', 'localhost', 'a', 'https://img.example-br.de', 'img.example-br.de/x', '*.com.']) assert.equal(wrong({ host }), 'host', host)
-  const all = covers.buildAllCustom([ROW, { ...ROW, name: '' }, {}, ROW])
-  assert.deepEqual(all.problems, [{ row: 2, error: 'name' }])
-  assert.deepEqual(all.sources.map((source) => source.id), ['custom1'])
+  // one own source: a second row of an old file is not read
+  assert.deepEqual(covers.buildAllCustom([ROW, { ...ROW, name: '' }]).sources.map((source) => source.id), ['custom1'])
+  assert.deepEqual(covers.buildAllCustom([ROW, { ...ROW, name: '' }]).problems, [])
+  assert.deepEqual(covers.buildAllCustom([{ ...ROW, name: '' }]).problems, [{ row: 1, error: 'name' }])
+  assert.deepEqual(covers.buildAllCustom([{}]), { sources: [], problems: [] })
 })
 
 test('which addresses count as the internet', () => {
@@ -834,9 +836,11 @@ test('which addresses count as the internet', () => {
 })
 
 test('the own sources take their place in the order, an empty row is no source', () => {
-  assert.deepEqual(covers.sourceOrder({}, ['custom2']), ['itunes', 'sr', 'ard', 'custom2'])
-  assert.deepEqual(covers.sourceOrder({ coverOrder: 'custom2,ard,itunes,sr,custom1,custom3' }, ['custom1', 'custom2']), ['custom2', 'ard', 'itunes', 'sr', 'custom1'])
-  assert.deepEqual(covers.sourceOrder({ coverOrder: 'custom3' }, []), ['itunes', 'sr', 'ard'])
+  assert.deepEqual(covers.sourceOrder({}, ['custom1']), ['itunes', 'sr', 'ard', 'custom1'])
+  assert.deepEqual(covers.sourceOrder({ coverOrder: 'custom1,ard,itunes,sr' }, ['custom1']), ['custom1', 'ard', 'itunes', 'sr'])
+  // (a name of an old order that is no source any more is ignored)
+  assert.deepEqual(covers.sourceOrder({ coverOrder: 'custom3,custom2' }, ['custom1']), ['itunes', 'sr', 'ard', 'custom1'])
+  assert.deepEqual(covers.sourceOrder({ coverOrder: 'custom1' }, []), ['itunes', 'sr', 'ard'])
   assert.deepEqual(covers.sourceOrder({ coverItunes: false, coverSr: false, coverArd: false }, ['custom1']), ['custom1'])
 })
 
@@ -877,18 +881,18 @@ test('the finder asks an own source: only a public address, no redirect, the pic
   assert.equal(asked[0].redirect, undefined)
 })
 
-test('the own sources of the card: form, saving, a wrong group, a restart', async () => {
+test('the own source of the card: form, saving, a wrong entry, a restart', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phone-covers-'))
   const t = setup({ sources: SOURCES, dataDir: dir })
   assert.equal(t.routes['get /coverform'].options.session, true)
   assert.equal(t.routes['post /coversave'].options.session, true)
   const form = (await t.call('get /coverform')).out
-  // three groups of four fields, numbered
-  assert.deepEqual(form.fields.map((f) => f.key), ['name1', 'url1', 'image1', 'host1', 'name2', 'url2', 'image2', 'host2', 'name3', 'url3', 'image3', 'host3'])
-  assert.deepEqual(form.fields.slice(0, 4).map((f) => f.label), ['1 · Name', '1 · Adresse', '1 · Pfad zum Bild', '1 · Server der Bilder'])
+  // four fields
+  assert.deepEqual(form.fields.map((f) => f.key), ['name', 'url', 'image', 'host'])
+  assert.deepEqual(form.fields.map((f) => f.label), ['Name', 'Adresse', 'Pfad zum Bild', 'Server der Bilder'])
   assert.ok(form.fields.every((f) => f.type === 'text' && f.value === ''))
-  const values = (...rows) => Object.fromEntries(rows.flatMap((row, i) => Object.entries(row).map(([key, value]) => [`${key}${i + 1}`, value])))
-  // a wrong group: nothing is saved, the message says what is wrong
+  const values = (row) => row
+  // a wrong entry: nothing is saved, the message says what is wrong
   const bad = (await t.call('post /coversave', { body: { values: values({ ...ROW, url: 'http://api.example-br.de/{title}' }) } })).out
   assert.equal(bad.ok, false)
   assert.match(bad.message, /https:\/\//)

@@ -6,7 +6,7 @@ jedes Album (oder jeden Titel), sie merkt sich das Ergebnis, und die Seite „Ha
 1. was man in der Webapp einstellen kann,
 2. wie eine Quelle aufgebaut ist (Adresse, **Pfad zum Bild in der JSON-Antwort**, **erlaubte Bildadresse**, Namensvergleich),
 3. wie man Änderungen **ausprobiert**, ohne Box und Handy (`tools/phone-cover-try.js`),
-4. wie man **eigene Quellen in der Webapp eintragen** kann (drei Gruppen mit Adresse, Pfad zum Bild und Server der Bilder, mit den Regeln, die dort gelten),
+4. wie man **eigene Quellen in der Webapp eintragen** kann (vier Felder: Name, Adresse, Pfad zum Bild und Server der Bilder, mit den Regeln, die dort gelten),
 5. wie man eine neue Quelle **im Code** einbaut (mit einem durchgerechneten Beispiel).
 
 Der Code dazu steht in `extensions/phone/covers.js` (die Quellen und die Suche) und in `extensions/phone/api.js` (`lookupCover`).
@@ -19,7 +19,7 @@ Webapp → Erweiterungen → Handy-Stream.
 |---|---|
 | **Cover im Internet suchen** | Hauptschalter. Aus: Es wird nichts gefragt, die Seite zeigt ein Handy-Symbol. |
 | **Reihenfolge der Quellen** | Per Ziehen am Griff. Die oberste Quelle wird zuerst gefragt; **die erste mit Treffer gewinnt**, die übrigen werden dann nicht mehr gefragt. |
-| **Eigene Quelle 1–3** | drei Gruppen mit je vier Feldern (Name, Adresse, Pfad zum Bild, Server der Bilder) für eigene Quellen, siehe Abschnitt 4 |
+| **Eigene Quelle** | eine eigene Quelle aus vier Feldern (Name, Adresse, Pfad zum Bild, Server der Bilder), siehe Abschnitt 4 |
 | **Apple (iTunes)**, **Sveriges Radio**, **ARD Audiothek** | Jede Quelle lässt sich einzeln ausschalten. Eine ausgeschaltete wird übersprungen, ihre Stelle in der Reihenfolge bleibt. |
 
 Gespeichert wird das in den Einstellungen `coverOrder` (Text, z. B. `itunes,sr,ard`), `coverItunes`, `coverSr` und `coverArd`
@@ -270,10 +270,9 @@ not JSON`): Dann gibt es dort keine Schnittstelle, die die Erweiterung lesen kan
 
 ## 4. Eigene Quellen in der Webapp eintragen
 
-Webapp → Erweiterungen → Handy-Stream → Karte „Cover-Quellen“, unter der Liste der Reihenfolge. Es gibt **drei Gruppen** mit je vier
-Feldern; jede Gruppe ist eine Quelle, eine Gruppe, die leer ist, zählt nicht. Die Quellen heißen in der Liste „Reihenfolge der
-Quellen“ **Eigene Quelle 1** bis **3** (die Gruppe von oben) und lassen sich dort verschieben wie die anderen. Zum Ausschalten leert man
-die vier Felder.
+Webapp → Erweiterungen → Handy-Stream → Karte „Cover-Quellen“, unter der Liste der Reihenfolge. Es gibt **eine eigene Quelle** aus vier
+Feldern; sind alle vier leer, zählt sie nicht. In der Liste „Reihenfolge der Quellen“ heißt sie **Eigene Quelle** und lässt sich dort
+verschieben wie die anderen. Zum Ausschalten leert man die vier Felder.
 
 | Feld | Pflicht | Was hineingehört | Entspricht dem Feld |
 |---|---|---|---|
@@ -287,7 +286,7 @@ darin `image`. Es ist die Schreibweise 2 aus Abschnitt 2, ein Weg ab der Antwort
 erste Treffer, wenn man `0` schreibt); einen Eintrag nach seinem Namen auszusuchen, kennen nur die eingebauten Quellen. Die Suche sollte
 also so gefragt werden, dass der erste Treffer der richtige ist (zum Beispiel `limit=1`).
 
-Beispiel, eine Gruppe für die Suche von Apple (nur Apples kleine 100-Pixel-Fassung, `rewrite` gibt es hier nicht):
+Beispiel, die Suche von Apple (nur Apples kleine 100-Pixel-Fassung, `rewrite` gibt es hier nicht):
 
 | Name | Adresse | Pfad zum Bild | Server der Bilder |
 |---|---|---|---|
@@ -309,7 +308,7 @@ zu. Darum prüft die Erweiterung strenger als bei den eingebauten Quellen (`buil
 - **Der Pfad** besteht nur aus Buchstaben, Ziffern, `_`, `-` und Punkten (höchstens 80 Zeichen). Es gibt keine Auswahl mit Klammern
   (`a[0]`) und keine Ausdrücke.
 - **Nur `GET`**, keine Kopfzeilen, kein Körper: Eine Quelle, die einen Schlüssel oder einen POST braucht, gehört in den Code (Abschnitt 5).
-- **Höchstens 2 MB Antwort** (nach der Angabe des Servers), 8 Sekunden Zeit, drei Quellen.
+- **Höchstens 2 MB Antwort** (nach der Angabe des Servers), 8 Sekunden Zeit.
 - Gespeichert wird in einer Datei der Erweiterung (`cover-sources.json` im Datenordner), nicht in den Einstellungen; Änderungen gelten sofort,
   die Box fragt alle Cover neu.
 
@@ -317,17 +316,17 @@ Stimmt eine Angabe nicht, speichert die Karte **nichts** und sagt, was nicht sti
 Server der Bilder). Was eine Quelle dann tut, sieht man mit dem Skript:
 
 ```powershell
-node tools/phone-cover-try.js find --artist "radioWissen" --custom gruppen.json --sources custom1
+node tools/phone-cover-try.js find --artist "radioWissen" --custom quelle.json --sources custom1
 ```
 
-`gruppen.json` ist eine Liste mit den Gruppen der Karte, die Namen der Felder sind die Schlüssel: `[{ "name": "BR", "url": "https://…{title}",
+`quelle.json` ist eine Liste mit der Quelle der Karte (ein Eintrag), die Namen der Felder sind die Schlüssel: `[{ "name": "BR", "url": "https://…{title}",
 "image": "items.0.cover.url", "host": "img.example.de" }]`. Das Skript prüft sie mit denselben Regeln (`row 2: the field "url" is wrong`) und
 fragt dann wie die Box. So findet man Pfad und Server zuerst mit `probe` (das den ganzen Pfad als `results.0.artworkUrl100` zeigt),
-probiert die Gruppe mit `find --custom` und trägt sie erst dann in die Webapp ein.
+probiert die Quelle mit `find --custom` und trägt sie erst dann in die Webapp ein.
 
 ## 5. Eine neue Quelle im Code einbauen (Beispiel)
 
-Für eine Quelle, die **mehr** braucht als die Gruppen aus Abschnitt 4 (die Auswahl eines Eintrags nach seinem Namen, eine Umrechnung der Bildadresse wie bei Apple und SR, einen POST wie bei der ARD, mehrere Schritte), schreibt man sie in den Code; sie besteht aus wenigen Zeilen. Als Beispiel eine
+Für eine Quelle, die **mehr** braucht als die eine Quelle aus Abschnitt 4 (die Auswahl eines Eintrags nach seinem Namen, eine Umrechnung der Bildadresse wie bei Apple und SR, einen POST wie bei der ARD, mehrere Schritte), schreibt man sie in den Code; sie besteht aus wenigen Zeilen. Als Beispiel eine
 **erfundene** Quelle `br` für einen Dienst, der auf `https://api.example-br.de/search?q=<Text>` mit
 `{ "items": [ { "name": "…", "cover": { "url": "https://img.example-br.de/….jpg" } } ] }` antwortet. (Der **Bayerische Rundfunk**
 selbst ist schon über die ARD Audiothek abgedeckt: Dort liefert z. B. „radioWissen“ die Sendung „Radiowissen“ von Bayern 2 mit Bild.
@@ -390,6 +389,6 @@ Das Beispiel ist also nur eine Vorlage, keine fertige BR-Quelle.)
 | `extensions/phone/covers.js` | `SOURCES`, `sourceOrder`, `fill`, `getPath`, `pickCover`, `createCoverFinder`, für die eigenen Quellen `buildCustom`, `isPublicAddress` |
 | `extensions/phone/api.js` | `lookupCover` (wann gefragt wird, Zwischenspeicher, `coverKey`), `readSettings` |
 | `extensions/phone/manifest.json` | die Einstellungen `coverLookup`, `coverOrder`, `coverItunes`, `coverSr`, `coverArd` und die Karte „Cover-Quellen“ |
-| `extensions/phone/api.js` | auch die Routen `coverform` und `coversave` der drei Gruppen „Eigene Quelle“ (nur mit Anmeldung), die Datei `cover-sources.json` |
+| `extensions/phone/api.js` | auch die Routen `coverform` und `coversave` der eigenen Quelle (nur mit Anmeldung), die Datei `cover-sources.json` |
 | `tools/phone-cover-try.js` | das Skript zum Ausprobieren (`find`, `probe`, `find --custom`) |
 | `extensions/phone/test/phone.test.js` | die Tests (`covers.*`, „the finder …“, „the box asks the sources …“) |

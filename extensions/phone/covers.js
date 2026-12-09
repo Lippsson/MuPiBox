@@ -6,7 +6,7 @@
 // The two rules every source follows:
 //   - the picture must come from the address the source allows (`allow`): whatever else an answer holds is never fetched or shown;
 //   - a source that does not know the track answers nothing: the next one is asked.
-// Besides these built-in sources the user can write up to three of his own (the groups "Eigene Quelle 1-3" in the web app, buildCustom()
+// Besides these built-in sources the user can write one of his own (the fields "Eigene Quelle" in the web app, buildCustom()
 // below): the same fields, but only plain texts - an address, two paths, the picture server - and the stricter rules of customChecks().
 
 const { plain } = require('./logic.js')
@@ -105,7 +105,7 @@ const SOURCES = [
 ]
 
 const SOURCE_IDS = SOURCES.map((source) => source.id)
-const CUSTOM_IDS = ['custom1', 'custom2', 'custom3']
+const CUSTOM_IDS = ['custom1']
 const DEFAULT_ORDER = SOURCE_IDS.join(',')
 const MAX_TEXT = 120 // longest piece of the track that goes into a question
 const MAX_ANSWER = 2000000 // a custom source's answer that is bigger than this (bytes) is not read
@@ -113,7 +113,7 @@ const MAX_ANSWER = 2000000 // a custom source's answer that is bigger than this 
 /**
  * The sources to ask, in order: what `coverOrder` names (a name that is not a source is ignored, a source that is not named comes last,
  * in the default order), without those the user switched off (`coverItunes: false`, ...). `defined`: the ids of the user's own sources
- * that are filled in (an empty row of the table is no source); they follow the built-in ones unless `coverOrder` puts them elsewhere.
+ * that are filled in (empty fields are no source); they follow the built-in ones unless `coverOrder` puts them elsewhere.
  */
 function sourceOrder(settings, defined = []) {
   const known = [...SOURCE_IDS, ...CUSTOM_IDS]
@@ -295,7 +295,7 @@ function buildCustom(row, index = 0) {
   }
 }
 
-/** The rows of the table (at most three) as sources and the field that is wrong in each: { sources, problems: [{ row, error }] }. */
+/** The rows (one per own source) as sources and the field that is wrong in each: { sources, problems: [{ row, error }] }. */
 function buildAllCustom(rows) {
   const sources = []
   const problems = []

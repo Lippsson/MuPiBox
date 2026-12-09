@@ -566,7 +566,7 @@ exports.activate = (host) => {
     res.json({ ok })
   })
   // the queue of the phone for the display's page
-  // The user's own cover sources: three groups of four fields (the form of the card "Cover-Quellen"). Only with the login.
+  // The user's own cover source: four fields (the form of the card "Cover-Quellen"). Only with the login.
   const COVER_LABELS = { name: 'Name', url: 'Adresse', image: 'Pfad zum Bild', host: 'Server der Bilder' }
   const COVER_ERRORS = {
     name: 'Jede Quelle braucht einen Namen (höchstens 40 Zeichen).',
@@ -580,13 +580,13 @@ exports.activate = (host) => {
     '/coverform',
     (_req, res) => {
       const fields = coverlib.CUSTOM_IDS.flatMap((_id, index) =>
-        coverlib.CUSTOM_COLUMNS.map((key) => ({ key: `${key}${index + 1}`, label: `${index + 1} · ${COVER_LABELS[key]}`, type: 'text', value: String(customRows[index]?.[key] ?? ''), maxLength: 200 })),
+        coverlib.CUSTOM_COLUMNS.map((key) => ({ key, label: COVER_LABELS[key], type: 'text', value: String(customRows[index]?.[key] ?? ''), maxLength: 200 })),
       )
       res.json({
         ok: true,
         title: 'Eigene Cover-Quellen',
         message:
-          'Bis zu drei eigene Quellen; eine Gruppe, die leer ist, zählt nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung docs/handy-stream-cover.md.',
+          'Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung docs/handy-stream-cover.md.',
         fields,
         submit: 'Speichern',
       })
@@ -598,7 +598,7 @@ exports.activate = (host) => {
     '/coversave',
     (req, res) => {
       const values = req.body?.values ?? {}
-      const rows = coverlib.CUSTOM_IDS.map((_id, index) => Object.fromEntries(coverlib.CUSTOM_COLUMNS.map((key) => [key, String(values[`${key}${index + 1}`] ?? '').trim().slice(0, 200)])))
+      const rows = coverlib.CUSTOM_IDS.map(() => Object.fromEntries(coverlib.CUSTOM_COLUMNS.map((key) => [key, String(values[key] ?? '').trim().slice(0, 200)])))
       const built = coverlib.buildAllCustom(rows)
       if (built.problems.length) return res.json({ ok: false, message: COVER_ERRORS[built.problems[0].error] })
       try {
