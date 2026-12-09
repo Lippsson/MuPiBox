@@ -39,3 +39,6 @@ tools/winamp-preview/out/
 tools/video/.venv/
 tools/video/build/
 tools/video/elevenlabs.key
+
+# Local only: the A3 poster of the box (never in the repository, never in a PR to wowa/upstream)
+/docs/vorstellung-a3/
