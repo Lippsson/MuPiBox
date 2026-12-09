@@ -1,7 +1,7 @@
 {
   "id": "phone",
   "name": "Handy-Stream",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Ein Handy, Tablet oder anderes Gerät per Bluetooth mit der Box verbinden und seine Musik über den Lautsprecher der Box hören. Solange ein Gerät verbunden ist, zeigt das Display oben den Reiter „Handy“: eine Player-Seite mit Cover, Titel, Fortschritt, den Tasten Zurück, Play/Pause und Weiter, der Lautstärke und, wenn die Box sie lesen kann, der Warteschlange des Handys. Gekoppelt wird mit dem Knopf in den Einstellungen oder mit einem Taster der Box.",
   "hostApi": 17,
   "resources": {},
@@ -68,6 +68,25 @@
         "post": "/api/ext/phone/pair"
       },
       {
+        "key": "pairMinutes",
+        "label": "Koppeln: so lange sichtbar",
+        "help": "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.",
+        "choices": [
+          {
+            "value": 1,
+            "label": "1 Minute"
+          },
+          {
+            "value": 2,
+            "label": "2 Minuten"
+          },
+          {
+            "value": 5,
+            "label": "5 Minuten"
+          }
+        ]
+      },
+      {
         "type": "heading",
         "label": "Wiedergabe",
         "card": true
@@ -86,25 +105,6 @@
         "key": "coverLookup",
         "label": "Cover im Internet suchen",
         "help": "Ein Handy schickt das Cover nicht per Bluetooth mit. Die Box fragt deshalb im Internet nach dem Cover, das gerade spielt, und schickt dafür Interpret, Album und Titel an die Quellen darunter. Aus: Die Seite zeigt ein Handy-Symbol statt des Covers."
-      },
-      {
-        "key": "pairMinutes",
-        "label": "Koppeln: so lange sichtbar",
-        "help": "Nach dem Knopf „Handy koppeln“ (oder dem Taster) ist die Box so lange für neue Geräte sichtbar. Sobald ein Gerät gekoppelt ist, schließt sie sich wieder.",
-        "choices": [
-          {
-            "value": 1,
-            "label": "1 Minute"
-          },
-          {
-            "value": 2,
-            "label": "2 Minuten"
-          },
-          {
-            "value": 5,
-            "label": "5 Minuten"
-          }
-        ]
       },
       {
         "type": "heading",
