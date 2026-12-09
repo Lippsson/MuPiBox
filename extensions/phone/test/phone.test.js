@@ -2,6 +2,9 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
 const logic = require('../logic.js')
 const api = require('../api.js')
 
@@ -71,7 +74,7 @@ test('the phone plays when the sound flows or it says so itself', () => {
 
 // ---- the API part with pretend commands -------------------------------------------------------------------------------------------
 
-function setup({ sources = '', status = 's "playing"', player = { currentPlayer: 'mplayer', playing: false }, modules = '', queue = '', settings: initial = {} } = {}) {
+function setup({ sources = '', status = 's "playing"', player = { currentPlayer: 'mplayer', playing: false }, modules = '', queue = '', settings: initial = {}, dataDir } = {}) {
   const calls = []
   const state = { sources, status, modules, queue }
   const exec = (cmd, args, _opts, done) => {
@@ -128,9 +131,10 @@ ${state.modes}`
   const settings = initial
   const host = {
     playerUrl: 'http://player',
+    dataDir,
     settings: () => settings,
     log: { info() {}, debug() {}, warn() {} },
-    deps: { execFile: exec, fetch, spawn, now: () => state.now ?? Date.now() },
+    deps: { execFile: exec, fetch, spawn, now: () => state.now ?? Date.now(), resolve: async (name) => state.dns?.[name] ?? ['93.184.216.34'] },
     route: (method, sub, handler, options) => (routes[`${method} ${sub}`] = { handler, options }),
     say: async (t) => (host.said = t),
     config: () => ({ mupibox: { ttsLanguage: 'en', host: 'MuPiBox' } }),
@@ -784,4 +788,137 @@ test('the box asks the sources of the settings in their order, and again when th
   await found.part.tick()
   assert.equal((await found.call('get /now')).out.cover, 'https://is1-ssl.mzstatic.com/image/thumb/x/y/600x600bb.jpg')
   await found.part.stop()
+})
+
+// ---- the user's own cover sources -----------------------------------------------------------------------------------------------
+
+const ROW = { name: 'BR', url: 'https://api.example-br.de/search?q={artist|album|title}', image: 'items.0.cover.url', host: 'img.example-br.de' }
+
+test('an own source: what is a source, what is not, which field is wrong', () => {
+  const built = covers.buildCustom(ROW, 1)
+  assert.equal(built.source.id, 'custom2')
+  assert.equal(built.source.label, 'BR')
+  const step = built.source.steps[0]
+  assert.equal(step.custom, true)
+  assert.equal(step.image, 'items.0.cover.url')
+  assert.equal(step.items, '')
+  // the picture server is a plain name, turned into the rule: https and exactly this server
+  assert.ok(step.allow.test('https://img.example-br.de/a.jpg'))
+  assert.ok(!step.allow.test('http://img.example-br.de/a.jpg'))
+  assert.ok(!step.allow.test('https://img.example-br.de.evil.example/a.jpg'))
+  assert.ok(!step.allow.test('https://evil.example/https://img.example-br.de/a.jpg'))
+  assert.ok(!step.allow.test('https://imgXexample-br.de/a.jpg'))
+  assert.ok(covers.buildCustom({ ...ROW, host: '*.example-br.de' }).source.steps[0].allow.test('https://a.b.example-br.de/x.jpg'))
+  assert.ok(!covers.buildCustom({ ...ROW, host: '*.example-br.de' }).source.steps[0].allow.test('https://example-br.de/x.jpg'))
+  assert.deepEqual(covers.buildCustom({}), { empty: true })
+  assert.deepEqual(covers.buildCustom({ name: '  ', url: ' ' }), { empty: true })
+  const wrong = (patch) => covers.buildCustom({ ...ROW, ...patch }).error
+  assert.equal(wrong({ name: '' }), 'name')
+  assert.equal(wrong({ name: 'x'.repeat(41) }), 'name')
+  for (const url of ['http://api.example-br.de/{title}', 'https://192.168.1.1/{title}', 'https://[::1]/{title}', 'https://localhost/{title}', 'https://nas.local/{title}', 'https://api.example-br.de:8080/{title}', 'https://user:pw@api.example-br.de/{title}', 'https://{title}.example-br.de/x', 'ftp://api.example-br.de/{title}', 'https://api.example-br.de/ {title}', `https://api.example-br.de/${'a'.repeat(200)}{title}`]) assert.equal(wrong({ url }), 'url', url)
+  for (const url of ['https://api.example-br.de/search', 'https://api.example-br.de/{foo}', 'https://api.example-br.de/{title', 'https://api.example-br.de/{title}{']) assert.equal(wrong({ url }), 'placeholder', url)
+  assert.equal(wrong({ image: '' }), 'image')
+  assert.equal(wrong({ image: 'a[0]' }), 'image')
+  assert.equal(wrong({ image: '../x' }), 'image')
+  for (const host of ['', '10.0.0.1', 'nas.local', 'localhost', 'a', 'https://img.example-br.de', 'img.example-br.de/x', '*.com.']) assert.equal(wrong({ host }), 'host', host)
+  const all = covers.buildAllCustom([ROW, { ...ROW, name: '' }, {}, ROW])
+  assert.deepEqual(all.problems, [{ row: 2, error: 'name' }])
+  assert.deepEqual(all.sources.map((source) => source.id), ['custom1'])
+})
+
+test('which addresses count as the internet', () => {
+  for (const ok of ['8.8.8.8', '93.184.216.34', '2606:4700::1111', '::ffff:8.8.8.8']) assert.equal(covers.isPublicAddress(ok), true, ok)
+  for (const no of ['0.0.0.0', '10.1.1.1', '127.0.0.1', '169.254.1.1', '172.16.0.1', '172.31.255.255', '192.168.1.5', '100.64.0.1', '198.18.0.1', '224.0.0.1', '255.255.255.255', '::', '::1', 'fe80::1', 'fd00::1', 'fc00::1', 'ff02::1', '::ffff:10.0.0.1', '1.2.3.999', 'nonsense', '']) assert.equal(covers.isPublicAddress(no), false, no)
+  assert.equal(covers.publicHostName('img.example-br.de'), true)
+  for (const no of ['example', 'x.local', 'x.lan', 'localhost', '10.0.0.1', 'a_b.de', '-a.de', 'a.de.', 'IMG EXAMPLE.de']) assert.equal(covers.publicHostName(no), false, no)
+})
+
+test('the own sources take their place in the order, an empty row is no source', () => {
+  assert.deepEqual(covers.sourceOrder({}, ['custom2']), ['itunes', 'sr', 'ard', 'custom2'])
+  assert.deepEqual(covers.sourceOrder({ coverOrder: 'custom2,ard,itunes,sr,custom1,custom3' }, ['custom1', 'custom2']), ['custom2', 'ard', 'itunes', 'sr', 'custom1'])
+  assert.deepEqual(covers.sourceOrder({ coverOrder: 'custom3' }, []), ['itunes', 'sr', 'ard'])
+  assert.deepEqual(covers.sourceOrder({ coverItunes: false, coverSr: false, coverArd: false }, ['custom1']), ['custom1'])
+})
+
+test('the finder asks an own source: only a public address, no redirect, the picture only from its server', async () => {
+  const source = covers.buildCustom(ROW).source
+  const answer = { items: [{ name: 'Radiowissen', cover: { url: 'https://img.example-br.de/a.jpg' } }] }
+  const asked = []
+  const request = async (url, options) => (asked.push([String(url), options]), { ok: true, status: 200, json: async () => answer })
+  let looked = []
+  const finder = covers.createCoverFinder({ request, extra: () => [source], resolve: async (name) => (looked.push(name), ['93.184.216.34']) })
+  assert.equal(await finder.find({ artist: 'radioWissen' }, ['custom1']), 'https://img.example-br.de/a.jpg')
+  assert.equal(asked[0][0], 'https://api.example-br.de/search?q=radioWissen')
+  assert.equal(asked[0][1].redirect, 'error')
+  assert.deepEqual(looked, ['api.example-br.de'])
+  // the name leads into the home network: nothing is asked
+  asked.length = 0
+  const inside = covers.createCoverFinder({ request, extra: () => [source], resolve: async () => ['192.168.1.10'] })
+  assert.equal(await inside.find({ artist: 'radioWissen' }, ['custom1']), null)
+  const mixed = covers.createCoverFinder({ request, extra: () => [source], resolve: async () => ['93.184.216.34', '10.0.0.5'] })
+  assert.equal(await mixed.find({ artist: 'radioWissen' }, ['custom1']), null)
+  const none = covers.createCoverFinder({ request, extra: () => [source], resolve: async () => [] })
+  assert.equal(await none.find({ artist: 'radioWissen' }, ['custom1']), null)
+  assert.deepEqual(asked, [])
+  // a picture from another server is never taken
+  const evil = { items: [{ cover: { url: 'https://evil.example/x.jpg' } }] }
+  const other = covers.createCoverFinder({ request: async () => ({ ok: true, status: 200, json: async () => evil }), extra: () => [source], resolve: async () => ['93.184.216.34'] })
+  assert.equal(await other.find({ artist: 'radioWissen' }, ['custom1']), '')
+  // a path that leads nowhere
+  const nowhere = covers.createCoverFinder({ request: async () => ({ ok: true, status: 200, json: async () => ({ items: [] }) }), extra: () => [source], resolve: async () => ['93.184.216.34'] })
+  assert.equal(await nowhere.find({ artist: 'radioWissen' }, ['custom1']), '')
+  // an answer that announces more than 2 MB is not read
+  const big = covers.createCoverFinder({ request: async () => ({ ok: true, status: 200, headers: { get: () => '5000000' }, json: async () => answer }), extra: () => [source], resolve: async () => ['93.184.216.34'] })
+  assert.equal(await big.find({ artist: 'radioWissen' }, ['custom1']), null)
+  // a built-in source is not led through the check (and may follow what its server says)
+  asked.length = 0
+  const builtIn = covers.createCoverFinder({ request: async (url, options) => (asked.push(options), { ok: true, status: 200, json: async () => ITUNES }), resolve: async () => [] })
+  assert.ok(await builtIn.find({ artist: 'a', title: 'b' }, ['itunes']))
+  assert.equal(asked[0].redirect, undefined)
+})
+
+test('the own sources of the card: form, saving, a wrong group, a restart', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phone-covers-'))
+  const t = setup({ sources: SOURCES, dataDir: dir })
+  assert.equal(t.routes['get /coverform'].options.session, true)
+  assert.equal(t.routes['post /coversave'].options.session, true)
+  const form = (await t.call('get /coverform')).out
+  // three groups of four fields, numbered
+  assert.deepEqual(form.fields.map((f) => f.key), ['name1', 'url1', 'image1', 'host1', 'name2', 'url2', 'image2', 'host2', 'name3', 'url3', 'image3', 'host3'])
+  assert.deepEqual(form.fields.slice(0, 4).map((f) => f.label), ['1 · Name', '1 · Adresse', '1 · Pfad zum Bild', '1 · Server der Bilder'])
+  assert.ok(form.fields.every((f) => f.type === 'text' && f.value === ''))
+  const values = (...rows) => Object.fromEntries(rows.flatMap((row, i) => Object.entries(row).map(([key, value]) => [`${key}${i + 1}`, value])))
+  // a wrong group: nothing is saved, the message says what is wrong
+  const bad = (await t.call('post /coversave', { body: { values: values({ ...ROW, url: 'http://api.example-br.de/{title}' }) } })).out
+  assert.equal(bad.ok, false)
+  assert.match(bad.message, /https:\/\//)
+  assert.equal(fs.existsSync(path.join(dir, 'cover-sources.json')), false)
+  // a good one: saved, asked at once (after Apple: nothing there)
+  t.state.answers = [['itunes.apple.com', { results: [] }], ['web-api.sr.se', { hits: [] }], ['api.sr.se', { programs: [], channels: [] }], ['ardaudiothek', { data: {} }], ['api.example-br.de', { items: [{ cover: { url: 'https://img.example-br.de/s.jpg' } }] }]]
+  const saved = (await t.call('post /coversave', { body: { values: values(ROW) } })).out
+  assert.deepEqual(saved, { ok: true, message: 'Gespeichert.' })
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'cover-sources.json'), 'utf8'))[0].name, 'BR')
+  await t.part.tick()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  await t.part.tick()
+  assert.equal((await t.call('get /now')).out.cover, 'https://img.example-br.de/s.jpg')
+  assert.ok(t.fetched.some((url) => url.startsWith('https://api.example-br.de/search?q=')))
+  assert.equal((await t.call('get /coverform')).out.fields[0].value, 'BR')
+  await t.part.stop()
+  // the next start reads the file again; the source can be put first
+  const again = setup({ sources: SOURCES, dataDir: dir, settings: { coverOrder: 'custom1,itunes,sr,ard' } })
+  again.state.answers = [['api.example-br.de', { items: [{ cover: { url: 'https://img.example-br.de/s.jpg' } }] }]]
+  await again.part.tick()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.match(again.fetched.find((url) => /^https:/.test(url)), /^https:\/\/api\.example-br\.de\//)
+  await again.part.stop()
+  // a name that leads into the home network is never asked
+  const home = setup({ sources: SOURCES, dataDir: dir, settings: { coverOrder: 'custom1,itunes,sr,ard' } })
+  home.state.dns = { 'api.example-br.de': ['192.168.1.1'] }
+  home.state.answers = [['itunes.apple.com', { results: [] }], ['web-api.sr.se', { hits: [] }], ['api.sr.se', { programs: [], channels: [] }], ['ardaudiothek', { data: {} }]]
+  await home.part.tick()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.ok(!home.fetched.some((url) => url.includes('example-br')))
+  await home.part.stop()
+  fs.rmSync(dir, { recursive: true, force: true })
 })

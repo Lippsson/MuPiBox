@@ -5,6 +5,9 @@
 //
 //   node tools/phone-cover-try.js find  --artist "Hubert von Goisern" --album "Eswaramoi" --title "Koa Hiatamadl" [--sources itunes,sr,ard]
 //       Asks the real sources in the given order exactly as the box does and prints every step and the picture that wins.
+//       --custom rows.json  also tries your own sources: the groups of the card "Eigene Quelle 1-3" as a JSON list
+//                           ([{"name":"BR","url":"https://…{title}","image":"items.0.cover.url","host":"img.example.de"}]);
+//                           they are the sources custom1, custom2, custom3 (the same checks as on the box: what is wrong is named)
 //
 //   node tools/phone-cover-try.js probe "<address with {artist} {album} {title}>" --artist ... [--title ...] \
 //        [--items results] [--image artworkUrl100] [--allow "^https://is1-ssl\.mzstatic\.com/"] \
@@ -61,9 +64,20 @@ function shape(value, path = '', depth = 0, lines = []) {
 }
 
 async function find() {
-  const order = options.sources ? options.sources.split(',') : covers.DEFAULT_ORDER.split(',')
+  let custom = { sources: [], problems: [] }
+  if (options.custom) {
+    custom = covers.buildAllCustom(JSON.parse(require('node:fs').readFileSync(options.custom, 'utf8')))
+    for (const problem of custom.problems) console.log(`row ${problem.row}: the field "${problem.error}" is wrong (see docs/handy-stream-cover.md, section 4)`)
+  }
+  const order = options.sources ? options.sources.split(',') : [...covers.DEFAULT_ORDER.split(','), ...custom.sources.map((source) => source.id)]
+  const dns = require('node:dns').promises
   console.log(`track: ${JSON.stringify(track)}\nsources: ${order.join(', ')}\n`)
-  const finder = covers.createCoverFinder({ request: fetch, trace: (line) => console.log(`  ${line}`) })
+  const finder = covers.createCoverFinder({
+    request: fetch,
+    trace: (line) => console.log(`  ${line}`),
+    extra: () => custom.sources,
+    resolve: async (name) => (await dns.lookup(name, { all: true }).catch(() => [])).map((found) => found.address),
+  })
   const picture = await finder.find(track, order)
   console.log(picture === null ? '\nNo source could be reached.' : picture ? `\nCover: ${picture}` : '\nNo source has a cover for this track.')
 }

@@ -9,6 +9,9 @@
 'use strict'
 
 const { execFile, spawn } = require('node:child_process')
+const fs = require('node:fs')
+const path = require('node:path')
+const dns = require('node:dns').promises
 const logic = require('./logic.js')
 const coverlib = require('./covers.js')
 
@@ -23,7 +26,19 @@ exports.activate = (host) => {
   const start = deps.spawn ?? spawn
   const request = deps.fetch ?? fetch
   const clock = deps.now ?? Date.now
-  const readSettings = (settings) => ({ ...logic.readConfig(settings), coverSources: coverlib.sourceOrder(settings) })
+  // The user's own cover sources (the table "Eigene Quellen" of the page; docs/handy-stream-cover.md): up to three rows in a file of the extension
+  const coverFile = path.join(host.dataDir ?? __dirname, 'cover-sources.json')
+  const readRows = () => {
+    try {
+      const rows = JSON.parse(fs.readFileSync(coverFile, 'utf8'))
+      return Array.isArray(rows) ? rows.slice(0, coverlib.CUSTOM_IDS.length) : []
+    } catch {
+      return []
+    }
+  }
+  let customRows = readRows()
+  let custom = coverlib.buildAllCustom(customRows)
+  const readSettings = (settings) => ({ ...logic.readConfig(settings), coverSources: coverlib.sourceOrder(settings, custom.sources.map((source) => source.id)) })
   const settingsNow = () => readSettings(typeof host.settings === 'function' ? host.settings() : {})
   let config = settingsNow()
 
@@ -168,17 +183,29 @@ exports.activate = (host) => {
   // The picture of the album: a phone sends none over Bluetooth, so the box asks the internet once for each album (setting "coverLookup"),
   // the sources of `coverOrder` one after the other (covers.js; docs/handy-stream-cover.md). The answer is not waited for: the
   // picture comes with a later pass.
-  const finder = coverlib.createCoverFinder({ request: (url, options) => request(url, options), clock })
+  const resolveName = deps.resolve ?? (async (name) => (await dns.lookup(name, { all: true })).map((found) => found.address))
+  const finder = coverlib.createCoverFinder({
+    request: (url, options) => request(url, options),
+    clock,
+    extra: () => custom.sources,
+    resolve: async (name) => {
+      try {
+        return await resolveName(name)
+      } catch {
+        return []
+      }
+    },
+  })
   let askedSources = ''
   const lookupCover = (track) => {
     const key = coverKey(track)
     // (other sources or another order: what was found so far is asked for again)
-    const sources = config.coverSources.join(',')
+    const sources = `${config.coverSources.join(',')}|${JSON.stringify(customRows)}`
     if (sources !== askedSources) {
       askedSources = sources
       covers.clear()
     }
-    if (!config.coverLookup || !sources || covers.has(key) || !track.title) return
+    if (!config.coverLookup || !config.coverSources.length || covers.has(key) || !track.title) return
     covers.set(key, '')
     if (covers.size > 100) covers.delete(covers.keys().next().value)
     finder
@@ -539,6 +566,55 @@ exports.activate = (host) => {
     res.json({ ok })
   })
   // the queue of the phone for the display's page
+  // The user's own cover sources: three groups of four fields (the form of the card "Cover-Quellen"). Only with the login.
+  const COVER_LABELS = { name: 'Name', url: 'Adresse', image: 'Pfad zum Bild', host: 'Server der Bilder' }
+  const COVER_ERRORS = {
+    name: 'Jede Quelle braucht einen Namen (höchstens 40 Zeichen).',
+    url: 'Die Adresse muss mit https:// beginnen und einen Namen im Internet haben (keine IP-Adresse, kein Port, kein Name im Heimnetz).',
+    placeholder: 'In der Adresse muss {artist}, {album} oder {title} stehen, und sonst nichts in geschweiften Klammern.',
+    image: 'Der Pfad zum Bild fehlt oder enthält ein Zeichen, das nicht erlaubt ist (Buchstaben, Ziffern, Punkte, -).',
+    host: 'Der Server der Bilder muss ein Name im Internet sein, z. B. img.example.de oder *.example.de.',
+  }
+  host.route(
+    'get',
+    '/coverform',
+    (_req, res) => {
+      const fields = coverlib.CUSTOM_IDS.flatMap((_id, index) =>
+        coverlib.CUSTOM_COLUMNS.map((key) => ({ key: `${key}${index + 1}`, label: `${index + 1} · ${COVER_LABELS[key]}`, type: 'text', value: String(customRows[index]?.[key] ?? ''), maxLength: 200 })),
+      )
+      res.json({
+        ok: true,
+        title: 'Eigene Cover-Quellen',
+        message:
+          'Bis zu drei eigene Quellen; eine Gruppe, die leer ist, zählt nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung docs/handy-stream-cover.md.',
+        fields,
+        submit: 'Speichern',
+      })
+    },
+    { session: true },
+  )
+  host.route(
+    'post',
+    '/coversave',
+    (req, res) => {
+      const values = req.body?.values ?? {}
+      const rows = coverlib.CUSTOM_IDS.map((_id, index) => Object.fromEntries(coverlib.CUSTOM_COLUMNS.map((key) => [key, String(values[`${key}${index + 1}`] ?? '').trim().slice(0, 200)])))
+      const built = coverlib.buildAllCustom(rows)
+      if (built.problems.length) return res.json({ ok: false, message: COVER_ERRORS[built.problems[0].error] })
+      try {
+        fs.mkdirSync(path.dirname(coverFile), { recursive: true })
+        fs.writeFileSync(coverFile, `${JSON.stringify(rows, null, 1)}\n`)
+      } catch (err) {
+        log.warn?.(`phone: cover sources not saved: ${String(err?.message ?? err)}`)
+        return res.json({ ok: false, message: 'Hat nicht geklappt' })
+      }
+      customRows = rows
+      custom = built
+      config = settingsNow()
+      res.json({ ok: true, message: 'Gespeichert.' })
+    },
+    { session: true },
+  )
   host.route('get', '/queue', async (_req, res) => res.json(await readQueue()))
 
   host.onSettings?.((settings) => {

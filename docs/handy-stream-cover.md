@@ -6,7 +6,8 @@ jedes Album (oder jeden Titel), sie merkt sich das Ergebnis, und die Seite „Ha
 1. was man in der Webapp einstellen kann,
 2. wie eine Quelle aufgebaut ist (Adresse, **Pfad zum Bild in der JSON-Antwort**, **erlaubte Bildadresse**, Namensvergleich),
 3. wie man Änderungen **ausprobiert**, ohne Box und Handy (`tools/phone-cover-try.js`),
-4. wie man eine neue Quelle einbaut (mit einem durchgerechneten Beispiel).
+4. wie man **eigene Quellen in der Webapp eintragen** kann (drei Gruppen mit Adresse, Pfad zum Bild und Server der Bilder, mit den Regeln, die dort gelten),
+5. wie man eine neue Quelle **im Code** einbaut (mit einem durchgerechneten Beispiel).
 
 Der Code dazu steht in `extensions/phone/covers.js` (die Quellen und die Suche) und in `extensions/phone/api.js` (`lookupCover`).
 
@@ -18,6 +19,7 @@ Webapp → Erweiterungen → Handy-Stream.
 |---|---|
 | **Cover im Internet suchen** | Hauptschalter. Aus: Es wird nichts gefragt, die Seite zeigt ein Handy-Symbol. |
 | **Reihenfolge der Quellen** | Per Ziehen am Griff. Die oberste Quelle wird zuerst gefragt; **die erste mit Treffer gewinnt**, die übrigen werden dann nicht mehr gefragt. |
+| **Eigene Quelle 1–3** | drei Gruppen mit je vier Feldern (Name, Adresse, Pfad zum Bild, Server der Bilder) für eigene Quellen, siehe Abschnitt 4 |
 | **Apple (iTunes)**, **Sveriges Radio**, **ARD Audiothek** | Jede Quelle lässt sich einzeln ausschalten. Eine ausgeschaltete wird übersprungen, ihre Stelle in der Reihenfolge bleibt. |
 
 Gespeichert wird das in den Einstellungen `coverOrder` (Text, z. B. `itunes,sr,ard`), `coverItunes`, `coverSr` und `coverArd`
@@ -266,10 +268,66 @@ Die Ausgabe hat drei Teile:
 Zeigt `probe` nichts, obwohl die Webseite des Dienstes Bilder hat, antwortet der Dienst oft mit **HTML** statt JSON (`the answer is
 not JSON`): Dann gibt es dort keine Schnittstelle, die die Erweiterung lesen kann. Die Erweiterung liest nur JSON.
 
-## 4. Eine neue Quelle einbauen (Beispiel)
+## 4. Eigene Quellen in der Webapp eintragen
 
-Die Webapp lässt die **eingebauten** Quellen ein- und ausschalten und umsortieren. Eine **neue** Quelle ist eine Änderung am Code
-(sie braucht eine geprüfte Adresse und eine geprüfte `allow`-Regel); sie besteht aber aus wenigen Zeilen. Als Beispiel eine
+Webapp → Erweiterungen → Handy-Stream → Karte „Cover-Quellen“, unter der Liste der Reihenfolge. Es gibt **drei Gruppen** mit je vier
+Feldern; jede Gruppe ist eine Quelle, eine Gruppe, die leer ist, zählt nicht. Die Quellen heißen in der Liste „Reihenfolge der
+Quellen“ **Eigene Quelle 1** bis **3** (die Gruppe von oben) und lassen sich dort verschieben wie die anderen. Zum Ausschalten leert man
+die vier Felder.
+
+| Feld | Pflicht | Was hineingehört | Entspricht dem Feld |
+|---|---|---|---|
+| **Name** | ja | ein Name für dich, bis 40 Zeichen | (nur zur Anzeige) |
+| **Adresse** | ja | die Adresse der Suche, mit mindestens einem Platzhalter aus Abschnitt 2 (`{artist}`, `{album}`, `{title}`, `{artist\|album\|title}` usw.) | `url` |
+| **Pfad zum Bild** | ja | der **ganze Weg** zur Bildadresse in der JSON-Antwort, z. B. `results.0.image` oder `data.0.cover.url`; eine Zahl ist ein Platz in einer Liste | `items: ''` und `image` |
+| **Server der Bilder** | ja | nur der **Name** des Servers, von dem die Bilder kommen, z. B. `img.example.de`; `*.example.de` lässt alle seine Unterserver zu | `allow` (daraus gebaut) |
+
+Ein **Pfad zum Bild** wie `results.0.image` bedeutet: In der Antwort den Namen `results` nehmen, darin den ersten Eintrag (Zählung ab 0),
+darin `image`. Es ist die Schreibweise 2 aus Abschnitt 2, ein Weg ab der Antwort. Es wird **immer der angegebene Platz** gelesen (der
+erste Treffer, wenn man `0` schreibt); einen Eintrag nach seinem Namen auszusuchen, kennen nur die eingebauten Quellen. Die Suche sollte
+also so gefragt werden, dass der erste Treffer der richtige ist (zum Beispiel `limit=1`).
+
+Beispiel, eine Gruppe für die Suche von Apple (nur Apples kleine 100-Pixel-Fassung, `rewrite` gibt es hier nicht):
+
+| Name | Adresse | Pfad zum Bild | Server der Bilder |
+|---|---|---|---|
+| Apple klein | `https://itunes.apple.com/search?entity=album&limit=1&term={artist+album\|title}` | `results.0.artworkUrl100` | `*.mzstatic.com` |
+
+**Die Regeln, die für eigene Quellen gelten.** Die Box ruft die Adresse ab, die jemand eingetippt hat, und lässt Bilder von dort
+zu. Darum prüft die Erweiterung strenger als bei den eingebauten Quellen (`buildCustom` in `covers.js`):
+
+- **`https://` und ein Name im Internet.** Keine IP-Adresse, kein Port (`:8080`), keine Anmeldung in der Adresse (`nutzer:pw@`),
+  kein Name aus dem Heimnetz (`.local`, `.lan`, `.home`, `.internal`, `localhost` und ähnliche). Der Servername darf keinen Platzhalter
+  enthalten.
+- **Die Adresse wird bei jeder Frage geprüft.** Die Erweiterung fragt den Namensdienst, wohin der Name zeigt, und fragt **nicht**, wenn
+  auch nur eine der Adressen zu dieser Box, einem Gerät im Heimnetz oder einem besonderen Bereich gehört (10.x, 127.x, 169.254.x, 172.16–31.x,
+  192.168.x, 100.64–127.x, fe80::, fc00::/7). So kann ein Name, der später ins Heimnetz zeigt, den Router oder ein NAS nicht abfragen.
+- **Keine Weiterleitung.** Antwortet der Server mit einem Verweis auf eine andere Adresse, bricht die Frage ab: Die andere Adresse wäre nicht
+  geprüft.
+- **Nur Bilder vom angegebenen Server**, mit `https://` (`allow`, siehe Abschnitt 2). `img.example.de` lässt `img.example.de.boese.example` und
+  `boese.example/https://img.example.de/` **nicht** zu.
+- **Der Pfad** besteht nur aus Buchstaben, Ziffern, `_`, `-` und Punkten (höchstens 80 Zeichen). Es gibt keine Auswahl mit Klammern
+  (`a[0]`) und keine Ausdrücke.
+- **Nur `GET`**, keine Kopfzeilen, kein Körper: Eine Quelle, die einen Schlüssel oder einen POST braucht, gehört in den Code (Abschnitt 5).
+- **Höchstens 2 MB Antwort** (nach der Angabe des Servers), 8 Sekunden Zeit, drei Quellen.
+- Gespeichert wird in einer Datei der Erweiterung (`cover-sources.json` im Datenordner), nicht in den Einstellungen; Änderungen gelten sofort,
+  die Box fragt alle Cover neu.
+
+Stimmt eine Angabe nicht, speichert die Karte **nichts** und sagt, was nicht stimmt (Name, Adresse, Platzhalter, Pfad zum Bild oder
+Server der Bilder). Was eine Quelle dann tut, sieht man mit dem Skript:
+
+```powershell
+node tools/phone-cover-try.js find --artist "radioWissen" --custom gruppen.json --sources custom1
+```
+
+`gruppen.json` ist eine Liste mit den Gruppen der Karte, die Namen der Felder sind die Schlüssel: `[{ "name": "BR", "url": "https://…{title}",
+"image": "items.0.cover.url", "host": "img.example.de" }]`. Das Skript prüft sie mit denselben Regeln (`row 2: the field "url" is wrong`) und
+fragt dann wie die Box. So findet man Pfad und Server zuerst mit `probe` (das den ganzen Pfad als `results.0.artworkUrl100` zeigt),
+probiert die Gruppe mit `find --custom` und trägt sie erst dann in die Webapp ein.
+
+## 5. Eine neue Quelle im Code einbauen (Beispiel)
+
+Für eine Quelle, die **mehr** braucht als die Gruppen aus Abschnitt 4 (die Auswahl eines Eintrags nach seinem Namen, eine Umrechnung der Bildadresse wie bei Apple und SR, einen POST wie bei der ARD, mehrere Schritte), schreibt man sie in den Code; sie besteht aus wenigen Zeilen. Als Beispiel eine
 **erfundene** Quelle `br` für einen Dienst, der auf `https://api.example-br.de/search?q=<Text>` mit
 `{ "items": [ { "name": "…", "cover": { "url": "https://img.example-br.de/….jpg" } } ] }` antwortet. (Der **Bayerische Rundfunk**
 selbst ist schon über die ARD Audiothek abgedeckt: Dort liefert z. B. „radioWissen“ die Sendung „Radiowissen“ von Bayern 2 mit Bild.
@@ -314,7 +372,7 @@ Das Beispiel ist also nur eine Vorlage, keine fertige BR-Quelle.)
    `node --test extensions/phone/test/phone.test.js`.
 7. **Version erhöhen** (`manifest.json`), packen (`node tools/mpx/pack.mjs phone`), `docs/handy-stream-cover.md` ergänzen.
 
-## 5. Grenzen und Hinweise
+## 6. Grenzen und Hinweise
 
 - **Nur JSON**, nur `GET` oder `POST`, keine Anmeldung, keine Schlüssel in der Adresse: Dienste, die einen Schlüssel brauchen,
   gehören nicht in ein Programm, das auf vielen Boxen läuft.
@@ -324,18 +382,14 @@ Das Beispiel ist also nur eine Vorlage, keine fertige BR-Quelle.)
   Webseite; die offene SR-Schnittstelle hat keine Suche mehr (Antwort 410). Ändert SR die Antwort, fällt dieser Schritt still aus
   (`no entry that fits` oder `answer 4xx`), und die nächsten Schritte werden gefragt. `phone-cover-try.js find` zeigt es sofort.
 - **Der Titel muss etwas sagen.** Meldet eine App weder Interpret noch Album noch Titel, wird nichts gefragt.
-- **Eigene Quellen ohne Code in der Webapp** (Adresse, Pfad und erlaubte Bildadresse als Eingabefelder) gibt es nicht: Eine
-  Eingabe der Webapp wäre eine **Adresse, die die Box abruft**, und eine **Regel, die fremde Bilder zulässt**. Beides sind
-  Sicherheitsentscheidungen; sie sollen jemand prüfen, bevor sie auf einer Box laufen. Soll es das trotzdem geben, sind die
-  Felder aus Abschnitt 2 genau das, was man eintragen würde (`url`, `items`, `image`, `allow`, `name`, `match`); `probe` ist
-  schon der Prüfstand dafür.
 
-## 6. Wo was steht
+## 7. Wo was steht
 
 | Datei | Inhalt |
 |---|---|
-| `extensions/phone/covers.js` | `SOURCES`, `sourceOrder`, `fill`, `getPath`, `pickCover`, `createCoverFinder` |
+| `extensions/phone/covers.js` | `SOURCES`, `sourceOrder`, `fill`, `getPath`, `pickCover`, `createCoverFinder`, für die eigenen Quellen `buildCustom`, `isPublicAddress` |
 | `extensions/phone/api.js` | `lookupCover` (wann gefragt wird, Zwischenspeicher, `coverKey`), `readSettings` |
 | `extensions/phone/manifest.json` | die Einstellungen `coverLookup`, `coverOrder`, `coverItunes`, `coverSr`, `coverArd` und die Karte „Cover-Quellen“ |
-| `tools/phone-cover-try.js` | das Skript zum Ausprobieren (`find`, `probe`) |
+| `extensions/phone/api.js` | auch die Routen `coverform` und `coversave` der drei Gruppen „Eigene Quelle“ (nur mit Anmeldung), die Datei `cover-sources.json` |
+| `tools/phone-cover-try.js` | das Skript zum Ausprobieren (`find`, `probe`, `find --custom`) |
 | `extensions/phone/test/phone.test.js` | die Tests (`covers.*`, „the finder …“, „the box asks the sources …“) |
