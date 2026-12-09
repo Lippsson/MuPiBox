@@ -109,6 +109,7 @@ const CUSTOM_IDS = ['custom1']
 const DEFAULT_ORDER = SOURCE_IDS.join(',')
 const MAX_TEXT = 120 // longest piece of the track that goes into a question
 const MAX_ANSWER = 2000000 // a custom source's answer that is bigger than this (bytes) is not read
+const MAX_BUILTIN_ANSWER = 10000000 // the same for the built-in sources (their biggest list, the programmes of SR, is far below it)
 
 /**
  * The sources to ask, in order: what `coverOrder` names (a name that is not a source is ignored, a source that is not named comes last,
@@ -134,7 +135,8 @@ function getPath(value, path) {
   for (const part of String(path ?? '').split('.')) {
     if (part === '') continue
     if (here === null || typeof here !== 'object') return undefined
-    here = here[part]
+    // (own members only: a path such as `constructor.name` or `__proto__` reads nothing of the language itself)
+    here = Object.hasOwn(here, part) ? here[part] : undefined
   }
   return here
 }
@@ -254,7 +256,9 @@ function isPublicAddress(address) {
   if (!text.includes(':')) return false
   const first = Number.parseInt(text.split(':')[0] || '0', 16)
   if (text === '::' || text === '::1' || text.startsWith('::ffff:')) return false
-  if ((first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80 || (first & 0xff00) === 0xff00) return false
+  // (unique local, link local, site local, multicast; 6to4 and NAT64 carry an IPv4 address inside, which is not looked at here)
+  if ((first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80 || (first & 0xffc0) === 0xfec0 || (first & 0xff00) === 0xff00) return false
+  if (first === 0x2002 || text.startsWith('64:ff9b:')) return false
   return true
 }
 
@@ -308,6 +312,29 @@ function buildAllCustom(rows) {
 }
 
 /**
+ * The JSON of an answer, read piece by piece: an answer that grows beyond `limit` bytes is dropped (returns TOO_BIG) instead of being
+ * held in memory - a server may send more than it says, or say nothing about it. A fetch without a body stream (a test) is read at once.
+ */
+const TOO_BIG = Symbol('too big')
+async function readJson(response, limit) {
+  if (typeof response.body?.getReader !== 'function') return response.json()
+  const reader = response.body.getReader()
+  const chunks = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.length
+    if (size > limit) {
+      await reader.cancel().catch(() => undefined)
+      return TOO_BIG
+    }
+    chunks.push(value)
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+}
+
+/**
  * Asks the sources for a cover. `request` is fetch; `trace(text)` (optional) gets a line for every step (the helper script of
  * the manual page handy-stream-cover.md prints them). `find(track, order)` gives the picture's address, '' when no source has one, and null
  * when not one source could be reached at all (so that the caller asks again later instead of remembering "no cover").
@@ -338,9 +365,18 @@ function createCoverFinder({ request, clock = Date.now, trace = () => {}, extra 
       ...(step.custom ? { redirect: 'error' } : {}),
       signal: AbortSignal.timeout(8000),
     })
-    if (!response.ok) return { url, status: response.status }
-    if (step.custom && Number(response.headers?.get?.('content-length') ?? 0) > MAX_ANSWER) return { url, status: 'too big' }
-    const json = await response.json()
+    // (`answered`: the server was there and said no - not a reason to ask again at once; a 5xx may be gone in a moment)
+    if (!response.ok) return { url, status: response.status, answered: response.status < 500 }
+    const limit = step.custom ? MAX_ANSWER : MAX_BUILTIN_ANSWER
+    if (Number(response.headers?.get?.('content-length') ?? 0) > limit) return { url, status: 'too big' }
+    let json
+    try {
+      json = await readJson(response, limit)
+    } catch (err) {
+      if (err instanceof SyntaxError) return { url, status: 'the answer is not JSON', answered: true }
+      throw err
+    }
+    if (json === TOO_BIG) return { url, status: 'too big' }
     if (step.cacheHours) lists.set(key, { at: clock(), json })
     return { json, url }
   }
@@ -367,6 +403,7 @@ function createCoverFinder({ request, clock = Date.now, trace = () => {}, extra 
           }
           tried++
           if (!answer.json) {
+            if (answer.answered) reached++
             trace(`${source.id}: answer ${answer.status}`)
             continue
           }

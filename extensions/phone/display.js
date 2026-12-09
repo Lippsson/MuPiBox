@@ -152,10 +152,8 @@ export function activate(api) {
   // (the "list" sign of the player's track button)
   const LIST = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>'
 
-  /** The cover (the album's picture, else a phone on a coloured ground); `draw` sets the picture from the state. */
-  function makeCover() {
-    const cover = document.createElement('div')
-    cover.style.cssText = 'position:relative;width:100%;height:100%;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.45);' + NO_COVER
+  /** Puts the picture and, behind it, the phone symbol into `cover`; returns `draw`, which sets the picture from the state. */
+  function fillCover(cover) {
     const picture = document.createElement('img')
     picture.alt = ''
     picture.draggable = false
@@ -168,17 +166,19 @@ export function activate(api) {
       picture.style.display = 'none'
       placeholder.style.display = 'flex'
     })
-    const draw = () => {
-      if (state.cover) {
-        if (picture.getAttribute('src') !== state.cover) picture.src = state.cover
-        picture.style.display = ''
-        placeholder.style.display = 'none'
-      } else {
-        picture.style.display = 'none'
-        placeholder.style.display = 'flex'
-      }
+    return () => {
+      const has = !!state.cover
+      if (has && picture.getAttribute('src') !== state.cover) picture.src = state.cover
+      picture.style.display = has ? '' : 'none'
+      placeholder.style.display = has ? 'none' : 'flex'
     }
-    return { cover, draw }
+  }
+
+  /** The cover (the album's picture, else a phone on a coloured ground); `draw` sets the picture from the state. */
+  function makeCover() {
+    const cover = document.createElement('div')
+    cover.style.cssText = 'position:relative;width:100%;height:100%;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.45);' + NO_COVER
+    return { cover, draw: fillCover(cover) }
   }
 
   async function openPlain() {
@@ -472,7 +472,7 @@ export function activate(api) {
     const back = document.createElement('button')
     back.type = 'button'
     back.className = 'km-hbtn'
-    back.setAttribute('aria-label', 'Zurück')
+    back.setAttribute('aria-label', tx.close)
     back.innerHTML = BACK
     back.addEventListener('click', onBack)
     const titles = document.createElement('div')
@@ -502,27 +502,7 @@ export function activate(api) {
     const cover = document.createElement('div')
     cover.className = className
     cover.style.cssText = NO_COVER
-    const picture = document.createElement('img')
-    picture.alt = ''
-    picture.draggable = false
-    picture.style.cssText = 'width:100%;height:100%;object-fit:cover;display:none'
-    const placeholder = document.createElement('div')
-    placeholder.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center'
-    placeholder.innerHTML = PHONE_GLYPH
-    cover.append(picture, placeholder)
-    picture.addEventListener('error', () => {
-      picture.style.display = 'none'
-      placeholder.style.display = 'flex'
-    })
-    return {
-      cover,
-      draw() {
-        const has = !!state.cover
-        if (has && picture.getAttribute('src') !== state.cover) picture.src = state.cover
-        picture.style.display = has ? '' : 'none'
-        placeholder.style.display = has ? 'none' : 'flex'
-      },
-    }
+    return { cover, draw: fillCover(cover) }
   }
 
   async function openRound() {

@@ -4,9 +4,9 @@
 
 const MAC = /^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/i
 
-/** How long the box is visible for new devices when the user asks for it (the choices of the setting "pairMinutes"). */
 /** How many percent a press of the volume keys changes the box's volume (the player's own step of +5 / -5). */
 const VOLUME_STEP = 5
+/** How long the box is visible for new devices when the user asks for it (the choices of the setting "pairMinutes"). */
 const PAIR_MINUTES = [1, 2, 5]
 const DEFAULT_PAIR_MINUTES = 2
 

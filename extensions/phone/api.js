@@ -27,8 +27,10 @@ exports.activate = (host) => {
   const request = deps.fetch ?? fetch
   const clock = deps.now ?? Date.now
   // The user's own cover sources (the fields "Eigene Quelle" of the page; the manual page handy-stream-cover.md): one row in a file of the extension
-  const coverFile = path.join(host.dataDir ?? __dirname, 'cover-sources.json')
+  // (without a data folder - a test - it is kept in memory only; nothing is ever written into the extension's own folder)
+  const coverFile = host.dataDir ? path.join(host.dataDir, 'cover-sources.json') : null
   const readRows = () => {
+    if (!coverFile) return []
     try {
       const rows = JSON.parse(fs.readFileSync(coverFile, 'utf8'))
       return Array.isArray(rows) ? rows.slice(0, coverlib.CUSTOM_IDS.length) : []
@@ -63,6 +65,7 @@ exports.activate = (host) => {
   let error = ''
   let pairing = null // { until, proc, timer }
   let ticking = null // the pass that is running (a second ask gets the same one)
+  let stopped = false // the extension is switched off: no pass any more (a timer that is still waiting must not load a loopback again)
 
   const adapterName = async () => {
     if (boxName) return boxName
@@ -197,22 +200,36 @@ exports.activate = (host) => {
     },
   })
   let askedSources = ''
+  let generation = 0 // counts the changes of the sources: an answer that comes after one is for the old sources and is dropped
+  const retryAt = new Map() // key -> when a cover that could not be asked for is tried again
+  const RETRY_MS = 30000
   const lookupCover = (track) => {
     const key = coverKey(track)
     // (other sources or another order: what was found so far is asked for again)
     const sources = `${config.coverSources.join(',')}|${JSON.stringify(customRows)}`
     if (sources !== askedSources) {
       askedSources = sources
+      generation++
       covers.clear()
+      retryAt.clear()
     }
-    if (!config.coverLookup || !config.coverSources.length || covers.has(key) || !track.title) return
+    if (!config.coverLookup || !config.coverSources.length || covers.has(key) || !track.title || (retryAt.get(key) ?? 0) > clock()) return
     covers.set(key, '')
     if (covers.size > 100) covers.delete(covers.keys().next().value)
+    const mine = generation
+    const settle = (found) => {
+      if (mine !== generation) return
+      // (null: no source could be reached - not remembered as "no cover", asked again after a while, not at every pass)
+      if (found === null) {
+        covers.delete(key)
+        retryAt.set(key, clock() + RETRY_MS)
+        if (retryAt.size > 100) retryAt.delete(retryAt.keys().next().value)
+      } else covers.set(key, found)
+    }
     finder
       .find(track, config.coverSources)
-      // (null: no source could be reached - not remembered as "no cover", the next pass asks again)
-      .then((found) => (found === null ? covers.delete(key) : covers.set(key, found)))
-      .catch(() => covers.delete(key))
+      .then(settle)
+      .catch(() => settle(null))
   }
   const coverOf = (track) => covers.get(coverKey(track)) ?? ''
 
@@ -270,7 +287,7 @@ exports.activate = (host) => {
       log.warn(`[phone] ${String(err?.message ?? err)}`)
     }
   }
-  const tick = () => (ticking ??= pass().finally(() => (ticking = null)))
+  const tick = () => (stopped ? Promise.resolve() : (ticking ??= pass().finally(() => (ticking = null))))
 
   // ---- the queue of the phone ----------------------------------------------------------------------------------------------------
   // Only a BlueZ that browses the phone has it (its player then has the interface MediaFolder1): the answer says so with
@@ -403,7 +420,7 @@ exports.activate = (host) => {
       if (key === 'windstop') setTimeout(() => void tick(), 300)
       return sent.ok
     }
-    const method = KEYS[String(key)]
+    const method = Object.hasOwn(KEYS, String(key)) ? KEYS[String(key)] : null
     if (!method || !view.connected) return false
     const path = player(view.mac)
     if (!path) return false
@@ -449,6 +466,8 @@ exports.activate = (host) => {
       log.warn(`[phone] bluetoothctl: ${String(err?.message ?? err)}`)
       if (pairing?.proc === proc) stopPairing()
     })
+    // (a write to a bluetoothctl that has just ended is an error event of the pipe, not an exception: without a listener it would stop the server)
+    proc.stdin?.on?.('error', () => undefined)
     proc.on('exit', () => {
       if (pairing?.proc === proc) {
         clearTimeout(pairing.timer)
@@ -565,7 +584,6 @@ exports.activate = (host) => {
     const ok = await press(req.body?.key ?? req.query?.key)
     res.json({ ok })
   })
-  // the queue of the phone for the display's page
   // The user's own cover source: four fields (the form of the card "Cover-Quellen"). Only with the login.
   const COVER_LABELS = { name: 'Name', url: 'Adresse', image: 'Pfad zum Bild', host: 'Server der Bilder' }
   const COVER_ERRORS = {
@@ -602,8 +620,10 @@ exports.activate = (host) => {
       const built = coverlib.buildAllCustom(rows)
       if (built.problems.length) return res.json({ ok: false, message: COVER_ERRORS[built.problems[0].error] })
       try {
-        fs.mkdirSync(path.dirname(coverFile), { recursive: true })
-        fs.writeFileSync(coverFile, `${JSON.stringify(rows, null, 1)}\n`)
+        if (coverFile) {
+          fs.mkdirSync(path.dirname(coverFile), { recursive: true })
+          fs.writeFileSync(coverFile, `${JSON.stringify(rows, null, 1)}\n`)
+        }
       } catch (err) {
         log.warn?.(`phone: cover sources not saved: ${String(err?.message ?? err)}`)
         return res.json({ ok: false, message: 'Hat nicht geklappt' })
@@ -615,6 +635,7 @@ exports.activate = (host) => {
     },
     { session: true },
   )
+  // the queue of the phone for the display's page
   host.route('get', '/queue', async (_req, res) => res.json(await readQueue()))
 
   host.onSettings?.((settings) => {
@@ -631,6 +652,7 @@ exports.activate = (host) => {
     state: stateBody,
     // (the extension is switched off or removed: no loop, no open pairing)
     stop: async () => {
+      stopped = true
       clearInterval(timer)
       stopPairing()
       if (makeupKept.id >= 0) await pactl('set-sink-input-volume', String(makeupKept.id), '100%')

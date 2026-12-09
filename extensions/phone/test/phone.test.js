@@ -926,3 +926,72 @@ test('the own source of the card: form, saving, a wrong entry, a restart', async
   await home.part.stop()
   fs.rmSync(dir, { recursive: true, force: true })
 })
+
+test('review: a key named like a member of the language is no key, a path reads only own members', async () => {
+  const t = setup({ sources: SOURCES })
+  await t.part.tick()
+  for (const key of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) assert.equal((await t.call('post /key', { body: { key } })).out.ok, false)
+  assert.ok(!t.calls.some((c) => c[0] === 'busctl' && c.some((part) => typeof part !== 'string')))
+  assert.equal(covers.getPath({ a: { b: 1 } }, 'a.constructor.name'), undefined)
+  assert.equal(covers.getPath({ a: [{ b: 1 }] }, 'a.0.b'), 1)
+  assert.equal(covers.getPath({}, '__proto__'), undefined)
+  await t.part.stop()
+})
+
+test('review: a stopped extension runs no more passes (a late timer must not load a loopback again)', async () => {
+  const t = setup({ sources: SOURCES })
+  await t.part.tick()
+  await t.part.stop()
+  const before = t.calls.length
+  await t.part.tick()
+  assert.equal(t.calls.length, before)
+})
+
+test('review: a server that answers no (4xx) or with no JSON was reached - only a 5xx or no answer at all is asked for again', async () => {
+  const track = { artist: 'a', title: 'b' }
+  const status = (code) => covers.createCoverFinder({ request: async () => ({ ok: false, status: code, json: async () => ({}) }) })
+  assert.equal(await status(404).find(track, ['itunes']), '')
+  assert.equal(await status(410).find(track, ['itunes']), '')
+  assert.equal(await status(503).find(track, ['itunes']), null)
+  const html = covers.createCoverFinder({ request: async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token <') } }) })
+  assert.equal(await html.find(track, ['itunes']), '')
+})
+
+test('review: an answer is read in pieces and dropped when it grows past the limit, whatever the server said about its size', async () => {
+  const chunk = new Uint8Array(1000000).fill(32)
+  const stream = (count, tail) => {
+    let sent = 0
+    return { getReader: () => ({ read: async () => (sent < count ? ((sent += 1), { done: false, value: chunk }) : { done: true }), cancel: async () => { stream.cancelled = true } }), tail }
+  }
+  const big = covers.createCoverFinder({ request: async () => ({ ok: true, status: 200, headers: { get: () => null }, body: stream(30) }) })
+  assert.equal(await big.find({ artist: 'a', title: 'b' }, ['itunes']), null)
+  assert.equal(stream.cancelled, true)
+  const small = covers.createCoverFinder({
+    request: async () => {
+      const text = new TextEncoder().encode(JSON.stringify({ results: [{ artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/x/100x100bb.jpg' }] }))
+      let done = false
+      return { ok: true, status: 200, headers: { get: () => null }, body: { getReader: () => ({ read: async () => (done ? { done: true } : ((done = true), { done: false, value: text })), cancel: async () => undefined }) } }
+    },
+  })
+  assert.equal(await small.find({ artist: 'a', title: 'b' }, ['itunes']), 'https://is1-ssl.mzstatic.com/image/thumb/x/600x600bb.jpg')
+})
+
+test('review: more special IPv6 ranges are no public address', () => {
+  for (const address of ['fec0::1', '2002:7f00:1::1', '64:ff9b::7f00:1', 'ff02::1', 'fe80::1', '::1']) assert.equal(covers.isPublicAddress(address), false, address)
+  assert.equal(covers.isPublicAddress('2606:4700:4700::1111'), true)
+})
+
+test('review: a cover that could not be asked for (offline) is not asked for at every pass, only after a while', async () => {
+  const t = setup({ sources: SOURCES, settings: { coverSr: false, coverArd: false } })
+  t.state.answers = [['itunes.apple.com', 'fail']]
+  await t.part.tick()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  const asked = () => t.fetched.filter((u) => u.includes('itunes.apple.com')).length
+  assert.equal(asked(), 1)
+  for (let i = 0; i < 3; i++) {
+    await t.part.tick()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+  assert.equal(asked(), 1)
+  await t.part.stop()
+})

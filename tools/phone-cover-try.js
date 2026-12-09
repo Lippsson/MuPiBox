@@ -101,7 +101,7 @@ async function probe() {
   if (!url) throw new Error('the address needs a field that is empty: give --artist, --album or --title')
   const body = step.body ? covers.fillBody(step.body, track) : undefined
   console.log(`${step.method} ${url}${body ? `\nbody: ${JSON.stringify(body.variables ?? body)}` : ''}\n`)
-  const response = await fetch(url, { method: step.method, headers: { 'user-agent': 'MuPiBox', ...(step.headers ?? {}) }, body: body ? JSON.stringify(body) : undefined })
+  const response = await fetch(url, { method: step.method, headers: { 'user-agent': 'MuPiBox', ...(step.headers ?? {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(8000) })
   console.log(`answer: HTTP ${response.status}`)
   const json = await response.json().catch(() => null)
   if (!json) throw new Error('the answer is not JSON (the extension only reads JSON)')
