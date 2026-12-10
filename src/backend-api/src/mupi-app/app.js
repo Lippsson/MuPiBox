@@ -5171,9 +5171,9 @@ function fillTagRows(box, rows, redraw, tiles = false) {
 }
 
 // the services of the cover search, as their badge on a result
-const COVER_SOURCES = { itunes: 'iTunes', deezer: 'Deezer', spotify: 'Spotify' }
+const COVER_SOURCES = { itunes: 'iTunes', deezer: 'Deezer', spotify: 'Spotify', openlibrary: 'Open Library' }
 
-/* Choosing a cover: a search at iTunes, Deezer and Spotify or an own picture, for a folder of the SD card or an entry */
+/* Choosing a cover: a search at iTunes, Deezer, Spotify and Open Library or an own picture, for a folder of the SD card or an entry */
 
 // target: 'local:<path>' (the folder gets it as cover.jpg) or 'own:<name>' (stored among the own pictures, onDone gets
 // its address); query: the search it starts with, fallbacks: shorter ones when it finds nothing; current: the picture
@@ -5201,7 +5201,7 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
      ${onHide && hidden ? `<div class="cover-hidden"><p class="help" style="margin:0">Dieser Ordner wird gerade ohne Cover gezeigt.</p><button class="btn sm" id="cp-hide">Cover wieder zeigen</button></div>` : ''}
      ${onHide && !hidden && current ? `<div class="cover-hidden"><p class="help" style="margin:0">Lieber gar kein Bild? Die Bilder im Ordner bleiben dabei erhalten.</p><button class="btn sm" id="cp-hide">${icon('close', 16)}Kein Cover</button></div>` : ''}
      <form class="cover-search" id="cp-form"><div class="search">${icon('search')}<input class="input" id="cp-q" type="search" value="${esc(query)}" autocomplete="off" enterkeyhint="search" aria-label="Cover suchen"></div><button class="btn" type="submit">Suchen</button></form>
-     <p class="help" style="margin:0">Sucht bei iTunes, Deezer und Spotify – der Suchbegriff geht dafür an Apple, Deezer und Spotify.</p>
+     <p class="help" style="margin:0">Sucht bei iTunes, Deezer, Spotify und Open Library – der Suchbegriff geht dafür an Apple, Deezer, Spotify und die Internet Archive (Open Library).</p>
      <div class="covers cover-pick" id="cp-list"></div>
      <input type="file" id="cp-file" accept="image/*" hidden>
      <div class="btns cover-actions"><button class="btn" id="cp-own">${icon('image', 18)}Eigenes Bild</button>${reset ? `<button class="btn" id="cp-reset"${reset.off ? ' disabled' : ''}>${icon('undo', 18)}Cover des Mediums nehmen</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="cp-ok" disabled>Übernehmen</button></div>`,
@@ -5244,7 +5244,7 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
         results = r.ok ? (r.body?.results ?? []) : []
         if (chosen && !chosen.blob) chosen = null
         draw()
-        if (!r.ok) list.innerHTML = `<p class="help covers-empty">${r.status === 502 ? 'iTunes, Deezer und Spotify sind gerade nicht erreichbar.' : 'Die Suche hat nicht geklappt.'}</p>`
+        if (!r.ok) list.innerHTML = `<p class="help covers-empty">${r.status === 502 ? 'iTunes, Deezer, Spotify und Open Library sind gerade nicht erreichbar.' : 'Die Suche hat nicht geklappt.'}</p>`
       }
       $('#cp-form', sheet).onsubmit = (e) => {
         e.preventDefault()

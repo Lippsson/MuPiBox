@@ -4859,5 +4859,7 @@
  "Ein eigener API-Schlüssel (kostenlos, console.cloud.google.com, „Books API“ aktivieren) gibt der Box ein eigenes Kontingent. Leer lassen geht auch.",
  "Manche CDs tragen Albumname und Titel selbst (CD-Text). Die Box liest sie von der CD, ohne Internet. Hat die CD welche, fragt die Box keinen Dienst nach den Namen; nur ein fehlendes Cover wird noch gesucht.",
  "Dasselbe bei Google Books, wenn Open Library nichts findet. Google beantwortet Abfragen ohne eigenen Schlüssel derzeit nicht („Quota exceeded“): Google Books wird deshalb nur gefragt, wenn unten ein Schlüssel steht.",
- "Ein eigener API-Schlüssel (kostenlos, console.cloud.google.com, „Books API“ aktivieren) gibt der Box ein eigenes Kontingent. Ohne Schlüssel bleibt Google Books aus."
+ "Ein eigener API-Schlüssel (kostenlos, console.cloud.google.com, „Books API“ aktivieren) gibt der Box ein eigenes Kontingent. Ohne Schlüssel bleibt Google Books aus.",
+ "Sucht bei iTunes, Deezer, Spotify und Open Library – der Suchbegriff geht dafür an Apple, Deezer, Spotify und die Internet Archive (Open Library).",
+ "iTunes, Deezer, Spotify und Open Library sind gerade nicht erreichbar."
 ]
