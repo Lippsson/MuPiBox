@@ -371,11 +371,11 @@ function renderChrome(page) {
     (a) => `<button class="tab" data-go="${a.id}" ${a.id === tabArea ? 'aria-current="page"' : ''}><span class="pill">${icon(a.icon, 21)}</span><span>${a.title}</span></button>`,
   ).join('')
 
-  // (the settings pages of the installed extensions stand under "Erweiterungen" - with none installed that entry is a plain link to the
-  // page of the extensions; the page of the extension, or the extension a sub page belongs to, is marked)
+  // (a main entry opens its sub entries only while it or one of them is shown: the groups under Einstellungen, the settings pages of the
+  // installed extensions under Erweiterungen; the page of the extension, or the extension a sub page belongs to, is marked)
   const groups = area === 'einstellungen' ? state.schema.settingsGroups : []
   const extLinks = extPages.list.map((e) => state.pages.get(e.pageId)).filter(Boolean)
-  const subLinks = (a) => (a.id === 'einstellungen' ? groups : a.id === EXT_AREA.id ? extLinks : [])
+  const subLinks = (a) => (a.id === 'einstellungen' ? groups : a.id === EXT_AREA.id && area === EXT_AREA.id ? extLinks : [])
   const groupOf = (() => {
     let p = page
     while (p && p.parent && !p.parent.startsWith('g-') && p.parent !== 'einstellungen') p = state.pages.get(p.parent)
