@@ -4843,18 +4843,16 @@
  "Eine gemischte CD ist eingelegt, deren Datenspur vor den Musikstücken liegt – sie lässt sich nicht abspielen.",
  "MusicBrainz fragen",
  "MusicBrainz erkennt eine CD an ihrem Inhaltsverzeichnis, ohne Anmeldung. Es liefert auch das Cover.",
- "CD-Text lesen",
- "Manche CDs tragen Albumname und Titel selbst (CD-Text). Die Box liest sie von der CD, ohne Internet. Hat die CD welche, fragt die Box keinen Dienst im Internet.",
  "Cover bei Open Library suchen",
  "Cover bei Google Books suchen",
  "Dasselbe bei Google Books, wenn Open Library nichts findet. Ohne eigenen Schlüssel teilt sich die Box ein Tageskontingent mit allen, das oft aufgebraucht ist (die Abfrage ist dann ohne Wirkung).",
  "Google-Books-Schlüssel",
  "Ein eigener API-Schlüssel (kostenlos, console.cloud.google.com, „Books API“ aktivieren) gibt der Box ein eigenes Kontingent. Leer lassen geht auch.",
- "Manche CDs tragen Albumname und Titel selbst (CD-Text). Die Box liest sie von der CD, ohne Internet. Hat die CD welche, fragt die Box keinen Dienst nach den Namen; nur ein fehlendes Cover wird noch gesucht.",
  "Dasselbe bei Google Books, wenn Open Library nichts findet. Google beantwortet Abfragen ohne eigenen Schlüssel derzeit nicht („Quota exceeded“): Google Books wird deshalb nur gefragt, wenn unten ein Schlüssel steht.",
  "Ein eigener API-Schlüssel (kostenlos, console.cloud.google.com, „Books API“ aktivieren) gibt der Box ein eigenes Kontingent. Ohne Schlüssel bleibt Google Books aus.",
  "Sucht bei iTunes, Deezer, Spotify und Open Library – der Suchbegriff geht dafür an Apple, Deezer, Spotify und die Internet Archive (Open Library).",
  "iTunes, Deezer, Spotify und Open Library sind gerade nicht erreichbar.",
  "Hat der Name der CD kein Cover mitgebracht (CD-Text), sucht die Box es unter dem Albumnamen bei den Büchern von Open Library – gedacht für Hörbücher. Ohne Anmeldung.",
- "Bild hierher ziehen oder antippen"
+ "Bild hierher ziehen oder antippen",
+ "Die Box liest zuerst immer den CD-Text von der CD (Albumname und Titel, ohne Internet; manche CDs tragen ihn selbst). Hat die CD welche, fragt die Box keinen Dienst nach den Namen; nur ein fehlendes Cover wird noch gesucht. Ist die Suche im Internet an, fragt sie zusätzlich die Dienste unten."
 ]

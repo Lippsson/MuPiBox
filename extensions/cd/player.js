@@ -76,7 +76,6 @@ exports.activate = (host) => {
       token: String(host.settings.get('discogsToken', '')).trim(),
       googleKey: String(host.settings.get('googleBooksKey', '')).trim(),
       sources: {
-        cdtext: host.settings.get('lookupCdText', true) !== false,
         discogs: online,
         musicbrainz: online && host.settings.get('lookupMusicBrainz', true) !== false,
         openlibrary: online && host.settings.get('lookupOpenLibrary', true) !== false,
