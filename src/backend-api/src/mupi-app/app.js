@@ -34,11 +34,9 @@ const AREAS = [
   { id: 'bibliothek', title: 'Bibliothek', icon: 'lib' },
   { id: 'einstellungen', title: 'Einstellungen', icon: 'gear' },
 ]
-// (the side bar has one more entry: the extensions - their page, and under it the settings pages of the installed ones; the
+// (the side bar has one more entry: the extensions - their page (install, switch on and off, remove), and under it the settings pages of the installed ones; the
 // tab bar of a phone stays at five, a sixth label would not fit - there the extensions are a card of the settings page)
 const EXT_AREA = { id: 'erweiterungen', title: 'Erweiterungen', icon: 'plug' }
-// (the first entry under it, once an extension is installed: the page of the extensions - install, switch on and off, remove)
-const EXT_MANAGER = { id: 'erweiterungen', title: 'Extension Manager', icon: 'grid' }
 
 const state = {
   schema: null,
@@ -377,7 +375,7 @@ function renderChrome(page) {
   // page of the extensions; the page of the extension, or the extension a sub page belongs to, is marked)
   const groups = area === 'einstellungen' ? state.schema.settingsGroups : []
   const extLinks = extPages.list.map((e) => state.pages.get(e.pageId)).filter(Boolean)
-  const subLinks = (a) => (a.id === 'einstellungen' ? groups : a.id === EXT_AREA.id && extLinks.length ? [EXT_MANAGER, ...extLinks] : [])
+  const subLinks = (a) => (a.id === 'einstellungen' ? groups : a.id === EXT_AREA.id ? extLinks : [])
   const groupOf = (() => {
     let p = page
     while (p && p.parent && !p.parent.startsWith('g-') && p.parent !== 'einstellungen') p = state.pages.get(p.parent)
@@ -387,8 +385,8 @@ function renderChrome(page) {
   $('#sidebar').innerHTML = `
     <div class="brand-block">${LOGO}${versionBadge()}</div>
     ${[...AREAS, EXT_AREA].map(
-      (a) => `<button class="side-link" data-go="${a.id}" ${a.id === area && !((a.id === 'einstellungen' || a.id === EXT_AREA.id) && page.id !== a.id) && !(a.id === EXT_AREA.id && extLinks.length) ? 'aria-current="page"' : ''}>${icon(a.icon)}${a.title}</button>
-      ${subLinks(a).map((g) => `<button class="side-link sub" data-go="${g.id}" ${(g === EXT_MANAGER ? page.id === g.id : g.id === groupOf) ? 'aria-current="page"' : ''}>${icon(g.icon, 18)}${esc(g.title)}</button>`).join('')}`,
+      (a) => `<button class="side-link" data-go="${a.id}" ${a.id === area && !((a.id === 'einstellungen' || a.id === EXT_AREA.id) && page.id !== a.id) ? 'aria-current="page"' : ''}>${icon(a.icon)}${a.title}</button>
+      ${subLinks(a).map((g) => `<button class="side-link sub" data-go="${g.id}" ${g.id === groupOf ? 'aria-current="page"' : ''}>${icon(g.icon, 18)}${esc(g.title)}</button>`).join('')}`,
     ).join('')}`
   renderPageNav(page)
   for (const el of document.querySelectorAll('[data-go]')) el.onclick = () => go(el.dataset.go)
@@ -450,14 +448,14 @@ document.addEventListener('mupi-cards', () => {
 const EXT_GROUP = { id: 'g-ext', sections: [] }
 const groupNav = (g) =>
   g === EXT_GROUP
-    ? extPages.list.map((e) => e.pageId)
+    ? ['erweiterungen', ...extPages.list.map((e) => e.pageId)] // (the page of the extensions first, then the pages of the installed ones)
     : (g?.sections || []).flatMap((s) => (s.items || []).filter((i) => i.type === 'nav' && !extPages.adopted.has(i.target)).map((i) => i.target))
 // The settings group of a page: the one it belongs to, or - a page of another area - the one listing it (Spotify and
 // the NAS are pages of the library that Dienste lists too)
 function groupOf(page) {
   if (!page) return null
   // (the page of an extension: with the other extensions' pages - not its sub pages, which the list shows under it)
-  if (page.extId && page.parent === 'einstellungen') return EXT_GROUP
+  if ((page.extId && page.parent === 'einstellungen') || page.id === EXT_AREA.id) return EXT_GROUP
   if (page.parent?.startsWith('g-')) return state.pages.get(page.parent) ?? null
   return state.schema.pages.find((g) => g.id.startsWith('g-') && groupNav(g).includes(page.id)) ?? null
 }
@@ -468,7 +466,7 @@ function groupPages(page) {
   const g = groupOf(page)
   if (!g) return []
   const order = groupNav(g)
-  const listed = order.map((id) => state.pages.get(id)).filter((p) => p && (p.parent === g.id || !p.parent?.startsWith('g-')))
+  const listed = order.map((id) => state.pages.get(id)).filter((p) => p && (p.parent === g.id || g === EXT_GROUP || !p.parent?.startsWith('g-')))
   return [...listed, ...state.schema.pages.filter((p) => p.parent === g.id && !order.includes(p.id))]
 }
 
@@ -11693,7 +11691,7 @@ function mountTls(root, page) {
 /* Einstellungen › System: its pages in four groups, a short state beside some (version, health, update) */
 
 const SYS_GROUPS = [
-  ['Die Box', ['ueber', 'zustand', 'updates', 'erweiterungen', 'backup']],
+  ['Die Box', ['ueber', 'zustand', 'updates', 'backup']],
   ['Betrieb', ['neustart', 'protokolle', 'systemopt']],
   ['Für Fortgeschrittene', ['browser', 'experten']],
   ['Allgemein', ['sprache', 'rechtliches']],
@@ -13324,7 +13322,7 @@ function mountBackup(root) {
         // (the settings of extensions not installed here came back: installed again, they find them in place)
         const ext = Array.isArray(b.extensionsToInstall) ? b.extensionsToInstall.filter((x) => typeof x === 'string') : []
         $('#bk-text', root).textContent = ext.length
-          ? tr(`Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › System › Erweiterungen), ihre Einstellungen sind schon da: ${ext.join(', ')}`)
+          ? tr(`Eingespielt – die Box startet gleich neu. Danach diese Erweiterungen neu installieren (Einstellungen › Erweiterungen), ihre Einstellungen sind schon da: ${ext.join(', ')}`)
           : 'Eingespielt – die Box startet gleich neu.'
         return toast('Backup eingespielt – die Box startet neu')
       }
