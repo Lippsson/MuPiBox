@@ -18251,6 +18251,20 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       const shown = !only || only.is.includes(String(e.settings?.[only.key]))
       d.hidden = !on || !shown || (g ? !groupOn(g) : false)
     }
+    // (a field that depends on a switch that is itself hidden - by its own switch - is hidden as well: a key under "Google Books"
+    // under "im Internet suchen"; a chain is at most a few links long)
+    for (let pass = 0; pass < 4; pass++) {
+      let changed = false
+      for (const d of sheet.querySelectorAll('[data-xgroup][data-ext-dep]')) {
+        const name = d.dataset.extDep
+        if (!name || d.hidden || e.settingTypes?.[name] === 'gpio') continue
+        if (sheet.querySelector(`[data-xk="${CSS.escape(name)}"]`)?.closest('[data-xgroup]')?.hidden) {
+          d.hidden = true
+          changed = true
+        }
+      }
+      if (!changed) break
+    }
     // (hideIf: hidden while the field it names is shown and has one of the values - a field that is not there takes no part)
     for (const d of sheet.querySelectorAll('[data-xhide]')) {
       const hide = JSON.parse(d.dataset.xhide)
