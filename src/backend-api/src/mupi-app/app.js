@@ -4835,7 +4835,7 @@ async function openExtForm(item, state = null, box = null) {
   }
   draw(
     `${box ? '' : `<h2>${esc(tr(desc.title ?? ''))}</h2>`}
-     ${desc.message ? `<p class="help" style="margin:0">${esc(tr(desc.message))}</p>` : ''}
+     ${desc.message ? `<p class="help xf-message" style="margin:0">${esc(tr(desc.message))}</p>` : ''}
      <div class="xf-head">
        ${desc.image ? `<div class="xf-image"><button type="button" class="xf-cover" id="xf-image" aria-label="${esc(tr(desc.image.label ?? 'Cover'))}">${image ? `<img src="${esc(image)}" alt="">` : `<span class="xf-nocover">${icon('image', 32)}</span>`}<span class="xf-pen">${icon('edit', 16)}</span></button></div>` : ''}
        <div class="xf-fields">${desc.fields.map(fieldHtml).join('')}</div>
@@ -4901,6 +4901,35 @@ async function openExtForm(item, state = null, box = null) {
             onCancel: reopen({}),
           })
         }
+      }
+      // (a picture dragged from the computer onto the cover: squared as in the picker, given to the box and shown at once)
+      if (pick) {
+        const zone = pick.closest('.xf-image') ?? pick
+        const target = String(desc.image.picker?.target ?? 'own:cover')
+        pick.title = tr('Bild hierher ziehen oder antippen')
+        const hasFiles = (ev) => [...(ev.dataTransfer?.types ?? [])].includes('Files')
+        zone.addEventListener('dragover', (ev) => {
+          if (!hasFiles(ev)) return
+          ev.preventDefault()
+          ev.dataTransfer.dropEffect = 'copy'
+          zone.classList.add('xf-drop')
+        })
+        zone.addEventListener('dragleave', () => zone.classList.remove('xf-drop'))
+        zone.addEventListener('drop', async (ev) => {
+          if (!hasFiles(ev)) return
+          ev.preventDefault()
+          zone.classList.remove('xf-drop')
+          const file = [...(ev.dataTransfer.files ?? [])].find((f) => f.type.startsWith('image/'))
+          if (!file) return toast(tr('Das ist kein JPG- oder PNG-Bild.'), 'info')
+          const blob = await squareImage(file).catch(() => null)
+          if (!blob) return toast(tr(blob === null ? 'Das Bild ließ sich nicht öffnen.' : 'Das Bild ist zu klein (mindestens 200 × 200 px).'), 'info')
+          const r = await putCoverBlob(target, blob)
+          if (!r.ok) return toast(tr(coverApplyError(r)), 'info')
+          if (!box) close()
+          // (shown from the address the page itself is on: the box's own name for itself may not be known to this computer)
+          const shown = r.body?.url ? new URL(String(r.body.url), location.href).pathname : image
+          reopen({ image: shown, picked: String(r.body?.url ?? '') || picked })()
+        })
       }
       for (const button of sheet.querySelectorAll('[data-xflink]')) {
         button.onclick = async () => {
@@ -5183,18 +5212,7 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
   let finished = false // (done or hidden: onCancel is for a picker that was left without)
   let results = []
   let chosen = null // { i } of a result, or { blob, url } of an own picture
-  const coverError = (r) =>
-    ({
-      download_failed: 'Das Bild ließ sich nicht laden – bitte ein anderes nehmen.',
-      too_small: 'Das Bild ist zu klein (mindestens 200 × 200 px).',
-      not_an_image: 'Das ist kein JPG- oder PNG-Bild.',
-      too_large: 'Das Bild ist zu groß.',
-      item_not_found: 'Den Ordner gibt es nicht mehr.',
-      nas_denied: 'Die Box darf in diesen NAS-Ordner nicht schreiben – dem NAS-Konto der Box fehlt das Schreibrecht.',
-      nas_offline: 'Das NAS antwortet gerade nicht.',
-      nas_not_selected: 'Dieser NAS-Ordner ist nicht freigegeben.',
-      nas_failed: 'Das NAS hat das Bild nicht angenommen.',
-    })[r.body?.error] ?? 'Das hat nicht geklappt'
+  const coverError = coverApplyError
   openSheet(
     `<h2>Cover für „${esc(title)}“</h2>
      <div class="cover-now">${current ? `<span class="lib-thumb"><img src="${esc(current)}" alt=""></span>` : ''}<p class="help" style="margin:0">Ein Bild antippen und übernehmen – oder ein eigenes Bild vom Gerät nehmen. Es wird quadratisch zugeschnitten.</p></div>
@@ -5286,15 +5304,7 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
         ok.disabled = true
         ok.textContent = 'Wird übernommen …'
         const r = chosen.blob
-          ? await fetch(`${API}/cover-apply?target=${encodeURIComponent(target)}`, {
-              method: 'PUT',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/octet-stream', 'x-mupibox-csrf': state.csrf },
-              body: chosen.blob,
-            }).then(
-              async (x) => ({ ok: x.ok, status: x.status, body: await x.json().catch(() => ({})) }),
-              () => ({ ok: false, status: 0, body: {} }),
-            )
+          ? await putCoverBlob(target, chosen.blob)
           : await api(`${API}/cover-apply`, { method: 'POST', body: { target, image: results[chosen.i].image } })
         if (!r.ok) {
           ok.disabled = false
@@ -5320,6 +5330,33 @@ function openCoverPicker({ target, title, query, fallbacks, current, hidden = fa
 
 // "084 Das Zirkusfest" / "1 - Flucht in der Nacht" without the episode number (catalogs often name it otherwise)
 const withoutNumber = (name) => String(name).replace(/^\d{1,4}\s*(?:[-.:)_]\s*)?/, '').trim() || String(name)
+
+// What the box answered to a cover that could not be taken, as a sentence
+const coverApplyError = (r) =>
+  ({
+    download_failed: 'Das Bild ließ sich nicht laden – bitte ein anderes nehmen.',
+    too_small: 'Das Bild ist zu klein (mindestens 200 × 200 px).',
+    not_an_image: 'Das ist kein JPG- oder PNG-Bild.',
+    too_large: 'Das Bild ist zu groß.',
+    item_not_found: 'Den Ordner gibt es nicht mehr.',
+    nas_denied: 'Die Box darf in diesen NAS-Ordner nicht schreiben – dem NAS-Konto der Box fehlt das Schreibrecht.',
+    nas_offline: 'Das NAS antwortet gerade nicht.',
+    nas_not_selected: 'Dieser NAS-Ordner ist nicht freigegeben.',
+    nas_failed: 'Das NAS hat das Bild nicht angenommen.',
+  })[r.body?.error] ?? 'Das hat nicht geklappt'
+
+// An own picture (squareImage) given to the box as the cover of `target`: { ok, status, body }, body.url the box's address of it
+function putCoverBlob(target, blob) {
+  return fetch(`${API}/cover-apply?target=${encodeURIComponent(target)}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/octet-stream', 'x-mupibox-csrf': state.csrf },
+    body: blob,
+  }).then(
+    async (x) => ({ ok: x.ok, status: x.status, body: await x.json().catch(() => ({})) }),
+    () => ({ ok: false, status: 0, body: {} }),
+  )
+}
 
 // An own picture squared (the middle of it) and at most 1000 px, as JPEG; undefined when it is smaller than 200 px
 async function squareImage(file, max = 1000) {
@@ -18144,7 +18181,10 @@ function extFormHtml(e, fields, cards = false) {
       }
       const secret = type(it) === 'secret'
       const kind = secret ? 'password' : type(it) === 'number' ? 'number' : 'text'
-      return `<div class="field" data-ext-dep="${esc(it.dep ?? '')}"><label for="xk-${k}">${esc(it.label)}</label><input class="input" id="xk-${k}" type="${kind}" data-xk="${k}" data-secret="${secret}" value="${secret ? '' : esc(e.settings?.[it.key] ?? '')}" placeholder="${secret && e.settings?.[`${it.key}Set`] ? 'gespeichert' : ''}" ${NO_PW_MANAGER}>${help}</div>`
+      const textInput = `<input class="input" id="xk-${k}" type="${kind}" data-xk="${k}" data-secret="${secret}" value="${secret ? '' : esc(e.settings?.[it.key] ?? '')}" placeholder="${secret && e.settings?.[`${it.key}Set`] ? 'gespeichert' : ''}" ${NO_PW_MANAGER}>`
+      // (`saveBeside`: the field has its own button right of it, which saves this field only - and the page has no button for it)
+      const boxed = it.saveBeside === true ? `<div class="ext-input-save">${textInput}<button type="button" class="btn primary" data-xsavefield="${k}">${esc(tr('Speichern'))}</button></div>` : textInput
+      return `<div class="field" data-ext-dep="${esc(it.dep ?? '')}"><label for="xk-${k}">${esc(it.label)}</label>${boxed}${help}</div>`
   }
   // (cards: a heading with `card` starts a card of its own - the page of an extension with several readers shows each in one; the
   // "+" of a series stands between the cards, a card that is not there yet is hidden by extFormMount)
@@ -18181,7 +18221,7 @@ function extFormHtml(e, fields, cards = false) {
       return `${begin}${wrapOpen}${html}${cardMode && add ? closeCard() : ''}${add}`
     })
     .join('') + closeCard()
-  const hasText = fields.some((it) => type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list' && it.type !== 'checklist' && it.type !== 'preview')
+  const hasText = fields.some((it) => !it.saveBeside && type(it) !== 'boolean' && type(it) !== 'gpio' && !it.choices && it.type !== 'lookup' && it.type !== 'roster' && it.type !== 'heading' && it.type !== 'status' && it.type !== 'action' && it.type !== 'list' && it.type !== 'checklist' && it.type !== 'preview' && it.type !== 'form')
   return { form, hasText }
 }
 
@@ -18901,7 +18941,14 @@ function extFormMount(sheet, e, fields, saved, redraw) {
     if (item.type !== 'form') return
     // (an inline form lies in the card and loads itself)
     const inline = sheet.querySelector(`[data-xforminline="${index}"]`)
-    if (inline) return void openExtForm(item, null, inline)
+    if (inline) {
+      sheet.addEventListener('xsetting-saved', async () => {
+        const r = await api(item.form, { timeoutMs: 30000 })
+        const note = inline.querySelector('.xf-message')
+        if (note && r.ok && typeof r.body?.message === 'string') note.textContent = tr(r.body.message)
+      })
+      return void openExtForm(item, null, inline)
+    }
     const button = sheet.querySelector(`[data-xform="${index}"]`)
     if (!button) return
     button.onclick = async () => {
@@ -19157,8 +19204,37 @@ function extFormMount(sheet, e, fields, saved, redraw) {
         e.settings[key] = value
         for (const o of group.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b))
         dep()
+        // (a form of the page that tells what the choice changes - the format of a CD rip - says it anew)
+        sheet.dispatchEvent(new Event('xsetting-saved'))
       }
     }
+  }
+  // (a field with its own button beside it: only this field is saved, a secret is cleared and says "gespeichert" afterwards)
+  for (const button of sheet.querySelectorAll('[data-xsavefield]')) {
+    const key = button.dataset.xsavefield
+    const input = sheet.querySelector(`input.input[data-xk="${CSS.escape(key)}"]`)
+    if (!input) continue
+    const go = async () => {
+      const secret = input.dataset.secret === 'true'
+      const text = input.value.trim()
+      if (secret && !text) return toast('Bitte etwas eintragen', 'info')
+      button.disabled = true
+      const ok = await save({ [key]: input.type === 'number' ? Number(text) : text }, false)
+      button.disabled = false
+      if (!ok) return
+      if (secret) {
+        input.value = ''
+        input.placeholder = 'gespeichert'
+        e.settings[`${key}Set`] = true
+      } else e.settings[key] = input.type === 'number' ? Number(text) : text
+      dep()
+    }
+    button.onclick = go
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' || ev.isComposing) return
+      ev.preventDefault()
+      void go()
+    })
   }
   const saveButton = sheet.querySelector('[data-xsave]')
   if (saveButton) {

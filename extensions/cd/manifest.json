@@ -126,12 +126,14 @@
       },
       {
         "key": "googleBooksKey",
+        "saveBeside": true,
         "label": "Google-Books-Schlüssel",
         "dep": "lookupGoogleBooks",
         "help": "Ein eigener API-Schlüssel (kostenlos, console.cloud.google.com, „Books API“ aktivieren) gibt der Box ein eigenes Kontingent. Ohne Schlüssel bleibt Google Books aus."
       },
       {
         "key": "discogsToken",
+        "saveBeside": true,
         "label": "Discogs-Token",
         "dep": "cdLookup",
         "help": "Discogs lässt nur Angemeldete suchen und findet eine CD nur über den Strichcode, den manche CDs mitbringen. Den Token erzeugst du auf discogs.com unter Settings › Developers › „Generate new token“. Ohne Token oder wenn Discogs nichts findet, fragt die Box MusicBrainz – das erkennt eine CD an ihrem Inhaltsverzeichnis."

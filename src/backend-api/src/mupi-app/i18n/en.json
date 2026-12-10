@@ -5008,5 +5008,6 @@
  "Ein eigener API-Schlüssel (kostenlos, console.cloud.google.com, „Books API“ aktivieren) gibt der Box ein eigenes Kontingent. Ohne Schlüssel bleibt Google Books aus.": "An API key of your own (free, console.cloud.google.com, enable the \"Books API\") gives the box an allowance of its own. Without a key Google Books stays off.",
  "Sucht bei iTunes, Deezer, Spotify und Open Library – der Suchbegriff geht dafür an Apple, Deezer, Spotify und die Internet Archive (Open Library).": "Searches iTunes, Deezer, Spotify and Open Library – the search term goes to Apple, Deezer, Spotify and the Internet Archive (Open Library) for this.",
  "iTunes, Deezer, Spotify und Open Library sind gerade nicht erreichbar.": "iTunes, Deezer, Spotify and Open Library cannot be reached at the moment.",
- "Hat der Name der CD kein Cover mitgebracht (CD-Text), sucht die Box es unter dem Albumnamen bei den Büchern von Open Library – gedacht für Hörbücher. Ohne Anmeldung.": "If the names of the CD came without a cover (CD-Text), the box looks for one under the album name among the books of Open Library – meant for audiobooks. No sign-in."
+ "Hat der Name der CD kein Cover mitgebracht (CD-Text), sucht die Box es unter dem Albumnamen bei den Büchern von Open Library – gedacht für Hörbücher. Ohne Anmeldung.": "If the names of the CD came without a cover (CD-Text), the box looks for one under the album name among the books of Open Library – meant for audiobooks. No sign-in.",
+ "Bild hierher ziehen oder antippen": "Drag a picture here or tap"
 }
