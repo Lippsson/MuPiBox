@@ -28,19 +28,41 @@ out = {"drive": {1: "none", 2: "open", 3: "notready", 4: "ok"}.get(status, "erro
 if full and status == 4:
     disc = fcntl.ioctl(fd, 0x5327, 0)
     out["disc"] = "audio" if disc == 100 else "mixed" if disc == 105 else "data" if 101 <= disc <= 104 else "unknown"
-    if out["disc"] == "audio":
+    # one entry of the table of contents: (is it a data track, where it starts)
+    def entry(track):
+        buf = bytearray(12)
+        buf[0] = track
+        buf[2] = 1  # CDROM_LBA
+        got = fcntl.ioctl(fd, 0x5306, bytes(buf))
+        return bool((got[1] >> 4) & 4), struct.unpack_from("<i", got, 4)[0]
+    if out["disc"] in ("audio", "mixed"):
         hdr = fcntl.ioctl(fd, 0x5305, bytes(2))
-        out["first"], out["last"] = hdr[0], hdr[1]
-        out["tracks"] = hdr[1] - hdr[0] + 1
+        first, last = hdr[0], hdr[1]
+        out["extra"] = False
+        if out["disc"] == "mixed":
+            # an enhanced CD ("CD Extra"): the audio tracks first, then data tracks - the audio part plays and rips like an audio CD
+            # (a data track in front of the audio ones is not handled)
+            try:
+                audio = 0
+                while first + audio <= last and not entry(first + audio)[0]:
+                    audio += 1
+                if audio > 0 and all(entry(t)[0] for t in range(first + audio, last + 1)):
+                    out["disc"], out["extra"], last = "audio", True, first + audio - 1
+            except OSError:
+                pass
+    if out["disc"] == "audio":
+        out["first"], out["last"] = first, last
+        out["tracks"] = last - first + 1
         # where each track starts (seconds from the start of the first track; the last entry is the end of the disc) -
         # mpv plays the disc as one file with a chapter per track and tells the time of the whole disc
-        def lba(track):
-            buf = bytearray(12)
-            buf[0] = track
-            buf[2] = 1  # CDROM_LBA
-            return struct.unpack_from("<i", fcntl.ioctl(fd, 0x5306, bytes(buf)), 4)[0]
         try:
-            marks = [lba(t) for t in range(hdr[0], hdr[1] + 1)] + [lba(0xAA)]
+            marks = [entry(t)[1] for t in range(first, last + 1)]
+            end = entry(0xAA)[1]
+            if out["extra"]:
+                # the audio ends 11400 sectors (the gap of the second session) before the first data track starts
+                data = entry(last + 1)[1]
+                end = data - 11400 if data - 11400 > marks[-1] else data
+            marks.append(end)
             out["starts"] = [round((m - marks[0]) / 75.0, 3) for m in marks]
             out["lbas"] = marks  # (for the disc's id: musicbrainz, see cd-lookup.js)
         except OSError:
@@ -192,6 +214,7 @@ function createCdWatcher({ probe = (full) => probeDevice(DEVICE, full), onChange
             ...(Array.isArray(full.starts) ? { starts: full.starts } : {}),
             ...(Array.isArray(full.lbas) ? { lbas: full.lbas, first: full.first } : {}),
             ...(full.mcn ? { mcn: full.mcn } : {}),
+            ...(full.extra ? { extra: true } : {}), // an enhanced CD: its data tracks come after the audio ones and are not played
           })
         } else if (full.drive === 'ok') {
           // a data disc, a blank one: nothing this player plays (it is asked again only when the disc is changed)

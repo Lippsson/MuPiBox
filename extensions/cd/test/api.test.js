@@ -103,3 +103,10 @@ test('the status box: no drive, no disc, an audio CD, a data disc, a drive that 
   assert.equal(audio[1].value, 'Audio-CD geladen: 12 Titel (Abba – Arrival)')
   assert.match((await rows({ driveState: 'ok', present: false, disc: 'data' }))[1].value, /Daten-CD/)
 })
+
+test('the status box: an enhanced CD counts its audio tracks and says its data track is left out', async () => {
+  const rows = (await setup({ player: { '/info': { driveState: 'ok', present: true, tracks: 16, extra: true } } }).call('get /drivestatus')).rows
+  assert.equal(rows[1].value, 'Audio-CD geladen: 16 Titel – die Datenspur der CD wird übersprungen')
+  const mixed = (await setup({ player: { '/info': { driveState: 'ok', present: false, disc: 'mixed' } } }).call('get /drivestatus')).rows
+  assert.match(mixed[1].value, /Datenspur vor den Musikstücken/)
+})

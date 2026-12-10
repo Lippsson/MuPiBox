@@ -44,9 +44,9 @@ function driveRows(info) {
   else if (state === 'notready') rows.push({ label: 'CD', value: 'Das Laufwerk liest die CD …' })
   else if (info.present) {
     const name = [info.info?.artist, info.info?.album].filter(Boolean).join(' – ')
-    rows.push({ label: 'CD', value: `Audio-CD geladen: ${info.tracks} Titel${name ? ` (${name})` : ''}`, tone: 'ok' })
+    rows.push({ label: 'CD', value: `Audio-CD geladen: ${info.tracks} Titel${name ? ` (${name})` : ''}${info.extra ? ' – die Datenspur der CD wird übersprungen' : ''}`, tone: 'ok' })
   } else if (info.disc === 'data') rows.push({ label: 'CD', value: 'Eine Daten-CD ist eingelegt – keine Audio-CD, sie lässt sich nicht abspielen.', tone: 'warn' })
-  else if (info.disc === 'mixed') rows.push({ label: 'CD', value: 'Eine gemischte CD ist eingelegt – sie lässt sich nicht abspielen.', tone: 'warn' })
+  else if (info.disc === 'mixed') rows.push({ label: 'CD', value: 'Eine gemischte CD ist eingelegt, deren Datenspur vor den Musikstücken liegt – sie lässt sich nicht abspielen.', tone: 'warn' })
   else rows.push({ label: 'CD', value: 'Eine CD ist eingelegt, sie wird gelesen …' })
   return rows
 }

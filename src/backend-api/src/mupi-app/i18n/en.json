@@ -4992,5 +4992,6 @@
  "Das Laufwerk liest die CD …": "The drive is reading the CD …",
  "Eine Daten-CD ist eingelegt – keine Audio-CD, sie lässt sich nicht abspielen.": "A data CD is inserted – not an audio CD, it cannot be played.",
  "Eine gemischte CD ist eingelegt – sie lässt sich nicht abspielen.": "A mixed-mode CD is inserted – it cannot be played.",
- "Eine CD ist eingelegt, sie wird gelesen …": "A CD is inserted, it is being read …"
+ "Eine CD ist eingelegt, sie wird gelesen …": "A CD is inserted, it is being read …",
+ "Eine gemischte CD ist eingelegt, deren Datenspur vor den Musikstücken liegt – sie lässt sich nicht abspielen.": "A mixed-mode CD is inserted whose data track comes before the music – it cannot be played."
 }

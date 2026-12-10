@@ -4839,5 +4839,6 @@
  "Das Laufwerk liest die CD …",
  "Eine Daten-CD ist eingelegt – keine Audio-CD, sie lässt sich nicht abspielen.",
  "Eine gemischte CD ist eingelegt – sie lässt sich nicht abspielen.",
- "Eine CD ist eingelegt, sie wird gelesen …"
+ "Eine CD ist eingelegt, sie wird gelesen …",
+ "Eine gemischte CD ist eingelegt, deren Datenspur vor den Musikstücken liegt – sie lässt sich nicht abspielen."
 ]
