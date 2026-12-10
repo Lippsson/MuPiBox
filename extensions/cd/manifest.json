@@ -22,10 +22,6 @@
       "type": "boolean",
       "default": true
     },
-    "lookupGnudb": {
-      "type": "boolean",
-      "default": false
-    },
     "lookupOpenLibrary": {
       "type": "boolean",
       "default": true
@@ -37,11 +33,6 @@
     "googleBooksKey": {
       "type": "secret",
       "pattern": "^[A-Za-z0-9_-]{0,80}$"
-    },
-    "gnudbEmail": {
-      "type": "string",
-      "default": "",
-      "pattern": "^(.{1,64}@.{1,100})?$"
     },
     "discogsToken": {
       "type": "secret",
@@ -122,22 +113,10 @@
         "help": "MusicBrainz erkennt eine CD an ihrem Inhaltsverzeichnis, ohne Anmeldung. Es liefert auch das Cover."
       },
       {
-        "key": "lookupGnudb",
-        "label": "GnuDB fragen",
-        "dep": "cdLookup",
-        "help": "GnuDB (der Nachfolger von FreeDB) kennt viele CDs, die MusicBrainz nicht hat, und liefert die Titelnamen, aber kein Cover. Es antwortet langsam (etwa zehn Sekunden) und nimmt nur Programme an, die bei GnuDB angemeldet sind. MuPiBox ist dort noch nicht angemeldet: GnuDB antwortet derzeit mit „Unknown application“, die Abfrage ist also ohne Wirkung."
-      },
-      {
-        "key": "gnudbEmail",
-        "label": "E-Mail-Adresse für GnuDB",
-        "dep": "lookupGnudb",
-        "help": "GnuDB beantwortet nur Programme, die sich vorstellen. Die Adresse wird bei jeder Frage an GnuDB mitgeschickt (als Absender, so wie es das CDDB-Protokoll vorsieht), sonst nirgends. Ohne Adresse wird GnuDB nicht gefragt."
-      },
-      {
         "key": "lookupOpenLibrary",
         "label": "Cover bei Open Library suchen",
         "dep": "cdLookup",
-        "help": "Hat der Name der CD kein Cover mitgebracht (CD-Text, GnuDB), sucht die Box es unter dem Albumnamen bei den Büchern von Open Library – gedacht für Hörbücher. Ohne Anmeldung."
+        "help": "Hat der Name der CD kein Cover mitgebracht (CD-Text), sucht die Box es unter dem Albumnamen bei den Büchern von Open Library – gedacht für Hörbücher. Ohne Anmeldung."
       },
       {
         "key": "lookupGoogleBooks",
@@ -155,7 +134,7 @@
         "key": "discogsToken",
         "label": "Discogs-Token",
         "dep": "cdLookup",
-        "help": "Discogs lässt nur Angemeldete suchen und findet eine CD nur über den Strichcode, den manche CDs mitbringen. Den Token erzeugst du auf discogs.com unter Settings › Developers › „Generate new token“. Ohne Token oder wenn Discogs nichts findet, fragt die Box MusicBrainz und GnuDB – das erkennt eine CD an ihrem Inhaltsverzeichnis."
+        "help": "Discogs lässt nur Angemeldete suchen und findet eine CD nur über den Strichcode, den manche CDs mitbringen. Den Token erzeugst du auf discogs.com unter Settings › Developers › „Generate new token“. Ohne Token oder wenn Discogs nichts findet, fragt die Box MusicBrainz – das erkennt eine CD an ihrem Inhaltsverzeichnis."
       },
       {
         "type": "heading",

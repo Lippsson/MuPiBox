@@ -1,7 +1,7 @@
 // The CD drive, player side. An audio CD in the USB drive plays like a local album of a folder that does not exist
 // (`_audio_cd_`): the display's player page, the track list, next / previous, a tap on a track, shuffle and repeat work as for any
 // album, because the player asks this extension where the folder is a provider's (host.albums). Besides: the drive is watched
-// (cd-drive.js), what the internet knows of the disc is looked up (cd-lookup.js: Discogs, then MusicBrainz, then GnuDB; first the disc's own CD-TEXT), the disc stops
+// (cd-drive.js), what the internet knows of the disc is looked up (cd-lookup.js: Discogs, then MusicBrainz; first the disc's own CD-TEXT), the disc stops
 // spinning when it is stopped, and the tray opens from the display's eject button.
 
 const fs = require('node:fs')
@@ -74,13 +74,11 @@ exports.activate = (host) => {
     if (Date.now() - (misses.get(key) ?? 0) < MISS_MS) return
     const found = await lookupDisc(disc, {
       token: String(host.settings.get('discogsToken', '')).trim(),
-      email: String(host.settings.get('gnudbEmail', '')).trim(),
       googleKey: String(host.settings.get('googleBooksKey', '')).trim(),
       sources: {
         cdtext: host.settings.get('lookupCdText', true) !== false,
         discogs: online,
         musicbrainz: online && host.settings.get('lookupMusicBrainz', true) !== false,
-        gnudb: online && host.settings.get('lookupGnudb', true) !== false,
         openlibrary: online && host.settings.get('lookupOpenLibrary', true) !== false,
         googlebooks: online && host.settings.get('lookupGoogleBooks', true) !== false,
       },

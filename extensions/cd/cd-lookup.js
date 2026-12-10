@@ -1,6 +1,6 @@
 // Who is this CD? The names of the tracks and the cover for an audio CD in the drive, from the internet.
 //
-// Order: CD-TEXT first (the names the disc carries itself: no internet, read by cd-drive.js), then Discogs, MusicBrainz and GnuDB
+// Order: CD-TEXT first (the names the disc carries itself: no internet, read by cd-drive.js), then Discogs and MusicBrainz
 // (each can be switched off). A disc with CD-TEXT is done with that - the internet is asked only when the disc has none.
 //  - Discogs cannot be asked by the disc's table of contents (its API searches by text and by barcode only, and only with
 //    an access token of the user's own). So it is asked with the barcode the disc carries (the media catalog number,
@@ -8,8 +8,6 @@
 //    about the same lengths). No token, no barcode, nothing found, or no fit: the next one.
 //  - MusicBrainz knows the disc by its id (made from the table of contents: exact), or by a likeness of the table of
 //    contents. The cover comes from the Cover Art Archive.
-//  - GnuDB (the successor of FreeDB, the CDDB protocol over HTTP) knows the disc by its CDDB id, also made from the table of
-//    contents. It has the names of the tracks and no cover; a hit counts when it has as many tracks as the disc.
 // Pure logic over `fetch` (passed in), so it runs in a test without the internet.
 
 const { createHash } = require('node:crypto')
@@ -42,19 +40,6 @@ function trackSeconds(lbas) {
   return lbas.slice(0, -1).map((start, i) => (lbas[i + 1] - start) / 75)
 }
 
-/**
- * The CDDB disc id of FreeDB and GnuDB: 8 hex digits - a checksum of the track starts in whole seconds (the digits added up, with the
- * 2 seconds of lead-in), the playing time and the number of tracks. `lbas` as above (the end of the disc last).
- */
-function cddbDiscId(first, last, lbas) {
-  const count = last - first + 1
-  const seconds = (lba) => Math.floor((lba + 150) / 75)
-  const digits = (n) => String(n).split('').reduce((sum, d) => sum + Number(d), 0)
-  const checksum = lbas.slice(0, count).reduce((sum, lba) => sum + digits(seconds(lba)), 0)
-  const total = seconds(lbas[count]) - seconds(lbas[0])
-  return ((checksum % 255) * 16777216 + total * 256 + count).toString(16).padStart(8, '0')
-}
-
 /** What the disc's own CD-TEXT says ({ album, artist, titles, artists } as cd-drive.js reads it): the info, or null when there is nothing. */
 function fromCdText(cdtext, count) {
   const text = (value) => String(value ?? '').trim()
@@ -77,7 +62,7 @@ function fromCdText(cdtext, count) {
   }
 }
 
-// ---------- covers from the book catalogues (for a disc whose names came without a picture: CD-TEXT, GnuDB) ----------
+// ---------- covers from the book catalogues (for a disc whose names came without a picture: CD-TEXT) ----------
 
 /** The name of the album as a book title: "Den hemliga koden CD 1" -> "Den hemliga koden" (a disc number is no part of the title). */
 function bookTitle(album) {
@@ -241,120 +226,24 @@ async function lookupMusicBrainz({ first, last, lbas }, fetchImpl) {
   return null
 }
 
-// The address of GnuDB's CDDB server (the protocol is plain text over HTTP, the answers come as lines). It answers slowly (about
-// ten seconds) and only to a client that says who it is: "hello=user+host+client+version". It refuses a program that is not
-// registered with it ("500 Unknown application / developer email for MuPiBox 1" - tried with the owner's own address in the hello:
-// the address alone does not do it, the program has to be registered at gnudb.org). So the hello carries the e-mail address entered
-// for it (user@host -> user+host), without one GnuDB is not asked, and a refusal is remembered: it is not asked again until the
-// server restarts (each question would cost ten seconds for nothing).
-const GNUDB_URL = 'http://gnudb.gnudb.org/~cddb/cddb.cgi'
-const GNUDB_TIMEOUT_MS = 40000
-let gnudbRefused = false
-const EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,100}\.[A-Za-z]{2,}$/
-
-/** The hello of GnuDB for an e-mail address ("user+host+MuPiBox+1"); null for an address that is none. */
-function gnudbHello(email) {
-  const address = String(email ?? '').trim()
-  if (!EMAIL.test(address)) return null
-  const [user, host] = address.split('@')
-  return `${encodeURIComponent(user)}+${encodeURIComponent(host)}+MuPiBox+1`
-}
-
-async function getText(fetchImpl, url) {
-  const res = await request(fetchImpl, url, { headers: { 'User-Agent': USER_AGENT } }, GNUDB_TIMEOUT_MS)
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
-  return res.text()
-}
-
-/** The lines of a CDDB answer: `code` of the first line and the lines after it up to the final ".". */
-function cddbAnswer(text) {
-  const lines = String(text ?? '').replace(/\r/g, '').split('\n')
-  const code = Number(/^(\d{3})/.exec(lines[0] ?? '')?.[1])
-  const body = []
-  for (const line of lines.slice(1)) {
-    if (line === '.') break
-    body.push(line)
-  }
-  return { code, head: lines[0] ?? '', body }
-}
-
-/** The entry of a CDDB "read" (xmcd): the lines KEY=value, a long value split over several lines with the same key. */
-function parseXmcd(lines, count) {
-  const values = new Map()
-  for (const line of lines) {
-    const m = /^(DTITLE|DYEAR|DGENRE|TTITLE\d+)=(.*)$/.exec(line)
-    if (m) values.set(m[1], (values.get(m[1]) ?? '') + m[2])
-  }
-  const heading = (values.get('DTITLE') ?? '').trim()
-  const cut = heading.indexOf(' / ')
-  const artist = cut >= 0 ? heading.slice(0, cut).trim() : ''
-  const album = (cut >= 0 ? heading.slice(cut + 3) : heading).trim()
-  // (a disc of several artists names them in the titles: "Artist / Title")
-  const several = /^(various|verschiedene|v\.?\s?a\.?)/i.test(artist)
-  const tracks = []
-  for (let i = 0; i < count; i++) {
-    const title = (values.get(`TTITLE${i}`) ?? '').trim()
-    const at = several ? title.indexOf(' / ') : -1
-    tracks.push(at > 0 ? { position: i + 1, title: title.slice(at + 3).trim(), artist: title.slice(0, at).trim() } : { position: i + 1, title })
-  }
-  return { artist, album, year: yearOf(values.get('DYEAR')), genre: capitalized((values.get('DGENRE') ?? '').trim()), tracks, hasTitles: tracks.every((t, i) => values.has(`TTITLE${i}`)) && tracks.some((t) => t.title) }
-}
-
-/** GnuDB by the CDDB id; null when it does not know the disc or has no entry with the names of as many tracks as the disc has. */
-async function lookupGnudb({ first, last, lbas }, fetchImpl, email = '') {
-  const hello = gnudbHello(email)
-  if (!hello || gnudbRefused) return null
-  const count = last - first + 1
-  const id = cddbDiscId(first, last, lbas)
-  const frames = lbas.slice(0, count).map((l) => l + 150)
-  const seconds = Math.floor((lbas[count] + 150) / 75)
-  const ask = (command) => `${GNUDB_URL}?cmd=${command.replace(/ /g, '+')}&hello=${hello}&proto=6`
-  const found = cddbAnswer(await getText(fetchImpl, ask(`cddb query ${id} ${count} ${frames.join(' ')} ${seconds}`)))
-  // 200: one match in the first line; 210 / 211: a list of exact / near matches (category, id, "Artist / Title"); 202: none
-  let hits = []
-  if (found.code === 200) hits = [found.head.replace(/^200\s+/, '')]
-  else if (found.code === 210 || found.code === 211) hits = found.body.filter(Boolean)
-  else if (found.code >= 400) throw new Error(found.head.slice(0, 160))
-  // (a 210 whose only line is an error, as for a client it does not know: not a hit)
-  hits = hits.filter((hit) => /^[a-z]+ [0-9a-f]{8}( |$)/.test(hit))
-  for (const hit of hits.slice(0, 3)) {
-    const [category, discId, ...title] = hit.split(/\s+/)
-    // (GnuDB turns away a client it does not know with a "hit" whose title is the error: "500 Unknown application ...")
-    if (/^[45]\d\d$/.test(title[0] ?? '')) {
-      gnudbRefused = /unknown application/i.test(title.join(' '))
-      throw new Error(title.join(' ').slice(0, 160))
-    }
-    if (!/^[a-z]+$/.test(category ?? '') || !/^[0-9a-f]{8}$/.test(discId ?? '')) continue
-    const entry = cddbAnswer(await getText(fetchImpl, ask(`cddb read ${category} ${discId}`)))
-    if (entry.code !== 210) continue
-    const disc = parseXmcd(entry.body, count)
-    if (!disc.hasTitles || !disc.album) continue
-    return { source: 'gnudb', artist: disc.artist, album: disc.album, year: disc.year, genre: disc.genre, tracks: disc.tracks, coverUrl: null, coverHeaders: {} }
-  }
-  return null
-}
-
 /**
- * Discogs first, then MusicBrainz, then GnuDB. A failure of one (no internet, a refused token) is no reason to skip the other.
- * `disc`: { first, last, lbas, barcode?, cdtext? }; `token`: the Discogs token or ''; `sources`: { cdtext, discogs, musicbrainz, gnudb } - false
- * switches one off;
- * `email`: the address GnuDB is told (see above); `googleKey`: the key for Google Books (optional). `sources` also has { openlibrary, googlebooks }
- * for the covers.
+ * Discogs first, then MusicBrainz. A failure of one (no internet, a refused token) is no reason to skip the other.
+ * `disc`: { first, last, lbas, barcode?, cdtext? }; `token`: the Discogs token or ''; `sources`: { cdtext, discogs, musicbrainz, openlibrary,
+ * googlebooks } - false switches one off (the last two are for the covers); `googleKey`: the key for Google Books (optional).
  * Resolves to the info or null; never rejects.
  */
-async function lookupDisc(disc, { token = '', sources = {}, email = '', googleKey = '', fetchImpl = fetch, log = () => {} } = {}) {
+async function lookupDisc(disc, { token = '', sources = {}, googleKey = '', fetchImpl = fetch, log = () => {} } = {}) {
   if (!Array.isArray(disc?.lbas) || disc.lbas.length < 2) return null
   for (const [name, ask] of [
     ...(sources.cdtext === false ? [] : [['CD-Text', async () => fromCdText(disc.cdtext, disc.last - disc.first + 1)]]),
     ...(sources.discogs === false ? [] : [['Discogs', () => lookupDiscogs({ barcode: disc.barcode, token, lbas: disc.lbas }, fetchImpl)]]),
     ...(sources.musicbrainz === false ? [] : [['MusicBrainz', () => lookupMusicBrainz(disc, fetchImpl)]]),
-    ...(sources.gnudb === false ? [] : [['GnuDB', () => lookupGnudb(disc, fetchImpl, email)]]),
   ]) {
     try {
       const info = await ask()
       if (info) {
         log(`${name}: ${info.artist} - ${info.album}`)
-        // names without a picture (CD-TEXT, GnuDB, a MusicBrainz release without one): the book catalogues may have it
+        // names without a picture (CD-TEXT, a MusicBrainz release without one): the book catalogues may have it
         if (!info.coverUrl && info.album) {
           const coverUrl = await lookupCover(info, { sources, googleKey, fetchImpl, log })
           if (coverUrl) return { ...info, coverUrl, coverHeaders: {} }
@@ -383,4 +272,4 @@ async function downloadCover(info, fetchImpl = fetch) {
   }
 }
 
-module.exports = { bookTitle, lookupCover, _forgetRefusal: () => (gnudbRefused = false), fromCdText, gnudbHello, cddbDiscId, parseXmcd, lookupGnudb, musicBrainzDiscId, musicBrainzToc, trackSeconds, fitsDisc, discogsSeconds, lookupDiscogs, lookupMusicBrainz, lookupDisc, downloadCover }
+module.exports = { bookTitle, lookupCover, fromCdText, musicBrainzDiscId, musicBrainzToc, trackSeconds, fitsDisc, discogsSeconds, lookupDiscogs, lookupMusicBrainz, lookupDisc, downloadCover }

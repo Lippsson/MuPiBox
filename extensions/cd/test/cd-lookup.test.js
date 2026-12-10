@@ -144,94 +144,6 @@ test('a cover: only a picture, never anything else', async () => {
   assert.equal(await L.downloadCover({ coverUrl: 'https://x' }, async () => { throw new Error('offline') }), null)
 })
 
-// ---------- GnuDB (CDDB over HTTP) ----------
-
-const text = (body, status = 200) => ({ ok: status < 400, status, text: async () => body })
-const xmcd = (count = 12, extra = []) => [
-  '210 rock 0a0b0c0d CD database entry follows (until terminating `.\')',
-  '# xmcd',
-  'DTITLE=Nirvana / Nevermind',
-  'DYEAR=1991',
-  'DGENRE=rock',
-  ...Array.from({ length: count }, (_, i) => `TTITLE${i}=Song ${i + 1}`),
-  ...extra,
-  '.',
-].join('\r\n')
-
-test('the CDDB disc id: checksum of the seconds, playing time and track count (as the spec has it)', () => {
-  assert.equal(L.cddbDiscId(1, 12, lbas), 'a70de90c')
-})
-
-test('the hello of GnuDB comes from the e-mail address; a text that is none gives nothing', () => {
-  assert.equal(L.gnudbHello('jan.doe@example.org'), 'jan.doe+example.org+MuPiBox+1')
-  assert.equal(L.gnudbHello(' x@y.de '), 'x+y.de+MuPiBox+1')
-  for (const bad of ['', 'no-at-sign', 'a@b', 'a b@c.de', undefined]) assert.equal(L.gnudbHello(bad), null)
-})
-
-test('GnuDB: an exact match is read and gives artist, album, year, genre and the titles', async () => {
-  const { fetchImpl, asked } = pretendInternet([
-    ['http://gnudb.gnudb.org/~cddb/cddb.cgi?cmd=cddb+query+a70de90c+12+150+', () => text('200 rock 0a0b0c0d Nirvana / Nevermind\r\n')],
-    ['http://gnudb.gnudb.org/~cddb/cddb.cgi?cmd=cddb+read+rock+0a0b0c0d', () => text(xmcd())],
-  ])
-  const found = await L.lookupGnudb(disc, fetchImpl, 'jan@example.org')
-  assert.equal(found.source, 'gnudb')
-  assert.deepEqual([found.artist, found.album, found.year, found.genre], ['Nirvana', 'Nevermind', '1991', 'Rock'])
-  assert.equal(found.tracks.length, 12)
-  assert.deepEqual(found.tracks[0], { position: 1, title: 'Song 1' })
-  assert.equal(found.coverUrl, null)
-  // the question carries the playing time (4 digits: 3563 s) and who asks - nothing else of the box
-  assert.match(asked[0].url, /\+3563&hello=jan\+example\.org\+MuPiBox\+1&proto=6$/)
-})
-
-test('GnuDB: a list of matches (210), the first with as many titles as the disc wins; long values split over lines are joined', async () => {
-  const { fetchImpl } = pretendInternet([
-    ['http://gnudb.gnudb.org/~cddb/cddb.cgi?cmd=cddb+query', () => text("210 Found exact matches, list follows (until terminating `.')\nmisc 11111111 Other / Disc\nrock 0a0b0c0d Nirvana / Nevermind\n.\n")],
-    ['http://gnudb.gnudb.org/~cddb/cddb.cgi?cmd=cddb+read+misc', () => text(xmcd(5))], // (five titles: not this disc)
-    ['http://gnudb.gnudb.org/~cddb/cddb.cgi?cmd=cddb+read+rock', () => text(xmcd(12, ['TTITLE11=, continued']))],
-  ])
-  const found = await L.lookupGnudb(disc, fetchImpl, 'jan@example.org')
-  assert.equal(found.album, 'Nevermind')
-  assert.equal(found.tracks[11].title, 'Song 12, continued')
-})
-
-test('GnuDB: a disc of various artists splits "Artist / Title"', () => {
-  const lines = ['DTITLE=Various / Hits', 'TTITLE0=Abba / Waterloo', 'TTITLE1=Plain title']
-  const disc2 = L.parseXmcd(lines, 2)
-  assert.deepEqual(disc2.tracks, [{ position: 1, title: 'Waterloo', artist: 'Abba' }, { position: 2, title: 'Plain title' }])
-})
-
-test('GnuDB: no match, no e-mail address, a client turned away - nothing found, and the turning away is said', async () => {
-  const none = pretendInternet([['http://gnudb.gnudb.org/', () => text('202 No match found\n')]])
-  assert.equal(await L.lookupGnudb(disc, none.fetchImpl, 'jan@example.org'), null)
-  // (no address: GnuDB is not even asked)
-  assert.equal(await L.lookupGnudb(disc, none.fetchImpl, ''), null)
-  assert.equal(none.asked.length, 1)
-  // (what GnuDB answers a client it does not know: a "match" whose title is the error)
-  const refused = pretendInternet([['http://gnudb.gnudb.org/', () => text("210 Found exact matches, list follows (until terminating `.')\ndata e7118216 500 Unknown application / developer email for MuPiBox 1\n.\n")]])
-  await assert.rejects(L.lookupGnudb(disc, refused.fetchImpl, 'jan@example.org'), /Unknown application/)
-  L._forgetRefusal()
-})
-
-test('lookupDisc: GnuDB comes after MusicBrainz and can be switched off, as MusicBrainz can', async () => {
-  L._forgetRefusal()
-  const gnudb = ['http://gnudb.gnudb.org/~cddb/cddb.cgi?cmd=cddb+', (url) => text(String(url).includes('+query+') ? '200 rock 0a0b0c0d Nirvana / Nevermind\n' : xmcd())]
-  const mb = ['https://musicbrainz.org/', json({ releases: [] })]
-  const asked = (internet) => internet.asked.map((a) => new URL(a.url).hostname)
-  const both = pretendInternet([mb, gnudb])
-  const found = await L.lookupDisc(disc, { fetchImpl: both.fetchImpl, email: 'jan@example.org' })
-  assert.equal(found.source, 'gnudb')
-  assert.deepEqual(asked(both).slice(0, 2), ['musicbrainz.org', 'gnudb.gnudb.org'])
-  const noGnudb = pretendInternet([mb, gnudb])
-  assert.equal(await L.lookupDisc(disc, { fetchImpl: noGnudb.fetchImpl, email: 'jan@example.org', sources: { gnudb: false } }), null)
-  assert.ok(!asked(noGnudb).includes('gnudb.gnudb.org'))
-  const noMb = pretendInternet([mb, gnudb])
-  await L.lookupDisc(disc, { fetchImpl: noMb.fetchImpl, email: 'jan@example.org', sources: { musicbrainz: false } })
-  assert.ok(!asked(noMb).includes('musicbrainz.org'))
-  // (a failure of GnuDB - turned away - does not make the lookup throw)
-  const refused = pretendInternet([mb, ['http://gnudb.gnudb.org/', () => text('500 Unknown application\n')]])
-  assert.equal(await L.lookupDisc(disc, { fetchImpl: refused.fetchImpl, email: 'jan@example.org' }), null)
-})
-
 // ---------- CD-TEXT (the names on the disc itself) ----------
 
 test('CD-TEXT: album, artist and the titles of the disc; an artist of a track only when it differs; nothing when there is nothing', () => {
@@ -255,17 +167,8 @@ test('lookupDisc: CD-TEXT comes first and the internet is not asked then; withou
   assert.ok(internet.asked.some((a) => a.url.startsWith('https://musicbrainz.org/')))
   // a disc without CD-TEXT, and the internet switched off by the caller: nothing is asked
   const offline = pretendInternet([])
-  assert.equal(await L.lookupDisc(disc, { fetchImpl: offline.fetchImpl, sources: { discogs: false, musicbrainz: false, gnudb: false } }), null)
+  assert.equal(await L.lookupDisc(disc, { fetchImpl: offline.fetchImpl, sources: { discogs: false, musicbrainz: false } }), null)
   assert.equal(offline.asked.length, 0)
-})
-
-test('GnuDB: after a refusal it is not asked again (each question takes ten seconds)', async () => {
-  const refused = pretendInternet([['http://gnudb.gnudb.org/', () => text("210 Found exact matches, list follows (until terminating `.')\ndata e7118216 500 Unknown application / developer email for MuPiBox 1\n.\n")]])
-  L._forgetRefusal()
-  await assert.rejects(L.lookupGnudb(disc, refused.fetchImpl, 'jan@example.org'), /Unknown application/)
-  assert.equal(await L.lookupGnudb(disc, refused.fetchImpl, 'jan@example.org'), null)
-  assert.equal(refused.asked.length, 1)
-  L._forgetRefusal()
 })
 
 // ---------- covers from Open Library and Google Books ----------
@@ -325,7 +228,7 @@ test('lookupDisc: a disc whose names came without a picture gets one from the ca
   assert.equal(found.coverUrl, 'https://covers.openlibrary.org/b/id/5-L.jpg?default=false')
   // (MusicBrainz has its own cover: the catalogues are not asked)
   const mb = pretendInternet([['https://musicbrainz.org/', json(mbRelease())]])
-  const own = await L.lookupDisc(disc, { fetchImpl: mb.fetchImpl, sources: { gnudb: false } })
+  const own = await L.lookupDisc(disc, { fetchImpl: mb.fetchImpl, sources: {} })
   assert.equal(own.source, 'musicbrainz')
   assert.ok(!mb.asked.some((a) => a.url.includes('openlibrary')))
 })
