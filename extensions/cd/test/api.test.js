@@ -110,3 +110,11 @@ test('the status box: an enhanced CD counts its audio tracks and says its data t
   const mixed = (await setup({ player: { '/info': { driveState: 'ok', present: false, disc: 'mixed' } } }).call('get /drivestatus')).rows
   assert.match(mixed[1].value, /Datenspur vor den Musikstücken/)
 })
+
+test('the dialog shows the format and quality that are set - host.settings() answers with a promise, as the box does', async () => {
+  const { call, host } = setup({ player: { '/info': disc } })
+  host.settings = () => Promise.resolve({ ripFormat: 'mp3', ripBitrate: 192 })
+  const form = JSON.stringify(await call('get /ripform'))
+  assert.match(form, /MP3, 192 kbit\/s/)
+  assert.doesNotMatch(form, /320 kbit/)
+})

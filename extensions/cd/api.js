@@ -88,8 +88,9 @@ exports.activate = (host) => {
     }
   }
 
-  const settingsNow = () => {
-    const all = typeof host.settings === 'function' ? host.settings() : {}
+  // (host.settings() answers with a promise: read without waiting, the chosen format and quality were never seen - always MP3, 320)
+  const settingsNow = async () => {
+    const all = typeof host.settings === 'function' ? await host.settings() : {}
     const format = FORMATS[all?.ripFormat] ? all.ripFormat : 'mp3'
     const bitrate = BITRATES.includes(Number(all?.ripBitrate)) ? Number(all.ripBitrate) : 320
     return { format, bitrate }
@@ -103,7 +104,7 @@ exports.activate = (host) => {
   const missingText = (list) => `${list.join(' und ')} ${list.length > 1 ? 'fehlen' : 'fehlt'} auf der Box. In den Einstellungen der Box die Updates der Erweiterungen ausführen oder die Erweiterung neu einschalten.`
 
   async function formFor(disc) {
-    const settings = settingsNow()
+    const settings = await settingsNow()
     let hasCover = false
     try {
       hasCover = !!disc.info?.hasCover && fs.statSync(COVER_FILE).size > 0
@@ -160,7 +161,7 @@ exports.activate = (host) => {
       if (!disc) return res.json({ ok: false, message })
       const body = req.body ?? {}
       if (!Array.isArray(body.rows) || body.rows.length !== disc.tracks) return res.json({ ok: false, message: 'Die CD hat gewechselt – bitte den Dialog neu öffnen.' })
-      const settings = settingsNow()
+      const settings = await settingsNow()
       const parsed = parseRequest(body, { disc, settings, media, mediaCover })
       if (parsed.error) return res.json({ ok: false, message: parsed.error })
       const { plan } = parsed
