@@ -787,12 +787,14 @@ function childNav(page) {
   // the settings: a card per group (as the design; two columns on the PC)
   if (page.id === 'einstellungen') {
     return [
+      // (the extensions and their settings pages have their own entry in the side bar: here they are only for the screens without one -
+      // the phone, a small window; see .in-sidebar)
       // (on the phone, which has no side bar: the logo and the version on top of the settings)
       `<div class="card brand-card">${LOGO}${versionBadge()}</div>`,
       `<div class="group-grid wide">${kids
         .map(
           (k) =>
-            `<button class="group-card" data-go="${esc(k.id)}"><span class="tile">${icon(k.icon || 'chevron', 20)}</span><span class="lbl"><b>${esc(k.title)}</b>${k.description || k.extId ? `<small>${esc(k.description || 'Einstellungen der Erweiterung')}</small>` : ''}</span><span class="chev">${icon('chevron', 18)}</span></button>`,
+            `<button class="group-card${k.extId || k.id === EXT_AREA.id ? ' in-sidebar' : ''}" data-go="${esc(k.id)}"><span class="tile">${icon(k.icon || 'chevron', 20)}</span><span class="lbl"><b>${esc(k.title)}</b>${k.description || k.extId ? `<small>${esc(k.description || 'Einstellungen der Erweiterung')}</small>` : ''}</span><span class="chev">${icon('chevron', 18)}</span></button>`,
         )
         .join('')}</div>`,
     ]

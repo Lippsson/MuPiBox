@@ -93,6 +93,7 @@ a { color: var(--mp-primary-text); }
 @media (min-width: 960px) {
   .shell { display: grid; grid-template-columns: 248px 1fr; }
   .tabbar { display: none; }
+  .group-card.in-sidebar { display: none; }
   .sidebar {
     display: flex; flex-direction: column; gap: 4px;
     position: sticky; top: 0; height: 100vh; overflow-y: auto;
