@@ -34,6 +34,9 @@ const AREAS = [
   { id: 'bibliothek', title: 'Bibliothek', icon: 'lib' },
   { id: 'einstellungen', title: 'Einstellungen', icon: 'gear' },
 ]
+// (the side bar has one more entry: the extensions - their page, and under it the settings pages of the installed ones; the
+// tab bar of a phone stays at five, a sixth label would not fit - there the extensions are a card of the settings page)
+const EXT_AREA = { id: 'erweiterungen', title: 'Erweiterungen', icon: 'plug' }
 
 const state = {
   schema: null,
@@ -198,6 +201,8 @@ function go(id) {
   route()
 }
 function areaOf(page) {
+  // (the page of the extensions and the pages of the installed ones: the "Erweiterungen" entry of the side bar)
+  if (page?.extId || page?.id === EXT_AREA.id) return EXT_AREA.id
   let p = page
   while (p && p.parent) p = state.pages.get(p.parent)
   return p?.id ?? page?.area ?? 'start'
@@ -360,12 +365,17 @@ function renderChrome(page) {
   $('#power-btn').addEventListener('click', openPowerSheet)
   $('#logout-btn')?.addEventListener('click', () => confirmSheet('Abmelden', 'Von der App abmelden? Danach fragt sie wieder nach dem Passwort.', logout))
 
+  // (a phone has no tab for the extensions: their pages belong to the settings there)
+  const tabArea = area === EXT_AREA.id ? 'einstellungen' : area
   $('#tabbar').innerHTML = AREAS.map(
-    (a) => `<button class="tab" data-go="${a.id}" ${a.id === area ? 'aria-current="page"' : ''}><span class="pill">${icon(a.icon, 21)}</span><span>${a.title}</span></button>`,
+    (a) => `<button class="tab" data-go="${a.id}" ${a.id === tabArea ? 'aria-current="page"' : ''}><span class="pill">${icon(a.icon, 21)}</span><span>${a.title}</span></button>`,
   ).join('')
 
-  // (the pages of the extensions stand under the groups: the page of the extension, or the extension a sub page belongs to, is marked)
-  const groups = area === 'einstellungen' ? [...state.schema.settingsGroups, ...extPages.list.map((e) => state.pages.get(e.pageId)).filter(Boolean)] : []
+  // (the settings pages of the installed extensions stand under "Erweiterungen" - with none installed that entry is a plain link to the
+  // page of the extensions; the page of the extension, or the extension a sub page belongs to, is marked)
+  const groups = area === 'einstellungen' ? state.schema.settingsGroups : []
+  const extLinks = extPages.list.map((e) => state.pages.get(e.pageId)).filter(Boolean)
+  const subLinks = (a) => (a.id === 'einstellungen' ? groups : a.id === EXT_AREA.id ? extLinks : [])
   const groupOf = (() => {
     let p = page
     while (p && p.parent && !p.parent.startsWith('g-') && p.parent !== 'einstellungen') p = state.pages.get(p.parent)
@@ -374,9 +384,9 @@ function renderChrome(page) {
   })()
   $('#sidebar').innerHTML = `
     <div class="brand-block">${LOGO}${versionBadge()}</div>
-    ${AREAS.map(
-      (a) => `<button class="side-link" data-go="${a.id}" ${a.id === area && !(area === 'einstellungen' && page.id !== 'einstellungen') ? 'aria-current="page"' : ''}>${icon(a.icon)}${a.title}</button>
-      ${a.id === 'einstellungen' ? groups.map((g) => `<button class="side-link sub" data-go="${g.id}" ${g.id === groupOf ? 'aria-current="page"' : ''}>${icon(g.icon, 18)}${esc(g.title)}</button>`).join('') : ''}`,
+    ${[...AREAS, EXT_AREA].map(
+      (a) => `<button class="side-link" data-go="${a.id}" ${a.id === area && !((a.id === 'einstellungen' || a.id === EXT_AREA.id) && page.id !== a.id) ? 'aria-current="page"' : ''}>${icon(a.icon)}${a.title}</button>
+      ${subLinks(a).map((g) => `<button class="side-link sub" data-go="${g.id}" ${g.id === groupOf ? 'aria-current="page"' : ''}>${icon(g.icon, 18)}${esc(g.title)}</button>`).join('')}`,
     ).join('')}`
   renderPageNav(page)
   for (const el of document.querySelectorAll('[data-go]')) el.onclick = () => go(el.dataset.go)
@@ -17711,6 +17721,8 @@ async function loadExtensions() {
   Object.assign(exts, { installed: [], catalog: [], catalogError: null }, r.body)
   // (an extension switched on or off, installed or removed: its page comes or goes with it)
   setExtPages(exts.installed.filter((e) => e.enabled && e.ui?.place === 'system').map((e) => ({ id: e.id, title: e.ui.title, icon: e.icon, adopt: e.ui.adopt ?? [], pages: e.ui.items.filter((i) => i.type === 'heading' && i.page).map((i) => ({ title: i.label, help: i.help ?? '' })) })))
+  // (the side bar lists the settings pages of the extensions under "Erweiterungen": it follows when one comes or goes)
+  if (state.csrf && currentPage()) renderChrome(currentPage())
   for (const e of exts.installed) {
     for (const [k, t] of Object.entries(e.settingTypes ?? {})) state.values.set(`ext.${e.id}.${k}`, t === 'secret' ? '' : e.settings?.[k])
   }
