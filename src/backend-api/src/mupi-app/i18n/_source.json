@@ -4828,5 +4828,16 @@
  "Server der Bilder",
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.",
- "Anleitung zu den Cover-Quellen"
+ "Anleitung zu den Cover-Quellen",
+ "Laufwerk",
+ "Laufwerk und CD",
+ "Erkannt",
+ "Erkannt, aber die Box darf es nicht lesen.",
+ "Nicht erkannt – bitte ein USB-CD-Laufwerk anschließen.",
+ "Das Fach ist offen.",
+ "Keine CD eingelegt.",
+ "Das Laufwerk liest die CD …",
+ "Eine Daten-CD ist eingelegt – keine Audio-CD, sie lässt sich nicht abspielen.",
+ "Eine gemischte CD ist eingelegt – sie lässt sich nicht abspielen.",
+ "Eine CD ist eingelegt, sie wird gelesen …"
 ]

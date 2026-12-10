@@ -133,6 +133,7 @@ function createCdWatcher({ probe = (full) => probeDevice(DEVICE, full), onChange
   let lastToc = ''
   let seen = false // (a drive that was seen once is asked as often as ever when it is gone)
   let lastDrive = 'unknown'
+  let lastDisc = null // what the last full question found on the disc: audio, mixed, data or unknown (null: no disc, or not asked yet)
   let discs = 0
   let timer = null
   let busy = false
@@ -160,6 +161,7 @@ function createCdWatcher({ probe = (full) => probeDevice(DEVICE, full), onChange
       }
       if (quick.drive !== 'ok') {
         lastDrive = quick.drive
+        lastDisc = null
         if (quick.drive === 'none' || quick.drive === 'open') {
           // the disc is out for sure
           lastToc = ''
@@ -176,6 +178,7 @@ function createCdWatcher({ probe = (full) => probeDevice(DEVICE, full), onChange
       if (lastDrive !== 'ok') {
         const full = await probe(true)
         lastDrive = full.drive
+        lastDisc = full.drive === 'ok' ? (full.disc ?? 'unknown') : null
         if (full.drive === 'ok' && full.disc === 'audio' && full.tracks > 0) {
           const toc = JSON.stringify(full.lbas ?? full.tracks)
           // the same disc after the drive was away for a moment: nothing changes (the same id - no new lookup)
@@ -218,6 +221,14 @@ function createCdWatcher({ probe = (full) => probeDevice(DEVICE, full), onChange
     /** There is a CD drive on the box (seen once, or there now) - also without a disc in it. */
     get drive() {
       return seen || (lastDrive !== 'unknown' && lastDrive !== 'nodrive' && lastDrive !== 'error')
+    },
+    /** What the drive said last: ok (a disc is in), none, open, notready, noaccess, nodrive, error - or unknown before the first answer. */
+    get driveState() {
+      return lastDrive
+    },
+    /** The kind of the disc that is in: audio, mixed, data or unknown; null when there is none (or it was not read yet). */
+    get disc() {
+      return lastDisc
     },
     /** The tray was opened by us: no disc any more, at once (the next question finds the tray open anyway). */
     ejected() {

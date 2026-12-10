@@ -4981,5 +4981,16 @@
  "Fasse eine Quelle am Griff an und schiebe sie an eine andere Stelle. Was weiter oben steht, wird zuerst gefragt. „Eigene Quelle“ ist die Quelle, die du darunter einträgst; sind ihre Felder leer, wird sie übersprungen.": "Grab a source by its handle and move it to another place. What is higher up is asked first. “Own source” is the source you enter below; if its fields are empty, it is skipped.",
  "Eine eigene Quelle; sind alle Felder leer, zählt sie nicht. In der Adresse stehen {artist}, {album} oder {title} für das, was das Handy meldet. Der Pfad zum Bild ist der Weg zur Bildadresse in der JSON-Antwort, z. B. results.0.image. Bilder werden nur vom angegebenen Server geladen. Mehr steht in der Anleitung zu den Cover-Quellen im Handbuch.": "One source of your own; if all fields are empty, it does not count. In the address, {artist}, {album} or {title} stand for what the phone reports. The path to the picture is the way to the picture’s address in the JSON answer, e.g. results.0.image. Pictures are only loaded from the given server. More in the guide to the cover sources in the manual.",
  "Woher die Box das Cover nimmt, wenn das Handy keins mitschickt. Die Quellen werden der Reihe nach gefragt, die erste mit Treffer gewinnt. Wie eine Quelle aufgebaut ist und wie man sie ausprobiert, steht in der": "Where the box takes the cover from when the phone sends none. The sources are asked one after the other; the first one with a hit wins. Where a source is built up and how to try it out is described in the",
- "Anleitung zu den Cover-Quellen": "Guide to the cover sources"
+ "Anleitung zu den Cover-Quellen": "Guide to the cover sources",
+ "Laufwerk": "Drive",
+ "Laufwerk und CD": "Drive and CD",
+ "Erkannt": "Detected",
+ "Erkannt, aber die Box darf es nicht lesen.": "Detected, but the box may not read it.",
+ "Nicht erkannt – bitte ein USB-CD-Laufwerk anschließen.": "Not detected – please connect a USB CD drive.",
+ "Das Fach ist offen.": "The tray is open.",
+ "Keine CD eingelegt.": "No CD inserted.",
+ "Das Laufwerk liest die CD …": "The drive is reading the CD …",
+ "Eine Daten-CD ist eingelegt – keine Audio-CD, sie lässt sich nicht abspielen.": "A data CD is inserted – not an audio CD, it cannot be played.",
+ "Eine gemischte CD ist eingelegt – sie lässt sich nicht abspielen.": "A mixed-mode CD is inserted – it cannot be played.",
+ "Eine CD ist eingelegt, sie wird gelesen …": "A CD is inserted, it is being read …"
 }

@@ -114,13 +114,13 @@ exports.activate = (host) => {
   // what the display needs: the disc and what is known of it (the table of contents stays here)
   host.route('get', '/state', (_req, res) => {
     const { present, tracks, id, starts } = watcher.state
-    res.json({ present, tracks, id, drive: watcher.drive, ...(starts ? { starts } : {}), ...(info ? { artist: info.artist, album: info.album, source: info.source, cover: !!info.hasCover } : {}), ...(ripping() ? { ripping: true } : {}) })
+    res.json({ present, tracks, id, drive: watcher.drive, driveState: watcher.driveState, disc: watcher.disc, ...(starts ? { starts } : {}), ...(info ? { artist: info.artist, album: info.album, source: info.source, cover: !!info.hasCover } : {}), ...(ripping() ? { ripping: true } : {}) })
   })
 
   // For the ripper (api.js): the disc with its table of contents and everything the internet told about it.
   host.route('get', '/info', (_req, res) => {
     const { present, tracks, id, first, lbas, mcn } = watcher.state
-    res.json({ present, tracks, id, first, lbas, mcn, drive: watcher.drive, ripping: ripping(), info })
+    res.json({ present, tracks, id, first, lbas, mcn, drive: watcher.drive, driveState: watcher.driveState, disc: watcher.disc, ripping: ripping(), info })
   })
 
   // The ripper takes the disc (on=1: what plays from it stops first - mpv has to let go of the drive) and keeps it (asked again every few
