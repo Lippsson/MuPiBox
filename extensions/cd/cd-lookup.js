@@ -1,6 +1,7 @@
 // Who is this CD? The names of the tracks and the cover for an audio CD in the drive, from the internet.
 //
-// Order: Discogs first, then MusicBrainz, then GnuDB (each of the three can be switched off).
+// Order: CD-TEXT first (the names the disc carries itself: no internet, read by cd-drive.js), then Discogs, MusicBrainz and GnuDB
+// (each can be switched off). A disc with CD-TEXT is done with that - the internet is asked only when the disc has none.
 //  - Discogs cannot be asked by the disc's table of contents (its API searches by text and by barcode only, and only with
 //    an access token of the user's own). So it is asked with the barcode the disc carries (the media catalog number,
 //    when the disc has one) - and its answer is taken only when its track list fits the disc (same number of tracks,
@@ -52,6 +53,28 @@ function cddbDiscId(first, last, lbas) {
   const checksum = lbas.slice(0, count).reduce((sum, lba) => sum + digits(seconds(lba)), 0)
   const total = seconds(lbas[count]) - seconds(lbas[0])
   return ((checksum % 255) * 16777216 + total * 256 + count).toString(16).padStart(8, '0')
+}
+
+/** What the disc's own CD-TEXT says ({ album, artist, titles, artists } as cd-drive.js reads it): the info, or null when there is nothing. */
+function fromCdText(cdtext, count) {
+  const text = (value) => String(value ?? '').trim()
+  const titles = Array.isArray(cdtext?.titles) ? cdtext.titles.map(text) : []
+  const album = text(cdtext?.album)
+  if (!album && !titles.some(Boolean)) return null
+  const artist = text(cdtext?.artist)
+  return {
+    source: 'cdtext',
+    artist,
+    album,
+    year: '',
+    genre: '',
+    tracks: Array.from({ length: count }, (_, i) => {
+      const own = text(cdtext?.artists?.[i])
+      return { position: i + 1, title: titles[i] ?? '', ...(own && own !== artist ? { artist: own } : {}) }
+    }),
+    coverUrl: null,
+    coverHeaders: {},
+  }
 }
 
 // A request that gives up after `ms` (the timer does not keep the process alive, and is gone when the answer is in)
@@ -237,14 +260,16 @@ async function lookupGnudb({ first, last, lbas }, fetchImpl, email = '') {
 
 /**
  * Discogs first, then MusicBrainz, then GnuDB. A failure of one (no internet, a refused token) is no reason to skip the other.
- * `disc`: { first, last, lbas, barcode? }; `token`: the Discogs token or ''; `sources`: { musicbrainz, gnudb } - false switches one off;
+ * `disc`: { first, last, lbas, barcode?, cdtext? }; `token`: the Discogs token or ''; `sources`: { cdtext, discogs, musicbrainz, gnudb } - false
+ * switches one off;
  * `email`: the address GnuDB is told (see above).
  * Resolves to the info or null; never rejects.
  */
 async function lookupDisc(disc, { token = '', sources = {}, email = '', fetchImpl = fetch, log = () => {} } = {}) {
   if (!Array.isArray(disc?.lbas) || disc.lbas.length < 2) return null
   for (const [name, ask] of [
-    ['Discogs', () => lookupDiscogs({ barcode: disc.barcode, token, lbas: disc.lbas }, fetchImpl)],
+    ...(sources.cdtext === false ? [] : [['CD-Text', async () => fromCdText(disc.cdtext, disc.last - disc.first + 1)]]),
+    ...(sources.discogs === false ? [] : [['Discogs', () => lookupDiscogs({ barcode: disc.barcode, token, lbas: disc.lbas }, fetchImpl)]]),
     ...(sources.musicbrainz === false ? [] : [['MusicBrainz', () => lookupMusicBrainz(disc, fetchImpl)]]),
     ...(sources.gnudb === false ? [] : [['GnuDB', () => lookupGnudb(disc, fetchImpl, email)]]),
   ]) {
@@ -276,4 +301,4 @@ async function downloadCover(info, fetchImpl = fetch) {
   }
 }
 
-module.exports = { gnudbHello, cddbDiscId, parseXmcd, lookupGnudb, musicBrainzDiscId, musicBrainzToc, trackSeconds, fitsDisc, discogsSeconds, lookupDiscogs, lookupMusicBrainz, lookupDisc, downloadCover }
+module.exports = { fromCdText, gnudbHello, cddbDiscId, parseXmcd, lookupGnudb, musicBrainzDiscId, musicBrainzToc, trackSeconds, fitsDisc, discogsSeconds, lookupDiscogs, lookupMusicBrainz, lookupDisc, downloadCover }

@@ -1,7 +1,7 @@
 // The CD drive, player side. An audio CD in the USB drive plays like a local album of a folder that does not exist
 // (`_audio_cd_`): the display's player page, the track list, next / previous, a tap on a track, shuffle and repeat work as for any
 // album, because the player asks this extension where the folder is a provider's (host.albums). Besides: the drive is watched
-// (cd-drive.js), what the internet knows of the disc is looked up (cd-lookup.js: Discogs, then MusicBrainz, then GnuDB), the disc stops
+// (cd-drive.js), what the internet knows of the disc is looked up (cd-lookup.js: Discogs, then MusicBrainz, then GnuDB; first the disc's own CD-TEXT), the disc stops
 // spinning when it is stopped, and the tray opens from the display's eject button.
 
 const fs = require('node:fs')
@@ -34,9 +34,11 @@ exports.activate = (host) => {
     info = null
     // (at once, not later: the picture of this disc may be written right below)
     fs.rmSync(COVER_FILE, { force: true })
-    if (!state.present || (host.settings.get('cdLookup', true) === false && !force) || !Array.isArray(state.lbas)) return
+    if (!state.present || !Array.isArray(state.lbas)) return
+    // (what the disc carries itself - CD-TEXT - needs no internet; "search the internet" being off keeps only that)
+    const online = host.settings.get('cdLookup', true) !== false || force
     const first = state.first ?? 1
-    const disc = { first, last: first + state.tracks - 1, lbas: state.lbas, barcode: state.mcn }
+    const disc = { first, last: first + state.tracks - 1, lbas: state.lbas, barcode: state.mcn, cdtext: state.cdtext }
     const key = musicBrainzDiscId(disc.first, disc.last, disc.lbas).replace(/[^A-Za-z0-9._-]/g, '_')
     const done = (found) => {
       if (run !== lookupRun) return false // (another disc came in meanwhile)
@@ -73,7 +75,12 @@ exports.activate = (host) => {
     const found = await lookupDisc(disc, {
       token: String(host.settings.get('discogsToken', '')).trim(),
       email: String(host.settings.get('gnudbEmail', '')).trim(),
-      sources: { musicbrainz: host.settings.get('lookupMusicBrainz', true) !== false, gnudb: host.settings.get('lookupGnudb', true) !== false },
+      sources: {
+        cdtext: host.settings.get('lookupCdText', true) !== false,
+        discogs: online,
+        musicbrainz: online && host.settings.get('lookupMusicBrainz', true) !== false,
+        gnudb: online && host.settings.get('lookupGnudb', true) !== false,
+      },
       log: (message) => host.log.debug(`lookup - ${message}`),
     })
     if (!found) {

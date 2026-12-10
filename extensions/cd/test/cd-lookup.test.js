@@ -125,7 +125,7 @@ test('a failing Discogs (refused token, no internet) is no reason to skip MusicB
   const logged = []
   const info = await L.lookupDisc({ ...disc, barcode: '1' }, { token: 'bad', fetchImpl: net.fetchImpl, log: (m) => logged.push(m) })
   assert.equal(info.source, 'musicbrainz')
-  assert.match(logged[0], /Discogs: .*401/)
+  assert.ok(logged.some((m) => /Discogs: .*401/.test(m)))
 })
 
 test('lengths from Discogs: minutes and seconds, also hours', () => {
@@ -228,4 +228,31 @@ test('lookupDisc: GnuDB comes after MusicBrainz and can be switched off, as Musi
   // (a failure of GnuDB - turned away - does not make the lookup throw)
   const refused = pretendInternet([mb, ['http://gnudb.gnudb.org/', () => text('500 Unknown application\n')]])
   assert.equal(await L.lookupDisc(disc, { fetchImpl: refused.fetchImpl, email: 'jan@example.org' }), null)
+})
+
+// ---------- CD-TEXT (the names on the disc itself) ----------
+
+test('CD-TEXT: album, artist and the titles of the disc; an artist of a track only when it differs; nothing when there is nothing', () => {
+  const found = L.fromCdText({ album: 'Den hemliga koden CD 1', artist: '', titles: ['Del 1', 'Del 2', ''], artists: ['', 'Gäst', ''] }, 3)
+  assert.equal(found.source, 'cdtext')
+  assert.equal(found.album, 'Den hemliga koden CD 1')
+  assert.deepEqual(found.tracks, [{ position: 1, title: 'Del 1' }, { position: 2, title: 'Del 2', artist: 'Gäst' }, { position: 3, title: '' }])
+  assert.equal(found.coverUrl, null)
+  assert.equal(L.fromCdText({ album: '', artist: 'X', titles: ['', ''] }, 2), null)
+  assert.equal(L.fromCdText(undefined, 2), null)
+})
+
+test('lookupDisc: CD-TEXT comes first and the internet is not asked then; without it (or switched off) the services are', async () => {
+  const internet = pretendInternet([['https://musicbrainz.org/', json({ releases: [] })]])
+  const withText = { ...disc, cdtext: { album: 'A', artist: '', titles: Array.from({ length: 12 }, (_, i) => `T${i + 1}`), artists: [] } }
+  const found = await L.lookupDisc(withText, { fetchImpl: internet.fetchImpl })
+  assert.equal(found.source, 'cdtext')
+  assert.equal(internet.asked.length, 0)
+  // switched off: the internet is asked after all
+  await L.lookupDisc(withText, { fetchImpl: internet.fetchImpl, sources: { cdtext: false } })
+  assert.ok(internet.asked.some((a) => a.url.startsWith('https://musicbrainz.org/')))
+  // a disc without CD-TEXT, and the internet switched off by the caller: nothing is asked
+  const offline = pretendInternet([])
+  assert.equal(await L.lookupDisc(disc, { fetchImpl: offline.fetchImpl, sources: { discogs: false, musicbrainz: false, gnudb: false } }), null)
+  assert.equal(offline.asked.length, 0)
 })

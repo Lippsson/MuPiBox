@@ -14,6 +14,10 @@
       "default": true,
       "legacy": "mupibox.cdLookup"
     },
+    "lookupCdText": {
+      "type": "boolean",
+      "default": true
+    },
     "lookupMusicBrainz": {
       "type": "boolean",
       "default": true
@@ -93,6 +97,11 @@
       {
         "key": "cdLookup",
         "label": "Titel und Cover im Internet suchen"
+      },
+      {
+        "key": "lookupCdText",
+        "label": "CD-Text lesen",
+        "help": "Manche CDs tragen Albumname und Titel selbst (CD-Text). Die Box liest sie von der CD, ohne Internet. Hat die CD welche, fragt die Box keinen Dienst im Internet."
       },
       {
         "key": "lookupMusicBrainz",

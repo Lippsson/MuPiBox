@@ -243,3 +243,13 @@ test('the watcher tells the state of the drive and the kind of the disc (for the
   assert.equal(w.state.present, false)
   assert.equal(w.disc, 'data')
 })
+
+test('the CD-TEXT of the disc is part of its state', async () => {
+  const d = pretendDrive()
+  d.quick = { drive: 'ok' }
+  d.full = { drive: 'ok', disc: 'audio', tracks: 2, lbas: [0, 100, 200], cdtext: { album: 'A', artist: '', titles: ['x', 'y'], artists: ['', ''] } }
+  const { w } = watch(d)
+  await w.tick()
+  assert.equal(w.state.present, true)
+  assert.equal(w.state.cdtext.album, 'A')
+})

@@ -5000,5 +5000,7 @@
  "GnuDB fragen": "Ask GnuDB",
  "GnuDB (der Nachfolger von FreeDB) kennt viele CDs, die MusicBrainz nicht hat, und liefert die Titelnamen, aber kein Cover. Es antwortet langsam (etwa zehn Sekunden) und verlangt eine E-Mail-Adresse.": "GnuDB (the successor of FreeDB) knows many CDs that MusicBrainz does not, and supplies the track names but no cover. It answers slowly (about ten seconds) and asks for an e-mail address.",
  "E-Mail-Adresse für GnuDB": "E-mail address for GnuDB",
- "GnuDB beantwortet nur Programme, die sich vorstellen. Die Adresse wird bei jeder Frage an GnuDB mitgeschickt (als Absender, so wie es das CDDB-Protokoll vorsieht), sonst nirgends. Ohne Adresse wird GnuDB nicht gefragt.": "GnuDB only answers programs that introduce themselves. The address is sent to GnuDB with every question (as the sender, as the CDDB protocol has it), and nowhere else. Without an address GnuDB is not asked."
+ "GnuDB beantwortet nur Programme, die sich vorstellen. Die Adresse wird bei jeder Frage an GnuDB mitgeschickt (als Absender, so wie es das CDDB-Protokoll vorsieht), sonst nirgends. Ohne Adresse wird GnuDB nicht gefragt.": "GnuDB only answers programs that introduce themselves. The address is sent to GnuDB with every question (as the sender, as the CDDB protocol has it), and nowhere else. Without an address GnuDB is not asked.",
+ "CD-Text lesen": "Read CD-Text",
+ "Manche CDs tragen Albumname und Titel selbst (CD-Text). Die Box liest sie von der CD, ohne Internet. Hat die CD welche, fragt die Box keinen Dienst im Internet.": "Some CDs carry the album name and the titles themselves (CD-Text). The box reads them from the CD, without the internet. If the CD has any, the box asks no service on the internet."
 }
