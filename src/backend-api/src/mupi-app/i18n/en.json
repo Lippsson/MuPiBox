@@ -4993,5 +4993,12 @@
  "Eine Daten-CD ist eingelegt – keine Audio-CD, sie lässt sich nicht abspielen.": "A data CD is inserted – not an audio CD, it cannot be played.",
  "Eine gemischte CD ist eingelegt – sie lässt sich nicht abspielen.": "A mixed-mode CD is inserted – it cannot be played.",
  "Eine CD ist eingelegt, sie wird gelesen …": "A CD is inserted, it is being read …",
- "Eine gemischte CD ist eingelegt, deren Datenspur vor den Musikstücken liegt – sie lässt sich nicht abspielen.": "A mixed-mode CD is inserted whose data track comes before the music – it cannot be played."
+ "Eine gemischte CD ist eingelegt, deren Datenspur vor den Musikstücken liegt – sie lässt sich nicht abspielen.": "A mixed-mode CD is inserted whose data track comes before the music – it cannot be played.",
+ "Discogs lässt nur Angemeldete suchen und findet eine CD nur über den Strichcode, den manche CDs mitbringen. Den Token erzeugst du auf discogs.com unter Settings › Developers › „Generate new token“. Ohne Token oder wenn Discogs nichts findet, fragt die Box MusicBrainz und GnuDB – das erkennt eine CD an ihrem Inhaltsverzeichnis.": "Discogs only lets signed-in users search, and it finds a CD only by the barcode that some CDs carry. You create the token on discogs.com under Settings › Developers › “Generate new token”. Without a token, or when Discogs finds nothing, the box asks MusicBrainz and GnuDB – which recognises a CD by its table of contents.",
+ "MusicBrainz fragen": "Ask MusicBrainz",
+ "MusicBrainz erkennt eine CD an ihrem Inhaltsverzeichnis, ohne Anmeldung. Es liefert auch das Cover.": "MusicBrainz recognises a CD by its table of contents, without signing in. It also supplies the cover.",
+ "GnuDB fragen": "Ask GnuDB",
+ "GnuDB (der Nachfolger von FreeDB) kennt viele CDs, die MusicBrainz nicht hat, und liefert die Titelnamen, aber kein Cover. Es antwortet langsam (etwa zehn Sekunden) und verlangt eine E-Mail-Adresse.": "GnuDB (the successor of FreeDB) knows many CDs that MusicBrainz does not, and supplies the track names but no cover. It answers slowly (about ten seconds) and asks for an e-mail address.",
+ "E-Mail-Adresse für GnuDB": "E-mail address for GnuDB",
+ "GnuDB beantwortet nur Programme, die sich vorstellen. Die Adresse wird bei jeder Frage an GnuDB mitgeschickt (als Absender, so wie es das CDDB-Protokoll vorsieht), sonst nirgends. Ohne Adresse wird GnuDB nicht gefragt.": "GnuDB only answers programs that introduce themselves. The address is sent to GnuDB with every question (as the sender, as the CDDB protocol has it), and nowhere else. Without an address GnuDB is not asked."
 }

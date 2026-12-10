@@ -14,6 +14,19 @@
       "default": true,
       "legacy": "mupibox.cdLookup"
     },
+    "lookupMusicBrainz": {
+      "type": "boolean",
+      "default": true
+    },
+    "lookupGnudb": {
+      "type": "boolean",
+      "default": true
+    },
+    "gnudbEmail": {
+      "type": "string",
+      "default": "",
+      "pattern": "^(.{1,64}@.{1,100})?$"
+    },
     "discogsToken": {
       "type": "secret",
       "pattern": "^[A-Za-z0-9]{0,80}$",
@@ -82,10 +95,28 @@
         "label": "Titel und Cover im Internet suchen"
       },
       {
+        "key": "lookupMusicBrainz",
+        "label": "MusicBrainz fragen",
+        "dep": "cdLookup",
+        "help": "MusicBrainz erkennt eine CD an ihrem Inhaltsverzeichnis, ohne Anmeldung. Es liefert auch das Cover."
+      },
+      {
+        "key": "lookupGnudb",
+        "label": "GnuDB fragen",
+        "dep": "cdLookup",
+        "help": "GnuDB (der Nachfolger von FreeDB) kennt viele CDs, die MusicBrainz nicht hat, und liefert die Titelnamen, aber kein Cover. Es antwortet langsam (etwa zehn Sekunden) und verlangt eine E-Mail-Adresse."
+      },
+      {
+        "key": "gnudbEmail",
+        "label": "E-Mail-Adresse für GnuDB",
+        "dep": "lookupGnudb",
+        "help": "GnuDB beantwortet nur Programme, die sich vorstellen. Die Adresse wird bei jeder Frage an GnuDB mitgeschickt (als Absender, so wie es das CDDB-Protokoll vorsieht), sonst nirgends. Ohne Adresse wird GnuDB nicht gefragt."
+      },
+      {
         "key": "discogsToken",
         "label": "Discogs-Token",
         "dep": "cdLookup",
-        "help": "Discogs lässt nur Angemeldete suchen und findet eine CD nur über den Strichcode, den manche CDs mitbringen. Den Token erzeugst du auf discogs.com unter Settings › Developers › „Generate new token“. Ohne Token oder wenn Discogs nichts findet, fragt die Box MusicBrainz – das erkennt eine CD an ihrem Inhaltsverzeichnis."
+        "help": "Discogs lässt nur Angemeldete suchen und findet eine CD nur über den Strichcode, den manche CDs mitbringen. Den Token erzeugst du auf discogs.com unter Settings › Developers › „Generate new token“. Ohne Token oder wenn Discogs nichts findet, fragt die Box MusicBrainz und GnuDB – das erkennt eine CD an ihrem Inhaltsverzeichnis."
       },
       {
         "type": "heading",

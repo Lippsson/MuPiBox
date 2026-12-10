@@ -4840,5 +4840,12 @@
  "Eine Daten-CD ist eingelegt – keine Audio-CD, sie lässt sich nicht abspielen.",
  "Eine gemischte CD ist eingelegt – sie lässt sich nicht abspielen.",
  "Eine CD ist eingelegt, sie wird gelesen …",
- "Eine gemischte CD ist eingelegt, deren Datenspur vor den Musikstücken liegt – sie lässt sich nicht abspielen."
+ "Eine gemischte CD ist eingelegt, deren Datenspur vor den Musikstücken liegt – sie lässt sich nicht abspielen.",
+ "Discogs lässt nur Angemeldete suchen und findet eine CD nur über den Strichcode, den manche CDs mitbringen. Den Token erzeugst du auf discogs.com unter Settings › Developers › „Generate new token“. Ohne Token oder wenn Discogs nichts findet, fragt die Box MusicBrainz und GnuDB – das erkennt eine CD an ihrem Inhaltsverzeichnis.",
+ "MusicBrainz fragen",
+ "MusicBrainz erkennt eine CD an ihrem Inhaltsverzeichnis, ohne Anmeldung. Es liefert auch das Cover.",
+ "GnuDB fragen",
+ "GnuDB (der Nachfolger von FreeDB) kennt viele CDs, die MusicBrainz nicht hat, und liefert die Titelnamen, aber kein Cover. Es antwortet langsam (etwa zehn Sekunden) und verlangt eine E-Mail-Adresse.",
+ "E-Mail-Adresse für GnuDB",
+ "GnuDB beantwortet nur Programme, die sich vorstellen. Die Adresse wird bei jeder Frage an GnuDB mitgeschickt (als Absender, so wie es das CDDB-Protokoll vorsieht), sonst nirgends. Ohne Adresse wird GnuDB nicht gefragt."
 ]
