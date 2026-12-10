@@ -77,6 +77,76 @@ function fromCdText(cdtext, count) {
   }
 }
 
+// ---------- covers from the book catalogues (for a disc whose names came without a picture: CD-TEXT, GnuDB) ----------
+
+/** The name of the album as a book title: "Den hemliga koden CD 1" -> "Den hemliga koden" (a disc number is no part of the title). */
+function bookTitle(album) {
+  return String(album ?? '')
+    .replace(/[\[(]?\b(?:cd|disc|disk|skiva|cd-skiva)\s*\d+\b[\])]?/gi, ' ')
+    .replace(/\s+[-–:]\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** A text for comparing: lower case, no accents, letters and digits only, one space between the words. */
+const plain = (text) => String(text ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+/** Is a hit of a catalogue this book? The title has to match (one holds the other), and when both sides know an author, one of them too. */
+function sameBook(hit, title, artist) {
+  const a = plain(hit.title)
+  const b = plain(title)
+  if (a.length < 3 || b.length < 3 || !(a === b || a.includes(b) || b.includes(a))) return false
+  const wanted = plain(artist)
+  const authors = (hit.authors ?? []).map(plain).filter(Boolean)
+  if (!wanted || authors.length === 0 || a === b) return true
+  return authors.some((name) => name.includes(wanted) || wanted.includes(name))
+}
+
+/** Open Library: the cover of the first book that is this one. */
+async function coverOpenLibrary({ title, artist }, fetchImpl) {
+  const query = `title=${encodeURIComponent(title)}${artist ? `&author=${encodeURIComponent(artist)}` : ''}&limit=8&fields=title,author_name,cover_i`
+  const found = await getJson(fetchImpl, `https://openlibrary.org/search.json?${query}`)
+  const hit = (found?.docs ?? []).find((d) => Number.isInteger(d.cover_i) && sameBook({ title: d.title, authors: d.author_name }, title, artist))
+  return hit ? `https://covers.openlibrary.org/b/id/${hit.cover_i}-L.jpg?default=false` : null
+}
+
+/** Google Books: the cover of the first book that is this one. */
+async function coverGoogleBooks({ title, artist, key }, fetchImpl) {
+  const q = `intitle:"${title}"${artist ? ` inauthor:"${artist}"` : ''}`
+  // (without a key of one's own Google answers 429 "Quota exceeded ... limit 0": lookupCover asks only with a key)
+  const found = await getJson(fetchImpl, `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books&fields=items(volumeInfo(title,authors,imageLinks))${key ? `&key=${encodeURIComponent(key)}` : ''}`)
+  for (const item of found?.items ?? []) {
+    const info = item.volumeInfo ?? {}
+    const links = info.imageLinks ?? {}
+    const url = links.extraLarge ?? links.large ?? links.medium ?? links.thumbnail
+    if (url && sameBook({ title: info.title, authors: info.authors }, title, artist)) return String(url).replace(/^http:/, 'https:').replace(/&edge=curl/, '')
+  }
+  return null
+}
+
+/** The address of a cover for the album from Open Library, then Google Books; null when neither has one that fits. Never rejects. */
+async function lookupCover({ album, artist }, { sources = {}, googleKey = '', fetchImpl = fetch, log = () => {} } = {}) {
+  const title = bookTitle(album)
+  if (title.length < 3) return null
+  for (const [name, off, ask] of [
+    ['Open Library', sources.openlibrary === false, () => coverOpenLibrary({ title, artist }, fetchImpl)],
+    ['Google Books', sources.googlebooks === false || !googleKey, () => coverGoogleBooks({ title, artist, key: googleKey }, fetchImpl)],
+  ]) {
+    if (off) continue
+    try {
+      const url = await ask()
+      if (url) {
+        log(`${name}: cover for "${title}"`)
+        return url
+      }
+      log(`${name}: no cover for "${title}"`)
+    } catch (err) {
+      log(`${name}: ${err.message}`)
+    }
+  }
+  return null
+}
+
 // A request that gives up after `ms` (the timer does not keep the process alive, and is gone when the answer is in)
 async function request(fetchImpl, url, options, ms) {
   const controller = new AbortController()
@@ -268,10 +338,11 @@ async function lookupGnudb({ first, last, lbas }, fetchImpl, email = '') {
  * Discogs first, then MusicBrainz, then GnuDB. A failure of one (no internet, a refused token) is no reason to skip the other.
  * `disc`: { first, last, lbas, barcode?, cdtext? }; `token`: the Discogs token or ''; `sources`: { cdtext, discogs, musicbrainz, gnudb } - false
  * switches one off;
- * `email`: the address GnuDB is told (see above).
+ * `email`: the address GnuDB is told (see above); `googleKey`: the key for Google Books (optional). `sources` also has { openlibrary, googlebooks }
+ * for the covers.
  * Resolves to the info or null; never rejects.
  */
-async function lookupDisc(disc, { token = '', sources = {}, email = '', fetchImpl = fetch, log = () => {} } = {}) {
+async function lookupDisc(disc, { token = '', sources = {}, email = '', googleKey = '', fetchImpl = fetch, log = () => {} } = {}) {
   if (!Array.isArray(disc?.lbas) || disc.lbas.length < 2) return null
   for (const [name, ask] of [
     ...(sources.cdtext === false ? [] : [['CD-Text', async () => fromCdText(disc.cdtext, disc.last - disc.first + 1)]]),
@@ -283,6 +354,11 @@ async function lookupDisc(disc, { token = '', sources = {}, email = '', fetchImp
       const info = await ask()
       if (info) {
         log(`${name}: ${info.artist} - ${info.album}`)
+        // names without a picture (CD-TEXT, GnuDB, a MusicBrainz release without one): the book catalogues may have it
+        if (!info.coverUrl && info.album) {
+          const coverUrl = await lookupCover(info, { sources, googleKey, fetchImpl, log })
+          if (coverUrl) return { ...info, coverUrl, coverHeaders: {} }
+        }
         return info
       }
       log(`${name}: nothing found`)
@@ -307,4 +383,4 @@ async function downloadCover(info, fetchImpl = fetch) {
   }
 }
 
-module.exports = { _forgetRefusal: () => (gnudbRefused = false), fromCdText, gnudbHello, cddbDiscId, parseXmcd, lookupGnudb, musicBrainzDiscId, musicBrainzToc, trackSeconds, fitsDisc, discogsSeconds, lookupDiscogs, lookupMusicBrainz, lookupDisc, downloadCover }
+module.exports = { bookTitle, lookupCover, _forgetRefusal: () => (gnudbRefused = false), fromCdText, gnudbHello, cddbDiscId, parseXmcd, lookupGnudb, musicBrainzDiscId, musicBrainzToc, trackSeconds, fitsDisc, discogsSeconds, lookupDiscogs, lookupMusicBrainz, lookupDisc, downloadCover }

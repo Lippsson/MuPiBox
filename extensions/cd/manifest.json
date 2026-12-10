@@ -26,6 +26,18 @@
       "type": "boolean",
       "default": false
     },
+    "lookupOpenLibrary": {
+      "type": "boolean",
+      "default": true
+    },
+    "lookupGoogleBooks": {
+      "type": "boolean",
+      "default": true
+    },
+    "googleBooksKey": {
+      "type": "secret",
+      "pattern": "^[A-Za-z0-9_-]{0,80}$"
+    },
     "gnudbEmail": {
       "type": "string",
       "default": "",
@@ -101,7 +113,7 @@
       {
         "key": "lookupCdText",
         "label": "CD-Text lesen",
-        "help": "Manche CDs tragen Albumname und Titel selbst (CD-Text). Die Box liest sie von der CD, ohne Internet. Hat die CD welche, fragt die Box keinen Dienst im Internet."
+        "help": "Manche CDs tragen Albumname und Titel selbst (CD-Text). Die Box liest sie von der CD, ohne Internet. Hat die CD welche, fragt die Box keinen Dienst nach den Namen; nur ein fehlendes Cover wird noch gesucht."
       },
       {
         "key": "lookupMusicBrainz",
@@ -120,6 +132,24 @@
         "label": "E-Mail-Adresse für GnuDB",
         "dep": "lookupGnudb",
         "help": "GnuDB beantwortet nur Programme, die sich vorstellen. Die Adresse wird bei jeder Frage an GnuDB mitgeschickt (als Absender, so wie es das CDDB-Protokoll vorsieht), sonst nirgends. Ohne Adresse wird GnuDB nicht gefragt."
+      },
+      {
+        "key": "lookupOpenLibrary",
+        "label": "Cover bei Open Library suchen",
+        "dep": "cdLookup",
+        "help": "Hat der Name der CD kein Cover mitgebracht (CD-Text, GnuDB), sucht die Box es unter dem Albumnamen bei den Büchern von Open Library – gedacht für Hörbücher. Ohne Anmeldung."
+      },
+      {
+        "key": "lookupGoogleBooks",
+        "label": "Cover bei Google Books suchen",
+        "dep": "cdLookup",
+        "help": "Dasselbe bei Google Books, wenn Open Library nichts findet. Google beantwortet Abfragen ohne eigenen Schlüssel derzeit nicht („Quota exceeded“): Google Books wird deshalb nur gefragt, wenn unten ein Schlüssel steht."
+      },
+      {
+        "key": "googleBooksKey",
+        "label": "Google-Books-Schlüssel",
+        "dep": "lookupGoogleBooks",
+        "help": "Ein eigener API-Schlüssel (kostenlos, console.cloud.google.com, „Books API“ aktivieren) gibt der Box ein eigenes Kontingent. Ohne Schlüssel bleibt Google Books aus."
       },
       {
         "key": "discogsToken",

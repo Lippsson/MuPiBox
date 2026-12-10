@@ -75,11 +75,14 @@ exports.activate = (host) => {
     const found = await lookupDisc(disc, {
       token: String(host.settings.get('discogsToken', '')).trim(),
       email: String(host.settings.get('gnudbEmail', '')).trim(),
+      googleKey: String(host.settings.get('googleBooksKey', '')).trim(),
       sources: {
         cdtext: host.settings.get('lookupCdText', true) !== false,
         discogs: online,
         musicbrainz: online && host.settings.get('lookupMusicBrainz', true) !== false,
         gnudb: online && host.settings.get('lookupGnudb', true) !== false,
+        openlibrary: online && host.settings.get('lookupOpenLibrary', true) !== false,
+        googlebooks: online && host.settings.get('lookupGoogleBooks', true) !== false,
       },
       log: (message) => host.log.debug(`lookup - ${message}`),
     })

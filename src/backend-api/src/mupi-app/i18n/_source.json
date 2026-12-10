@@ -4850,5 +4850,14 @@
  "GnuDB beantwortet nur Programme, die sich vorstellen. Die Adresse wird bei jeder Frage an GnuDB mitgeschickt (als Absender, so wie es das CDDB-Protokoll vorsieht), sonst nirgends. Ohne Adresse wird GnuDB nicht gefragt.",
  "CD-Text lesen",
  "Manche CDs tragen Albumname und Titel selbst (CD-Text). Die Box liest sie von der CD, ohne Internet. Hat die CD welche, fragt die Box keinen Dienst im Internet.",
- "GnuDB (der Nachfolger von FreeDB) kennt viele CDs, die MusicBrainz nicht hat, und liefert die Titelnamen, aber kein Cover. Es antwortet langsam (etwa zehn Sekunden) und nimmt nur Programme an, die bei GnuDB angemeldet sind. MuPiBox ist dort noch nicht angemeldet: GnuDB antwortet derzeit mit „Unknown application“, die Abfrage ist also ohne Wirkung."
+ "GnuDB (der Nachfolger von FreeDB) kennt viele CDs, die MusicBrainz nicht hat, und liefert die Titelnamen, aber kein Cover. Es antwortet langsam (etwa zehn Sekunden) und nimmt nur Programme an, die bei GnuDB angemeldet sind. MuPiBox ist dort noch nicht angemeldet: GnuDB antwortet derzeit mit „Unknown application“, die Abfrage ist also ohne Wirkung.",
+ "Cover bei Open Library suchen",
+ "Hat der Name der CD kein Cover mitgebracht (CD-Text, GnuDB), sucht die Box es unter dem Albumnamen bei den Büchern von Open Library – gedacht für Hörbücher. Ohne Anmeldung.",
+ "Cover bei Google Books suchen",
+ "Dasselbe bei Google Books, wenn Open Library nichts findet. Ohne eigenen Schlüssel teilt sich die Box ein Tageskontingent mit allen, das oft aufgebraucht ist (die Abfrage ist dann ohne Wirkung).",
+ "Google-Books-Schlüssel",
+ "Ein eigener API-Schlüssel (kostenlos, console.cloud.google.com, „Books API“ aktivieren) gibt der Box ein eigenes Kontingent. Leer lassen geht auch.",
+ "Manche CDs tragen Albumname und Titel selbst (CD-Text). Die Box liest sie von der CD, ohne Internet. Hat die CD welche, fragt die Box keinen Dienst nach den Namen; nur ein fehlendes Cover wird noch gesucht.",
+ "Dasselbe bei Google Books, wenn Open Library nichts findet. Google beantwortet Abfragen ohne eigenen Schlüssel derzeit nicht („Quota exceeded“): Google Books wird deshalb nur gefragt, wenn unten ein Schlüssel steht.",
+ "Ein eigener API-Schlüssel (kostenlos, console.cloud.google.com, „Books API“ aktivieren) gibt der Box ein eigenes Kontingent. Ohne Schlüssel bleibt Google Books aus."
 ]
