@@ -24,7 +24,7 @@
     },
     "lookupGnudb": {
       "type": "boolean",
-      "default": true
+      "default": false
     },
     "gnudbEmail": {
       "type": "string",
@@ -113,7 +113,7 @@
         "key": "lookupGnudb",
         "label": "GnuDB fragen",
         "dep": "cdLookup",
-        "help": "GnuDB (der Nachfolger von FreeDB) kennt viele CDs, die MusicBrainz nicht hat, und liefert die Titelnamen, aber kein Cover. Es antwortet langsam (etwa zehn Sekunden) und verlangt eine E-Mail-Adresse."
+        "help": "GnuDB (der Nachfolger von FreeDB) kennt viele CDs, die MusicBrainz nicht hat, und liefert die Titelnamen, aber kein Cover. Es antwortet langsam (etwa zehn Sekunden) und nimmt nur Programme an, die bei GnuDB angemeldet sind. MuPiBox ist dort noch nicht angemeldet: GnuDB antwortet derzeit mit „Unknown application“, die Abfrage ist also ohne Wirkung."
       },
       {
         "key": "gnudbEmail",

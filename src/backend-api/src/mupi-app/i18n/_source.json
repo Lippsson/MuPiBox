@@ -4849,5 +4849,6 @@
  "E-Mail-Adresse für GnuDB",
  "GnuDB beantwortet nur Programme, die sich vorstellen. Die Adresse wird bei jeder Frage an GnuDB mitgeschickt (als Absender, so wie es das CDDB-Protokoll vorsieht), sonst nirgends. Ohne Adresse wird GnuDB nicht gefragt.",
  "CD-Text lesen",
- "Manche CDs tragen Albumname und Titel selbst (CD-Text). Die Box liest sie von der CD, ohne Internet. Hat die CD welche, fragt die Box keinen Dienst im Internet."
+ "Manche CDs tragen Albumname und Titel selbst (CD-Text). Die Box liest sie von der CD, ohne Internet. Hat die CD welche, fragt die Box keinen Dienst im Internet.",
+ "GnuDB (der Nachfolger von FreeDB) kennt viele CDs, die MusicBrainz nicht hat, und liefert die Titelnamen, aber kein Cover. Es antwortet langsam (etwa zehn Sekunden) und nimmt nur Programme an, die bei GnuDB angemeldet sind. MuPiBox ist dort noch nicht angemeldet: GnuDB antwortet derzeit mit „Unknown application“, die Abfrage ist also ohne Wirkung."
 ]

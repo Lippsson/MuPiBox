@@ -209,9 +209,11 @@ test('GnuDB: no match, no e-mail address, a client turned away - nothing found, 
   // (what GnuDB answers a client it does not know: a "match" whose title is the error)
   const refused = pretendInternet([['http://gnudb.gnudb.org/', () => text("210 Found exact matches, list follows (until terminating `.')\ndata e7118216 500 Unknown application / developer email for MuPiBox 1\n.\n")]])
   await assert.rejects(L.lookupGnudb(disc, refused.fetchImpl, 'jan@example.org'), /Unknown application/)
+  L._forgetRefusal()
 })
 
 test('lookupDisc: GnuDB comes after MusicBrainz and can be switched off, as MusicBrainz can', async () => {
+  L._forgetRefusal()
   const gnudb = ['http://gnudb.gnudb.org/~cddb/cddb.cgi?cmd=cddb+', (url) => text(String(url).includes('+query+') ? '200 rock 0a0b0c0d Nirvana / Nevermind\n' : xmcd())]
   const mb = ['https://musicbrainz.org/', json({ releases: [] })]
   const asked = (internet) => internet.asked.map((a) => new URL(a.url).hostname)
@@ -255,4 +257,13 @@ test('lookupDisc: CD-TEXT comes first and the internet is not asked then; withou
   const offline = pretendInternet([])
   assert.equal(await L.lookupDisc(disc, { fetchImpl: offline.fetchImpl, sources: { discogs: false, musicbrainz: false, gnudb: false } }), null)
   assert.equal(offline.asked.length, 0)
+})
+
+test('GnuDB: after a refusal it is not asked again (each question takes ten seconds)', async () => {
+  const refused = pretendInternet([['http://gnudb.gnudb.org/', () => text("210 Found exact matches, list follows (until terminating `.')\ndata e7118216 500 Unknown application / developer email for MuPiBox 1\n.\n")]])
+  L._forgetRefusal()
+  await assert.rejects(L.lookupGnudb(disc, refused.fetchImpl, 'jan@example.org'), /Unknown application/)
+  assert.equal(await L.lookupGnudb(disc, refused.fetchImpl, 'jan@example.org'), null)
+  assert.equal(refused.asked.length, 1)
+  L._forgetRefusal()
 })

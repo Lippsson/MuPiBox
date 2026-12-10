@@ -172,11 +172,14 @@ async function lookupMusicBrainz({ first, last, lbas }, fetchImpl) {
 }
 
 // The address of GnuDB's CDDB server (the protocol is plain text over HTTP, the answers come as lines). It answers slowly (about
-// ten seconds) and only to a client that says who it is: "hello=user+host+client+version" - it refuses a program it does not know
-// ("500 Unknown application / developer email"), so the hello carries an e-mail address, the one the owner of the box enters
-// for it (user@host -> user+host); without one GnuDB is not asked.
+// ten seconds) and only to a client that says who it is: "hello=user+host+client+version". It refuses a program that is not
+// registered with it ("500 Unknown application / developer email for MuPiBox 1" - tried with the owner's own address in the hello:
+// the address alone does not do it, the program has to be registered at gnudb.org). So the hello carries the e-mail address entered
+// for it (user@host -> user+host), without one GnuDB is not asked, and a refusal is remembered: it is not asked again until the
+// server restarts (each question would cost ten seconds for nothing).
 const GNUDB_URL = 'http://gnudb.gnudb.org/~cddb/cddb.cgi'
 const GNUDB_TIMEOUT_MS = 40000
+let gnudbRefused = false
 const EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,100}\.[A-Za-z]{2,}$/
 
 /** The hello of GnuDB for an e-mail address ("user+host+MuPiBox+1"); null for an address that is none. */
@@ -230,7 +233,7 @@ function parseXmcd(lines, count) {
 /** GnuDB by the CDDB id; null when it does not know the disc or has no entry with the names of as many tracks as the disc has. */
 async function lookupGnudb({ first, last, lbas }, fetchImpl, email = '') {
   const hello = gnudbHello(email)
-  if (!hello) return null
+  if (!hello || gnudbRefused) return null
   const count = last - first + 1
   const id = cddbDiscId(first, last, lbas)
   const frames = lbas.slice(0, count).map((l) => l + 150)
@@ -247,7 +250,10 @@ async function lookupGnudb({ first, last, lbas }, fetchImpl, email = '') {
   for (const hit of hits.slice(0, 3)) {
     const [category, discId, ...title] = hit.split(/\s+/)
     // (GnuDB turns away a client it does not know with a "hit" whose title is the error: "500 Unknown application ...")
-    if (/^[45]\d\d$/.test(title[0] ?? '')) throw new Error(title.join(' ').slice(0, 160))
+    if (/^[45]\d\d$/.test(title[0] ?? '')) {
+      gnudbRefused = /unknown application/i.test(title.join(' '))
+      throw new Error(title.join(' ').slice(0, 160))
+    }
     if (!/^[a-z]+$/.test(category ?? '') || !/^[0-9a-f]{8}$/.test(discId ?? '')) continue
     const entry = cddbAnswer(await getText(fetchImpl, ask(`cddb read ${category} ${discId}`)))
     if (entry.code !== 210) continue
@@ -301,4 +307,4 @@ async function downloadCover(info, fetchImpl = fetch) {
   }
 }
 
-module.exports = { fromCdText, gnudbHello, cddbDiscId, parseXmcd, lookupGnudb, musicBrainzDiscId, musicBrainzToc, trackSeconds, fitsDisc, discogsSeconds, lookupDiscogs, lookupMusicBrainz, lookupDisc, downloadCover }
+module.exports = { _forgetRefusal: () => (gnudbRefused = false), fromCdText, gnudbHello, cddbDiscId, parseXmcd, lookupGnudb, musicBrainzDiscId, musicBrainzToc, trackSeconds, fitsDisc, discogsSeconds, lookupDiscogs, lookupMusicBrainz, lookupDisc, downloadCover }
