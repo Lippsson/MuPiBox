@@ -37,6 +37,8 @@ const AREAS = [
 // (the side bar has one more entry: the extensions - their page, and under it the settings pages of the installed ones; the
 // tab bar of a phone stays at five, a sixth label would not fit - there the extensions are a card of the settings page)
 const EXT_AREA = { id: 'erweiterungen', title: 'Erweiterungen', icon: 'plug' }
+// (the first entry under it, once an extension is installed: the page of the extensions - install, switch on and off, remove)
+const EXT_MANAGER = { id: 'erweiterungen', title: 'Extension Manager', icon: 'grid' }
 
 const state = {
   schema: null,
@@ -375,7 +377,7 @@ function renderChrome(page) {
   // page of the extensions; the page of the extension, or the extension a sub page belongs to, is marked)
   const groups = area === 'einstellungen' ? state.schema.settingsGroups : []
   const extLinks = extPages.list.map((e) => state.pages.get(e.pageId)).filter(Boolean)
-  const subLinks = (a) => (a.id === 'einstellungen' ? groups : a.id === EXT_AREA.id ? extLinks : [])
+  const subLinks = (a) => (a.id === 'einstellungen' ? groups : a.id === EXT_AREA.id && extLinks.length ? [EXT_MANAGER, ...extLinks] : [])
   const groupOf = (() => {
     let p = page
     while (p && p.parent && !p.parent.startsWith('g-') && p.parent !== 'einstellungen') p = state.pages.get(p.parent)
@@ -385,8 +387,8 @@ function renderChrome(page) {
   $('#sidebar').innerHTML = `
     <div class="brand-block">${LOGO}${versionBadge()}</div>
     ${[...AREAS, EXT_AREA].map(
-      (a) => `<button class="side-link" data-go="${a.id}" ${a.id === area && !((a.id === 'einstellungen' || a.id === EXT_AREA.id) && page.id !== a.id) ? 'aria-current="page"' : ''}>${icon(a.icon)}${a.title}</button>
-      ${subLinks(a).map((g) => `<button class="side-link sub" data-go="${g.id}" ${g.id === groupOf ? 'aria-current="page"' : ''}>${icon(g.icon, 18)}${esc(g.title)}</button>`).join('')}`,
+      (a) => `<button class="side-link" data-go="${a.id}" ${a.id === area && !((a.id === 'einstellungen' || a.id === EXT_AREA.id) && page.id !== a.id) && !(a.id === EXT_AREA.id && extLinks.length) ? 'aria-current="page"' : ''}>${icon(a.icon)}${a.title}</button>
+      ${subLinks(a).map((g) => `<button class="side-link sub" data-go="${g.id}" ${(g === EXT_MANAGER ? page.id === g.id : g.id === groupOf) ? 'aria-current="page"' : ''}>${icon(g.icon, 18)}${esc(g.title)}</button>`).join('')}`,
     ).join('')}`
   renderPageNav(page)
   for (const el of document.querySelectorAll('[data-go]')) el.onclick = () => go(el.dataset.go)
