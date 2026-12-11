@@ -53,8 +53,9 @@ if (!process.env.MUPIBOX_EXT_DIR && process.env.NODE_ENV !== 'test' && process.e
 // 22: a help text may link to a page of the manual of the box: `[name](/manual/?p=erweiterungen/seite.html)`, the name is translated
 //     (Handy-Stream 0.11.0: the guide to the cover sources); a `form` may have a `dep` (shown only while that switch is on)
 //     23: a `checklist` item - plain lines with a checkbox at the left, kept up to date while the card is open and sent back at every tick
-//     (YouTube-Audio 1.2.0: the videos of a playlist to choose from); a tap on a button of the page makes the lists draw themselves again
-export const HOST_API = 23
+//     (for example the entries of a list to choose from); a tap on a button of the page makes the lists draw themselves again
+//     24: a checklist may be hidden while it has no lines (`hideEmpty`), and buttons may be there only while it is shown (`withList`)
+export const HOST_API = 24
 // (the catalog of the MuPiBox, in its repository: what is in it is trusted - an extension can do everything on the box; while 5.1
 // is not with splitti yet, the 5.1 branch of the fork that builds it)
 const DEFAULT_CATALOG = 'https://raw.githubusercontent.com/wowa1990/MuPiBox/upstream-v5.1-pr/extensions/catalog.json'
@@ -108,7 +109,7 @@ export interface Manifest {
   icon?: string
   // the settings page of the extension in the app, declared (no code of the extension runs in the app): a card with these fields
   // (place, adopt - hostApi 5: the settings as a page of their own under Einstellungen > System, and pages of the core shown there)
-  ui?: { title: string; heading?: string; help?: string; place?: 'system'; adopt?: string[]; items: { key: string; label: string; help?: string; dep?: string; showIf?: { key: string; is: string[] }; hideIf?: { key: string; is: string[] }; live?: string; choices?: { value: string | number; label: string; image?: string }[]; tip?: boolean; core?: string; type?: 'lookup' | 'order' | 'roster' | 'heading' | 'status' | 'action' | 'list' | 'form' | 'preview' | 'checklist'; state?: string; post?: string; form?: string; inline?: boolean; saveBeside?: boolean; confirm?: string; empty?: string; page?: boolean; card?: boolean; rename?: string; optional?: string; extra?: ExtraChoice | ExtraChoice[]; search?: string; list?: string; add?: string; remove?: string; select?: string; color?: string; restore?: string; addFrom?: boolean; slider?: boolean; adopt?: string[]; download?: string; upload?: string; file?: string; ext?: string; accept?: string; beside?: boolean; holder?: string; with?: number; keys?: string[] }[] }
+  ui?: { title: string; heading?: string; help?: string; place?: 'system'; adopt?: string[]; items: { key: string; label: string; help?: string; dep?: string; showIf?: { key: string; is: string[] }; hideIf?: { key: string; is: string[] }; live?: string; choices?: { value: string | number; label: string; image?: string }[]; tip?: boolean; core?: string; type?: 'lookup' | 'order' | 'roster' | 'heading' | 'status' | 'action' | 'list' | 'form' | 'preview' | 'checklist'; state?: string; post?: string; form?: string; inline?: boolean; saveBeside?: boolean; hideEmpty?: boolean; withList?: boolean; confirm?: string; empty?: string; page?: boolean; card?: boolean; rename?: string; optional?: string; extra?: ExtraChoice | ExtraChoice[]; search?: string; list?: string; add?: string; remove?: string; select?: string; color?: string; restore?: string; addFrom?: boolean; slider?: boolean; adopt?: string[]; download?: string; upload?: string; file?: string; ext?: string; accept?: string; beside?: boolean; holder?: string; with?: number; keys?: string[] }[] }
   settings?: Record<string, { type: 'boolean' | 'string' | 'number' | 'secret' | 'gpio'; default?: unknown; pattern?: string; options?: (string | number)[]; min?: number; max?: number; legacy?: string; perUser?: boolean; quiet?: boolean }>
   system?: { udev?: { name: string; file: string }[]; units?: { name: string; file: string }[]; groups?: string[]; packages?: string[] }
   /** what it needs from the box: ports, GPIO pins, services (required; {} for nothing) - tested against the box before it is installed */
@@ -716,6 +717,8 @@ export function checkManifest(m: unknown, files: Set<string>): string | null {
         if (typeof item.state !== 'string' || !new RegExp(`^/api/ext/${x.id}/[a-z]{1,30}$`).test(item.state)) return `ui: bad checklist address: ${item.label}`
         if (typeof item.post !== 'string' || !new RegExp(`^/api/ext/${x.id}/[a-z]{1,30}$`).test(item.post)) return `ui: bad checklist address: ${item.label}`
         if (item.empty !== undefined && (typeof item.empty !== 'string' || item.empty.length < 1 || item.empty.length > 160)) return `ui: bad checklist text: ${item.label}`
+        // (hostApi 24) the whole checklist is hidden while the route answers no lines - a list that is there only after a search, say
+        if (item.hideEmpty !== undefined && (item.hideEmpty !== true || x.hostApi < 24)) return `ui: hideEmpty is true, from hostApi 24: ${item.label}`
         continue
       }
       if (item.type === 'preview') {
@@ -749,6 +752,8 @@ export function checkManifest(m: unknown, files: Set<string>): string | null {
         if (item.accept !== undefined && (item.upload === undefined || x.hostApi < 11 || !/^\.[a-z]{2,5}(,\.[a-z]{2,5}){0,3}$/.test(String(item.accept)))) return `ui: accept belongs to an upload, from hostApi 11: ${item.label}`
         if (item.beside !== undefined && (item.beside !== true || x.hostApi < 11 || ui.items[position - 1]?.type !== 'action')) return `ui: beside needs hostApi 11 and a button before it: ${item.label}`
         if (item.confirm !== undefined && (typeof item.confirm !== 'string' || item.confirm.length < 1 || item.confirm.length > 160)) return `ui: bad action question: ${item.label}`
+        // (hostApi 24) a button that is there only while the checklist before it (one with `hideEmpty`) is shown
+        if (item.withList !== undefined && (item.withList !== true || x.hostApi < 24 || !ui.items.slice(0, position).some((it) => it?.type === 'checklist' && it.hideEmpty === true))) return `ui: withList needs hostApi 24 and a checklist with hideEmpty before it: ${item.label}`
         continue
       }
       if (item.type === 'form') {

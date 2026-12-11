@@ -18112,7 +18112,8 @@ function extFormHtml(e, fields, cards = false) {
       }
       if (it.type === 'checklist') {
         // plain lines with a checkbox at the left (hostApi 23): filled in and kept up to date by extFormMount
-        return `<div class="field ext-checklist"><label>${esc(it.label)}</label><div class="ext-checks" data-xchecklist="${index}" aria-live="polite"></div>${help}</div>`
+        // (hostApi 24, hideEmpty: hidden until the first answer says there are lines)
+        return `<div class="field ext-checklist${it.hideEmpty === true ? ' ext-gone' : ''}"><label>${esc(it.label)}</label><div class="ext-checks" data-xchecklist="${index}" aria-live="polite"></div>${help}</div>`
       }
       if (it.type === 'preview') {
         // a picture of the fields before it (hostApi 20): the extension's own page in a frame beside them. It closes the column of those
@@ -18121,7 +18122,9 @@ function extFormHtml(e, fields, cards = false) {
       }
       if (it.type === 'action') {
         // a button (hostApi 7): a tap asks a route of the extension's own API part (wired by extFormMount); nothing is saved
-        return `<div class="field ext-action" data-ext-dep="${esc(it.dep ?? '')}"><button type="button" class="btn" data-xaction="${index}">${esc(it.label)}</button>${help}</div>`
+        // (hostApi 24, withList: there while the checklist before it is shown - hidden until that says so)
+        const withList = it.withList === true ? fields.findLastIndex((f, i) => i < index && f.type === 'checklist' && f.hideEmpty === true) : -1
+        return `<div class="field ext-action${withList >= 0 ? ' ext-gone' : ''}"${withList >= 0 ? ` data-xwith="${withList}"` : ''} data-ext-dep="${esc(it.dep ?? '')}"><button type="button" class="btn" data-xaction="${index}">${esc(it.label)}</button>${help}</div>`
       }
       if (it.type === 'form') {
         // a button that opens a dialog the extension describes (hostApi 17): wired by extFormMount, see openExtForm
@@ -18737,6 +18740,13 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       keep()
     })
   }
+  // (hostApi 24: a checklist with `hideEmpty` says whether it has lines; it and the buttons with `withList` after it are there only then)
+  sheet.addEventListener('xchecklist-shown', (event) => {
+    const { index, shown } = event.detail
+    for (const part of sheet.querySelectorAll(`[data-xchecklist="${index}"], [data-xwith="${index}"]`)) part.closest('.field')?.classList.toggle('ext-gone', !shown)
+    // (two buttons in a row: the row goes when both are gone)
+    for (const pair of sheet.querySelectorAll('.ext-actions')) pair.classList.toggle('ext-gone', [...pair.children].every((child) => child.classList.contains('ext-gone')))
+  })
   // (a checklist, hostApi 23: lines with a checkbox at the left. The route `state` answers { title?, rows: [{ id, label, sub?, checked }] }; drawn
   // now, again every few seconds while the card is on the page and after a button of the page. A tick goes to `post` as { id, checked }.)
   fields.forEach((item, index) => {
@@ -18754,6 +18764,8 @@ function extFormMount(sheet, e, fields, saved, redraw) {
       if (busy) return
       const rows = r.ok && Array.isArray(r.body?.rows) ? r.body.rows.slice(0, 300) : null
       const title = r.ok && typeof r.body?.title === 'string' ? r.body.title.slice(0, 200) : ''
+      // (an answer that could not be read changes nothing about what is shown)
+      if (item.hideEmpty === true && rows) sheet.dispatchEvent(new CustomEvent('xchecklist-shown', { detail: { index, shown: rows.length > 0 } }))
       // (nothing changed: the lines are not drawn again - the scroll position and a box in use stay)
       const sig = JSON.stringify([rows, title])
       if (sig === shown) return

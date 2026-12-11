@@ -474,6 +474,19 @@ describe('a checklist (hostApi 23)', () => {
     assert.ok(checkManifest(manifest([{ ...list, key: 't' }]), files()), 'no setting')
     assert.ok(checkManifest(manifest([{ ...list, choices: [] }]), files()))
   })
+
+  it('a checklist may be hidden while it is empty, and buttons may belong to it (hostApi 24)', () => {
+    const hidden = { ...list, hideEmpty: true }
+    const button = { type: 'action', label: 'Alle', post: '/api/ext/xy/all', withList: true }
+    assert.strictEqual(checkManifest(manifest([hidden, button, { ...button, beside: true, post: '/api/ext/xy/none' }], 24), files()), null)
+    assert.match(String(checkManifest(manifest([hidden], 23), files())), /hideEmpty is true, from hostApi 24/)
+    assert.match(String(checkManifest(manifest([{ ...list, hideEmpty: 'yes' }], 24), files())), /hideEmpty/)
+    // (a button belongs to a checklist that is hidden while empty - and stands after it)
+    assert.match(String(checkManifest(manifest([button], 24), files())), /withList needs/)
+    assert.match(String(checkManifest(manifest([list, button], 24), files())), /withList needs/)
+    assert.match(String(checkManifest(manifest([hidden, button], 23), files())), /hideEmpty|withList/)
+    assert.match(String(checkManifest(manifest([hidden, { ...button, withList: false }], 24), files())), /withList needs/)
+  })
 })
 
 describe('a status block (hostApi 6)', () => {
