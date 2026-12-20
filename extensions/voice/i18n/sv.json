@@ -13,9 +13,6 @@
   "Ein oder zwei Wörter, die das Sprachmodell kennt. Standard: „hallo box“ (Deutsch), „hey box“ (Englisch), „hej box“ (Schwedisch). Ein ausgedachter Name wird oft nicht erkannt; die Seite sagt es, wenn das Modell ein Wort nicht kennt.": "Ett eller två ord som språkmodellen känner till. Standard: ”hallo box” (tyska), ”hey box” (engelska), ”hej box” (svenska). Ett påhittat namn känns ofta inte igen; sidan säger till när modellen inte känner till ett ord.",
   "Gerät (leer = automatisch)": "Enhet (tomt = automatiskt)",
   "Normalerweise findet die Box die Soundkarte des Mikrofons selbst. Sonst den Namen aus „arecord -l“ eintragen, zum Beispiel plughw:1,0.": "Vanligtvis hittar boxen mikrofonens ljudkort själv. Annars skriver du in namnet från ”arecord -l”, till exempel plughw:1,0.",
-  "Kanal des Mikrofons": "Mikrofonens kanal",
-  "Links (L/R-Pin an GND)": "Vänster (L/R-pinnen till GND)",
-  "Rechts (L/R-Pin an 3,3 V)": "Höger (L/R-pinnen till 3,3 V)",
   "Verstärkung": "Förstärkning",
   "Ein INMP441 ist leise. Versteht die Box dich schlecht, höher stellen; ist es verzerrt, niedriger.": "En INMP441 är tyst. Förstår boxen dig dåligt, ställ högre; låter det förvrängt, ställ lägre.",
   "Verhalten": "Beteende",
@@ -42,7 +39,6 @@
   "Einrichtung": "Inställning",
   "Das Sprachmodell kennt das Wort nicht": "Språkmodellen känner inte till ordet",
   "Weckwort": "Väckningsord",
-  "Kein Signal – Anschluss und Kanal prüfen": "Ingen signal – kontrollera anslutningen och kanalen",
   "Signal da": "Signal finns",
   "Zuletzt gehört": "Senast hört",
   "Zuletzt getan": "Senast gjort",
@@ -56,5 +52,6 @@
   "Kein Mikrofon gefunden – I2S einschalten, Box neu starten": "Ingen mikrofon hittades – slå på I2S, starta om boxen",
   "Spracherkennung fehlt": "Taligenkänningen saknas",
   "Sprachmodell fehlt": "Språkmodellen saknas",
-  "Das Mikrofon ist ausgefallen": "Mikrofonen har fallit bort"
+  "Das Mikrofon ist ausgefallen": "Mikrofonen har fallit bort",
+  "Kein Signal – Anschluss prüfen": "Ingen signal – kontrollera anslutningen"
 }

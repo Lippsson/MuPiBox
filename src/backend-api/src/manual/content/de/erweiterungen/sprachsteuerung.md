@@ -29,7 +29,7 @@ Alle Pins sind die der 40-poligen Leiste (die **GPIO-Nummer**, nicht die Pin-Num
 
 ![Anschlussbild: INMP441 am Raspberry Pi](sprachsteuerung-anschluss.svg)
 
-Das Modul braucht **3,3 V**, nicht 5 V. Hängt **L/R** an 3,3 V, nimmt das Mikrofon den **rechten** Kanal; das stellst du dann unter **Kanal des Mikrofons** ein.
+Das Modul braucht **3,3 V**, nicht 5 V. **L/R** muss an Masse hängen: Die Box liest nur den **linken** Kanal; der rechte bleibt ungenutzt.
 
 Damit die Box das Mikrofon sieht, schaltest du I2S in der Startdatei ein. Öffne `config.txt` (bei DietPi unter `/boot/config.txt`, sonst unter `/boot/firmware/config.txt`) und trage ein:
 
@@ -78,7 +78,6 @@ Die Einstellungen stehen in den Details der Karte unter **Einstellungen › Syst
 | **Sprache der Befehle** | **Wie die Box**, Deutsch, English oder Svenska. Jede Sprache lädt einmal ein eigenes Sprachmodell |
 | **Weckwort** | leer: „hallo box“ (Deutsch), „hey box“ (Englisch), „hej box“ (Schwedisch). Eigene Wörter müssen im Sprachmodell vorkommen; sonst warnt die Seite |
 | **Gerät** | leer: die Box findet die Karte selbst. Sonst der Name aus `arecord -l`, zum Beispiel `plughw:1,0` |
-| **Kanal des Mikrofons** | links, rechts oder beide |
 | **Verstärkung** | 1× bis 16×. Der INMP441 ist leise: Versteht die Box schlecht, höher stellen |
 | **Musik pausieren, solange die Box zuhört** | an: die Musik wird angehalten, damit das Mikrofon dich versteht |
 | **Rückfrage bei Alben** | **Nur wenn unsicher**, **Immer** oder **Nie** (Titel werden bei „Nie“ sofort gespielt) |
@@ -91,7 +90,7 @@ Die Karte zeigt außerdem den **Status**: ob das Mikrofon bereit ist, ob ein **S
 
 ## Wenn etwas nicht geht
 
-- **„Kein Signal“:** Prüfe die Verdrahtung (SCK, WS, SD), dass **L/R** zum eingestellten **Kanal** passt, und dass I2S in `config.txt` eingeschaltet ist und die Box neu gestartet wurde.
+- **„Kein Signal“:** Prüfe die Verdrahtung (SCK, WS, SD), dass **L/R** an Masse hängt, und dass I2S in `config.txt` eingeschaltet ist und die Box neu gestartet wurde.
 - **Nichts erkannt, obwohl das Signal da ist:** Stelle die **Verstärkung** höher, sprich näher am Mikrofon und etwas lauter. Ein kleines Sprachmodell versteht nicht jedes Wort.
 - **Das Weckwort wird nicht erkannt:** Nimm ein längeres, gebräuchliches Wort. Die Seite warnt, wenn das Modell ein Wort gar nicht kennt.
 - **Die Box hört sich selbst oder die Musik:** Mikrofon weiter vom Lautsprecher weg, **Musik pausieren** angeschaltet lassen.

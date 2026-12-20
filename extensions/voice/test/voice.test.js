@@ -120,8 +120,8 @@ test('rank: two albums that fit the same are asked about, with the second as the
 })
 
 test('readSettings: odd values give the defaults', () => {
-  const s = logic.readSettings({ language: 'xx', gain: 3, channel: 'up', seconds: 99, wakeWord: 'rm -rf /', device: 'x y', confirm: 'maybe' })
-  assert.deepEqual(s, { language: 'auto', wakeWord: '', device: '', channel: 'left', gain: 4, pause: true, confirm: 'unsure', speak: true, seconds: 8 })
+  const s = logic.readSettings({ language: 'xx', gain: 3, seconds: 99, wakeWord: 'rm -rf /', device: 'x y', confirm: 'maybe' })
+  assert.deepEqual(s, { language: 'auto', wakeWord: '', device: '', gain: 4, pause: true, confirm: 'unsure', speak: true, seconds: 8 })
   assert.equal(logic.readSettings({ wakeWord: 'Hallo Mupi', language: 'sv', gain: 8 }).wakeWord, 'Hallo Mupi')
   assert.equal(logic.readSettings({ pauseWhileListening: false, speak: false }).pause, false)
 })
@@ -374,7 +374,6 @@ test('the manifest and the package: the files it names are there, the settings f
   const defaults = Object.fromEntries(Object.entries(manifest.settings).map(([k, v]) => [k, v.default]))
   const read = logic.readSettings(defaults)
   assert.equal(read.language, defaults.language)
-  assert.equal(read.channel, defaults.channel)
   assert.equal(read.gain, defaults.gain)
   assert.equal(read.confirm, defaults.confirm)
   assert.equal(read.seconds, defaults.seconds)

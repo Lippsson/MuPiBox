@@ -20,20 +20,19 @@ def stereo(left, right):
     return data.tobytes()
 
 
-class PickChannel(unittest.TestCase):
-    def test_left_right_both(self):
+class LeftChannel(unittest.TestCase):
+    def test_only_the_left_channel_is_used(self):
         raw = stereo([100, 200, 300], [-10, -20, -30])
-        self.assertEqual(list(listen.pick_channel(raw, 2, "left", 1)), [100, 200, 300])
-        self.assertEqual(list(listen.pick_channel(raw, 2, "right", 1)), [-10, -20, -30])
-        self.assertEqual(list(listen.pick_channel(raw, 2, "both", 1)), [45, 90, 135])
-
-    def test_gain_is_clamped(self):
-        raw = stereo([1000, -20000, 30000], [0, 0, 0])
-        self.assertEqual(list(listen.pick_channel(raw, 2, "left", 4)), [4000, -32768, 32767])
+        self.assertEqual(list(listen.left_channel(raw)), [100, 200, 300])
 
     def test_a_half_frame_is_dropped(self):
         raw = stereo([1, 2], [3, 4]) + b"\x01"
-        self.assertEqual(len(listen.pick_channel(raw, 2, "left", 1)), 2)
+        self.assertEqual(len(listen.left_channel(raw)), 2)
+
+    def test_gain_is_clamped(self):
+        samples = array.array("h", [1000, -20000, 30000])
+        self.assertEqual(list(listen.amplify(samples, 4)), [4000, -32768, 32767])
+        self.assertEqual(list(listen.amplify(samples, 1)), [1000, -20000, 30000])
 
     def test_rms(self):
         self.assertEqual(listen.rms(array.array("h")), 0)

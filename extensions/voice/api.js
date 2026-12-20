@@ -271,7 +271,7 @@ exports.activate = (host, deps = {}) => {
     state.error = ''
     state.warn = ''
     state.level = -1
-    const args = [path.join(__dirname, 'listen.py'), '--model', modelDir(), '--wake', wake, '--channel', settings.channel, '--gain', String(settings.gain)]
+    const args = [path.join(__dirname, 'listen.py'), '--model', modelDir(), '--wake', wake, '--gain', String(settings.gain)]
     if (settings.device) args.push('--device', settings.device)
     listener = makeRunner({
       command: venvPython,
@@ -366,7 +366,7 @@ exports.activate = (host, deps = {}) => {
     else out.push({ label: 'Mikrofon', value: 'Aus', tone: 'warn' })
     if (state.warn) out.push({ label: 'Weckwort', value: state.warn.replace('the model does not know the wake word:', 'Das Sprachmodell kennt das Wort nicht ·').trim(), tone: 'warn' })
     if (state.device) out.push({ label: 'Gerät', value: state.device })
-    if ((state.phase === 'ready' || state.phase === 'busy') && state.level >= 0) out.push(state.level < 2 ? { label: 'Signal', value: 'Kein Signal – Anschluss und Kanal prüfen', tone: 'warn' } : { label: 'Signal', value: 'Signal da', tone: 'ok' })
+    if ((state.phase === 'ready' || state.phase === 'busy') && state.level >= 0) out.push(state.level < 2 ? { label: 'Signal', value: 'Kein Signal – Anschluss prüfen', tone: 'warn' } : { label: 'Signal', value: 'Signal da', tone: 'ok' })
     if (state.heard) out.push({ label: 'Zuletzt gehört', value: `„${state.heard}“` })
     if (state.did) out.push({ label: 'Zuletzt getan', value: state.did })
     return out

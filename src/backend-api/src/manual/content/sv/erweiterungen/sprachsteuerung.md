@@ -29,7 +29,7 @@ Alla pinnar är de på 40-polsremsan (**GPIO-numret**, inte pinnummer):
 
 ![Kopplingsschema: INMP441 på Raspberry Pi](sprachsteuerung-anschluss.svg)
 
-Modulen behöver **3,3 V**, inte 5 V. Sitter **L/R** på 3,3 V använder mikrofonen den **högra** kanalen; ställ då in **Mikrofonens kanal** därefter.
+Modulen behöver **3,3 V**, inte 5 V. **L/R** måste sitta på jord: boxen läser bara den **vänstra** kanalen; den högra används inte.
 
 För att boxen ska se mikrofonen slår du på I2S i startfilen. Öppna `config.txt` (på DietPi `/boot/config.txt`, annars `/boot/firmware/config.txt`) och lägg till:
 
@@ -78,7 +78,6 @@ Inställningarna finns i kortets detaljer under **Inställningar › System › 
 | **Kommandospråk** | **Som boxen**, Deutsch, English eller Svenska. Varje språk hämtar en egen språkmodell en gång |
 | **Väckningsord** | tomt: ”hallo box” (tyska), ”hey box” (engelska), ”hej box” (svenska). Egna ord måste finnas i språkmodellen; annars varnar sidan |
 | **Enhet** | tomt: boxen hittar kortet själv. Annars namnet från `arecord -l`, till exempel `plughw:1,0` |
-| **Mikrofonens kanal** | vänster, höger eller båda |
 | **Förstärkning** | 1× till 16×. INMP441 är tyst: förstår boxen dåligt, ställ högre |
 | **Pausa musiken medan boxen lyssnar** | på: musiken pausas så att mikrofonen förstår dig |
 | **Fråga innan ett album spelas** | **Bara när den är osäker**, **Alltid** eller **Aldrig** (med ”Aldrig” spelas även låtar direkt) |
@@ -91,7 +90,7 @@ Kortet visar också **statusen**: om mikrofonen är redo, om en **signal** komme
 
 ## Om något inte fungerar
 
-- **”Ingen signal”:** Kontrollera kopplingen (SCK, WS, SD), att **L/R** stämmer med inställd **kanal** och att I2S är på i `config.txt` och boxen har startats om.
+- **”Ingen signal”:** Kontrollera kopplingen (SCK, WS, SD), att **L/R** sitter på jord och att I2S är på i `config.txt` och boxen har startats om.
 - **Inget känns igen fast signalen finns:** Ställ **förstärkningen** högre, tala närmare mikrofonen och lite högre. En liten språkmodell förstår inte varje ord.
 - **Väckningsordet känns inte igen:** Ta ett längre, vanligt ord. Sidan varnar när modellen inte alls känner till ett ord.
 - **Boxen hör sig själv eller musiken:** Flytta mikrofonen bort från högtalaren, låt **Pausa musiken** vara på.

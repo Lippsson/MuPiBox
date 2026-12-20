@@ -37,15 +37,6 @@
       "default": "",
       "pattern": "^[A-Za-z0-9:,._=-]{0,60}$"
     },
-    "channel": {
-      "type": "string",
-      "default": "left",
-      "options": [
-        "left",
-        "right",
-        "both"
-      ]
-    },
     "gain": {
       "type": "number",
       "default": 4,
@@ -148,24 +139,6 @@
         "key": "device",
         "label": "Gerät (leer = automatisch)",
         "help": "Normalerweise findet die Box die Soundkarte des Mikrofons selbst. Sonst den Namen aus „arecord -l“ eintragen, zum Beispiel plughw:1,0."
-      },
-      {
-        "key": "channel",
-        "label": "Kanal des Mikrofons",
-        "choices": [
-          {
-            "value": "left",
-            "label": "Links (L/R-Pin an GND)"
-          },
-          {
-            "value": "right",
-            "label": "Rechts (L/R-Pin an 3,3 V)"
-          },
-          {
-            "value": "both",
-            "label": "Beide"
-          }
-        ]
       },
       {
         "key": "gain",

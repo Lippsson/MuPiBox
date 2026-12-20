@@ -375,7 +375,6 @@ function readSettings(raw) {
     language: ONE_OF(s.language, ['auto', ...LANGS], 'auto'),
     wakeWord: text(s.wakeWord, /^[\p{L} ]{0,40}$/u, 40),
     device: text(s.device, /^[A-Za-z0-9:,._=-]{0,60}$/, 60),
-    channel: ONE_OF(s.channel, ['left', 'right', 'both'], 'left'),
     gain: [1, 2, 4, 8, 16].includes(gain) ? gain : 4,
     pause: s.pauseWhileListening !== false,
     confirm: ONE_OF(s.confirm, ['unsure', 'always', 'never'], 'unsure'),

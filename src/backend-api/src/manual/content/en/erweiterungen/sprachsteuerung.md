@@ -29,7 +29,7 @@ All pins are those of the 40-pin header (the **GPIO number**, not the pin number
 
 ![Wiring diagram: INMP441 on the Raspberry Pi](sprachsteuerung-anschluss.svg)
 
-The module needs **3.3 V**, not 5 V. If **L/R** is on 3.3 V, the microphone uses the **right** channel; then set **Channel of the microphone** accordingly.
+The module needs **3.3 V**, not 5 V. **L/R** must be on ground: the box reads only the **left** channel; the right one stays unused.
 
 So that the box sees the microphone, switch I2S on in the boot file. Open `config.txt` (on DietPi `/boot/config.txt`, otherwise `/boot/firmware/config.txt`) and add:
 
@@ -78,7 +78,6 @@ The settings are in the details of the card under **Settings › System › Exte
 | **Language of the commands** | **Like the box**, Deutsch, English or Svenska. Each language downloads a language model of its own once |
 | **Wake word** | empty: “hallo box” (German), “hey box” (English), “hej box” (Swedish). Words of your own must exist in the language model; otherwise the page warns |
 | **Device** | empty: the box finds the card by itself. Otherwise the name from `arecord -l`, for example `plughw:1,0` |
-| **Channel of the microphone** | left, right or both |
 | **Gain** | 1× to 16×. The INMP441 is quiet: if the box understands badly, turn it up |
 | **Pause the music while the box listens** | on: the music is paused so that the microphone understands you |
 | **Ask before playing an album** | **Only when unsure**, **Always** or **Never** (with “Never” tracks are played at once too) |
@@ -91,7 +90,7 @@ The card also shows the **status**: whether the microphone is ready, whether a *
 
 ## If something does not work
 
-- **“No signal”:** Check the wiring (SCK, WS, SD), that **L/R** matches the set **channel**, and that I2S is switched on in `config.txt` and the box was restarted.
+- **“No signal”:** Check the wiring (SCK, WS, SD), that **L/R** is on ground, and that I2S is switched on in `config.txt` and the box was restarted.
 - **Nothing recognised although the signal is there:** Turn the **gain** up, speak closer to the microphone and a little louder. A small language model does not understand every word.
 - **The wake word is not recognised:** Take a longer, common word. The page warns when the model does not know a word at all.
 - **The box hears itself or the music:** Move the microphone away from the speaker, keep **Pause the music** switched on.

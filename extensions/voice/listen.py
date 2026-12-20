@@ -33,6 +33,7 @@ import threading
 import time
 
 RATE = 16000
+CHANNELS = 2  # (the sound card delivers a stereo stream, the microphone is on its left channel)
 CHUNK = 1600  # 100 ms of 16 bit samples
 BACK = 2      # so many chunks before the first sound of the utterance with the wake word are given to the command recogniser too
 KEEP = 60     # the last 6 seconds are kept for that
@@ -59,29 +60,27 @@ def find_device():
     return f"plughw:{number},{device}"
 
 
-def open_microphone(device, channels):
+def open_microphone(device):
     return subprocess.Popen(
-        ["arecord", "-q", "-D", device, "-f", "S16_LE", "-r", str(RATE), "-c", str(channels), "-t", "raw"],
+        ["arecord", "-q", "-D", device, "-f", "S16_LE", "-r", str(RATE), "-c", str(CHANNELS), "-t", "raw"],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         bufsize=0,
     )
 
 
-def pick_channel(raw, channels, channel, gain):
-    """The samples of one channel (or both mixed), 16 bit mono, with the gain."""
+def left_channel(raw):
+    """The left channel of a stereo 16 bit stream as mono. The INMP441 (L/R pin on GND) delivers only that one: the right channel is noise."""
     samples = array.array("h")
-    samples.frombytes(raw[: len(raw) - len(raw) % (2 * channels)])
-    if channels == 2:
-        if channel == "right":
-            samples = samples[1::2]
-        elif channel == "both":
-            samples = array.array("h", ((a + b) // 2 for a, b in zip(samples[0::2], samples[1::2])))
-        else:
-            samples = samples[0::2]
-    if gain != 1:
-        samples = array.array("h", (max(-32768, min(32767, int(s * gain))) for s in samples))
-    return samples
+    samples.frombytes(raw[: len(raw) - len(raw) % (2 * CHANNELS)])
+    return samples[0::2]
+
+
+def amplify(samples, gain):
+    """The samples times the gain, clipped to 16 bit."""
+    if gain == 1:
+        return samples
+    return array.array("h", (max(-32768, min(32767, int(s * gain))) for s in samples))
 
 
 class DcBlocker:
@@ -128,7 +127,6 @@ def main():
     parser.add_argument("--model", required=True, help="folder of the Vosk model")
     parser.add_argument("--wake", required=True)
     parser.add_argument("--device", default="")
-    parser.add_argument("--channel", default="left", choices=["left", "right", "both"])
     parser.add_argument("--gain", type=float, default=1.0)
     args = parser.parse_args()
 
@@ -152,8 +150,7 @@ def main():
     if not device:
         emit(event="error", code="no microphone found (arecord -l shows no capture card)")
         return 2
-    channels = 2  # (the I2S microphone sits on the left or the right channel of a stereo stream: the other one is silence)
-    mic = open_microphone(device, channels)
+    mic = open_microphone(device)
 
     commands = queue.Queue()
     blocker = DcBlocker()
@@ -207,15 +204,14 @@ def main():
                             listen_rec.AcceptWaveform(old)
                 speech_from = None
                 deadline = time.time() + max(2.0, min(20.0, float(command.get("seconds", 8))))
-        raw = mic.stdout.read(CHUNK * 2 * channels)
+        raw = mic.stdout.read(CHUNK * 2 * CHANNELS)
         if not raw:
             code = (mic.stderr.read() or b"").decode("utf-8", "replace").strip().splitlines()
             emit(event="error", code=(code[-1] if code else "the microphone stopped")[:160])
             return 2
-        samples = pick_channel(raw, channels, args.channel, 1)
+        samples = left_channel(raw)
         samples = blocker(samples)
-        if args.gain != 1:
-            samples = array.array("h", (max(-32768, min(32767, int(v * args.gain))) for v in samples))
+        samples = amplify(samples, args.gain)
         if not samples:
             continue
         level_sum += rms(samples)

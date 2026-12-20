@@ -13,9 +13,6 @@
   "Ein oder zwei Wörter, die das Sprachmodell kennt. Standard: „hallo box“ (Deutsch), „hey box“ (Englisch), „hej box“ (Schwedisch). Ein ausgedachter Name wird oft nicht erkannt; die Seite sagt es, wenn das Modell ein Wort nicht kennt.": "One or two words that the language model knows. Default: “hallo box” (German), “hey box” (English), “hej box” (Swedish). An invented name is often not recognised; the page says so when the model does not know a word.",
   "Gerät (leer = automatisch)": "Device (empty = automatic)",
   "Normalerweise findet die Box die Soundkarte des Mikrofons selbst. Sonst den Namen aus „arecord -l“ eintragen, zum Beispiel plughw:1,0.": "Normally the box finds the sound card of the microphone by itself. Otherwise enter the name from “arecord -l”, for example plughw:1,0.",
-  "Kanal des Mikrofons": "Channel of the microphone",
-  "Links (L/R-Pin an GND)": "Left (L/R pin to GND)",
-  "Rechts (L/R-Pin an 3,3 V)": "Right (L/R pin to 3.3 V)",
   "Verstärkung": "Gain",
   "Ein INMP441 ist leise. Versteht die Box dich schlecht, höher stellen; ist es verzerrt, niedriger.": "An INMP441 is quiet. If the box understands you badly, turn it up; if it sounds distorted, turn it down.",
   "Verhalten": "Behaviour",
@@ -42,7 +39,6 @@
   "Einrichtung": "Set-up",
   "Das Sprachmodell kennt das Wort nicht": "The language model does not know the word",
   "Weckwort": "Wake word",
-  "Kein Signal – Anschluss und Kanal prüfen": "No signal – check the wiring and the channel",
   "Signal da": "Signal present",
   "Zuletzt gehört": "Last heard",
   "Zuletzt getan": "Last done",
@@ -56,5 +52,6 @@
   "Kein Mikrofon gefunden – I2S einschalten, Box neu starten": "No microphone found – switch I2S on, restart the box",
   "Spracherkennung fehlt": "Speech recognition is missing",
   "Sprachmodell fehlt": "Language model is missing",
-  "Das Mikrofon ist ausgefallen": "The microphone has failed"
+  "Das Mikrofon ist ausgefallen": "The microphone has failed",
+  "Kein Signal – Anschluss prüfen": "No signal – check the wiring"
 }
