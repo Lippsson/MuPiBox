@@ -10,12 +10,14 @@ It reads the microphone (INMP441 on I2S, or any ALSA capture device) with `areco
 Reports go to stdout, one JSON object per line:
   {"event":"ready","device":"plughw:1,0","wake":"hallo box"}
   {"event":"wake"}                      the wake word was heard
-  {"event":"text","text":"..."}         what was said in `listen` (an empty text: nothing was understood)
+  {"event":"text","text":"...","audio":"/tmp/voice-command-1.wav"}   what was said in `listen` (an empty text: nothing was understood);
+                                        `audio` only for a listen with `capture`: the recording of it, to be understood by a speech server
   {"event":"level","rms":123}           now and then: how loud the microphone is (to see that it hears anything)
   {"event":"near","text":"hallo"}       something that sounded like the wake word but was not (for the log)
   {"event":"error","code":"..."}
 Commands arrive on stdin, one JSON object per line:
-  {"cmd":"listen","seconds":8,"grammar":["ja","nein"],"replay":true}   (grammar optional; replay: the utterance with the wake word is heard again)
+  {"cmd":"listen","seconds":8,"grammar":["ja","nein"],"replay":true,"capture":true}   (grammar optional; replay: the utterance with the wake word is heard again;
+                                          capture: the sound is kept as a WAV file and reported with the text)
   {"cmd":"wake"}                         back to the wake word (a listen that is not wanted any more)
   {"cmd":"mute","on":true}               do not listen at all (while the box talks); {"cmd":"mute","on":false}
   {"cmd":"quit"}
@@ -29,8 +31,10 @@ import queue
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+import wave
 
 RATE = 16000
 CHANNELS = 2  # (the sound card delivers a stereo stream, the microphone is on its left channel)
@@ -106,6 +110,37 @@ def rms(samples):
     return int(math.sqrt(sum(s * s for s in samples) / len(samples))) if samples else 0
 
 
+def voiced(chunks):
+    """Was there speech in the chunks (16 bit mono, as bytes)? Some chunks that are much louder than the noise round about."""
+    levels = []
+    for chunk in chunks:
+        samples = array.array("h")
+        samples.frombytes(chunk[: len(chunk) - len(chunk) % 2])
+        levels.append(rms(samples))
+    if not levels:
+        return False
+    floor = sorted(levels)[len(levels) // 2]
+    return sum(1 for level in levels if level > max(40, 3 * floor)) >= 3
+
+
+def save_audio(chunks, path=None):
+    """The chunks as one WAV file (made as loud as is possible without clipping: a quiet microphone is then heard well, too). Returns the path."""
+    samples = array.array("h")
+    for chunk in chunks:
+        samples.frombytes(chunk[: len(chunk) - len(chunk) % 2])
+    peak = max((abs(s) for s in samples), default=0)
+    if peak > 0:
+        samples = amplify(samples, min(100.0, 20000.0 / peak))
+    path = path or os.path.join(tempfile.gettempdir(), f"voice-command-{os.getpid()}.wav")
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # (a recording of the room: nobody else reads it)
+    with os.fdopen(descriptor, "wb") as handle, wave.open(handle, "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(RATE)
+        out.writeframes(samples.tobytes())
+    return path
+
+
 def wake_heard(text, wake):
     """The wake word is in the text - or only its last word: the start of "hallo box" is often lost, "box" is what the microphone gets."""
     words = text.split()
@@ -174,6 +209,7 @@ def main():
     ring = []  # (number, samples) of the last chunks
     count = 0
     speech_from = None  # number of the chunk where the sound of the utterance now going on began
+    capture = None  # the chunks of a listen that is recorded (for the speech server), else None
     last_level = time.time()
     level_sum = 0
     level_count = 0
@@ -203,6 +239,7 @@ def main():
                         if number >= speech_from - BACK:
                             listen_rec.AcceptWaveform(old)
                 speech_from = None
+                capture = [] if command.get("capture") else None
                 deadline = time.time() + max(2.0, min(20.0, float(command.get("seconds", 8))))
         raw = mic.stdout.read(CHUNK * 2 * CHANNELS)
         if not raw:
@@ -244,21 +281,26 @@ def main():
                 deaf_until = time.time() + 1.5
                 emit(event="wake")
         else:
+            if capture is not None:
+                capture.append(data)
             final = listen_rec.AcceptWaveform(data)
+            text = ""
+            done = False
             if final:
                 text = without_wake(json.loads(listen_rec.Result()).get("text") or "", wake)
-                if text:
-                    mode = "wake"
-                    wake_rec.Reset()
-                    deaf_until = time.time() + 0.8
-                    emit(event="text", text=text)
-                    continue
-            if time.time() > deadline:
+                # (when the recording goes to a server: speech that this recogniser did not understand counts, too - the server may)
+                done = bool(text) or (capture is not None and voiced(capture))
+            if not done and time.time() > deadline:
                 text = without_wake(json.loads(listen_rec.FinalResult()).get("text") or "", wake)
-                mode = "wake"
-                wake_rec.Reset()
-                deaf_until = time.time() + 0.8
-                emit(event="text", text=text)
+                done = True
+            if not done:
+                continue
+            audio = save_audio(capture) if capture is not None and voiced(capture) else None
+            capture = None
+            mode = "wake"
+            wake_rec.Reset()
+            deaf_until = time.time() + 0.8
+            emit(event="text", text=text, **({"audio": audio} if audio else {}))
 
 
 if __name__ == "__main__":

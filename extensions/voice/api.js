@@ -4,6 +4,7 @@
 //   what was said and what it means, which album was meant   ->  logic.js
 //   the microphone and the speech recogniser (Vosk)          ->  listen.py, run by runner.js
 //   the first set-up (a Python environment, the speech model) ->  setup.py
+//   a speech server on the home network (optional)           ->  transcribe() below: the command is sent to it as a WAV, Vosk is the fallback
 //   the albums and their titles                              ->  library.js, media.js
 //   what the player is asked                                 ->  player.js
 //
@@ -33,6 +34,7 @@ exports.activate = (host, deps = {}) => {
   const player = deps.player ?? createPlayer({ playerUrl: host.playerUrl, log, fetchFn: deps.fetchFn })
   const library = deps.library ?? createLibrary({ apiUrl: host.apiUrl, playerUrl: host.playerUrl, log, fetchFn: deps.fetchFn })
   const makeRunner = deps.createRunner ?? createRunner
+  const fetchFn = deps.fetchFn ?? ((...args) => fetch(...args))
   const exists = deps.exists ?? ((file) => fs.existsSync(file))
   const sleep = deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
   const dataDir = host.dataDir ?? __dirname
@@ -46,7 +48,7 @@ exports.activate = (host, deps = {}) => {
   let busy = false
   let waiter = null // the one thing that waits for the next thing said: { resolve }
   let scripted = [] // answers that are given instead of the microphone (the test route)
-  const state = { phase: 'off', step: '', done: 0, total: 0, error: '', warn: '', device: '', level: -1, heard: '', did: '' }
+  const state = { phase: 'off', step: '', done: 0, total: 0, error: '', warn: '', device: '', level: -1, heard: '', did: '', server: '' } // server: '' (none), 'ok' or 'down'
 
   const modelDir = () => path.join(dataDir, 'models', logic.MODELS[lang].name)
   const texts = () => logic.sayOf(lang)
@@ -68,23 +70,60 @@ exports.activate = (host, deps = {}) => {
   }
 
   // ---- what is heard ----
-  /** Waits for the next thing said (the answer of the listener); '' when nothing came. `grammar`: only these words are understood. */
-  const hear = ({ seconds = settings.seconds, grammar = null, replay = false } = {}) =>
+  /** Waits for the next thing said (the answer of the listener): { text, audio }. `grammar`: only these words are understood.
+   *  `capture`: the sound is kept (a WAV file, `audio`) to be sent to the speech server. Nothing came: { text: '' }. */
+  const listenOnce = ({ seconds = settings.seconds, grammar = null, replay = false, capture = false } = {}) =>
     new Promise((resolve) => {
-      if (scripted.length > 0) return resolve(scripted.shift())
+      if (scripted.length > 0) return resolve({ text: scripted.shift() })
       const timer = setTimeout(() => {
         waiter = null
-        resolve('')
+        resolve({ text: '' })
       }, (seconds + 5) * 1000)
       waiter = {
-        resolve: (text) => {
+        resolve: (heard) => {
           clearTimeout(timer)
           waiter = null
-          resolve(text)
+          resolve(heard)
         },
       }
-      if (!listener?.send({ cmd: 'listen', seconds, grammar, replay })) waiter.resolve('')
+      if (!listener?.send({ cmd: 'listen', seconds, grammar, replay, capture })) waiter.resolve({ text: '' })
     })
+  const hear = async (options) => (await listenOnce(options)).text
+
+  // ---- the speech server: the command is recorded, sent to it as a WAV and comes back as text (the audio does not leave the home network) ----
+  const transcribe = async (file) => {
+    const started = Date.now()
+    try {
+      const form = new FormData()
+      form.append('file', new Blob([await fs.promises.readFile(file)], { type: 'audio/wav' }), 'command.wav')
+      form.append('model', settings.serverModel)
+      form.append('language', lang)
+      form.append('temperature', '0')
+      form.append('response_format', 'json')
+      form.append('prompt', logic.serverPrompt((await library.albums()).map((album) => album.label), lang))
+      const response = await fetchFn(`${settings.server}/v1/audio/transcriptions`, { method: 'POST', body: form, signal: AbortSignal.timeout(25000) })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const text = String((await response.json())?.text ?? '').trim()
+      state.server = 'ok'
+      log.info?.(`[voice] server "${text}" (${Date.now() - started} ms)`)
+      return text
+    } catch (error) {
+      state.server = 'down'
+      log.warn(`[voice] the speech server did not answer (${error?.message ?? error}) - the box understands it itself`)
+      return ''
+    }
+  }
+
+  /** The command after the wake word: what the server makes of the recording, else what the box understood itself. */
+  const hearCommand = async () => {
+    const heard = await listenOnce({ capture: Boolean(settings.server) })
+    // (the file is the listener's own: a recording of the room, deleted as soon as it is sent)
+    if (!heard.audio || !path.basename(heard.audio).startsWith('voice-command-')) return heard.text
+    const text = await transcribe(heard.audio)
+    await fs.promises.rm(heard.audio, { force: true }).catch(() => undefined)
+    if (text) log.info?.(`[voice] the box itself heard "${heard.text}"`)
+    return text || heard.text
+  }
 
   const did = (text) => {
     state.did = text
@@ -224,12 +263,12 @@ exports.activate = (host, deps = {}) => {
       if (given === undefined) {
         // (the wake word is answered - "I am listening." - and only then the command is waited for)
         await say(texts().ready, false)
-        text = await hear()
+        text = await hearCommand()
       }
       if (given === undefined && text && logic.isScrap(logic.stripWake(text, wake), lang)) {
         // (a scrap of a word or two, no command: one more go)
         log.info?.(`[voice] heard only "${text}" - listening once more`)
-        const again = await hear()
+        const again = await hearCommand()
         if (again) text = again
       }
       let result = { keepPaused: false }
@@ -276,7 +315,7 @@ exports.activate = (host, deps = {}) => {
         if (!busy) void session()
         break
       case 'text':
-        waiter?.resolve(String(event.text ?? ''))
+        waiter?.resolve({ text: String(event.text ?? ''), audio: typeof event.audio === 'string' ? event.audio : '' })
         break
       default:
     }
@@ -286,6 +325,7 @@ exports.activate = (host, deps = {}) => {
     state.phase = 'starting'
     state.error = ''
     state.warn = ''
+    state.server = ''
     state.level = -1
     const args = [path.join(__dirname, 'listen.py'), '--model', modelDir(), '--wake', wake, '--gain', String(settings.gain)]
     if (settings.device) args.push('--device', settings.device)
@@ -383,6 +423,10 @@ exports.activate = (host, deps = {}) => {
     if (state.warn) out.push({ label: 'Weckwort', value: state.warn.replace('the model does not know the wake word:', 'Das Sprachmodell kennt das Wort nicht ·').trim(), tone: 'warn' })
     if (state.device) out.push({ label: 'Gerät', value: state.device })
     if ((state.phase === 'ready' || state.phase === 'busy') && state.level >= 0) out.push(state.level < 2 ? { label: 'Signal', value: 'Kein Signal – Anschluss prüfen', tone: 'warn' } : { label: 'Signal', value: 'Signal da', tone: 'ok' })
+    if (settings.server && (state.phase === 'ready' || state.phase === 'busy')) {
+      const down = state.server === 'down'
+      out.push({ label: 'Spracherkennung', value: down ? 'Server antwortet nicht – die Box erkennt selbst' : `Server im Heimnetz${state.server === 'ok' ? '' : ' (noch nicht gefragt)'}`, tone: down ? 'warn' : 'ok' })
+    }
     if (state.heard) out.push({ label: 'Zuletzt gehört', value: `„${state.heard}“` })
     if (state.did) out.push({ label: 'Zuletzt getan', value: state.did })
     return out

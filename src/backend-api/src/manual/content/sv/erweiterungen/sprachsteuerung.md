@@ -1,8 +1,17 @@
+## Förstå bättre med en server
+
+Den lilla språkmodellen på boxen förstår ofta inte albumnamn som ”Aristocats”. Har du en NAS eller en annan dator i hemnätverket kan du låta en **Whisper-server** köra där (till exempel [Speaches](https://github.com/speaches-ai/speaches) som Docker-container; den har samma gränssnitt som OpenAI: `/v1/audio/transcriptions`). Då fungerar det så här:
+
+- **Väckningsordet** känner boxen fortfarande igen själv. Det lämnar aldrig boxen.
+- Efter ”Jag lyssnar.” spelar boxen in kommandot tills du slutar prata och skickar **bara den inspelningen** till servern i hemnätverket, inte till internet. Den skickar också namnen på dina album som ledtråd så att servern stavar dem rätt. Inspelningen raderas direkt efter att den skickats.
+- Svarar servern inte känner boxen igen kommandot **själv** (kortet visar ”Servern svarar inte”).
+- Servern behöver räknetid: på en NAS med svag processor tar modellen `base` några sekunder, `small` ofta för lång tid.
+
 # Röststyrning
 
 Tillägget **Röststyrning** får boxen att lyda tillrop. En **INMP441-mikrofon** lyssnar efter ett **väckningsord** (”Hej box”). Sedan gör boxen det du säger: välja och spela ett **album**, hitta en **låt** i albumen och spela den efter en fråga, **paus**, **nästa spår**, **föregående spår** och **stopp**.
 
-Taligenkänningen körs **helt på boxen** (med [Vosk](https://alphacephei.com/vosk/)). Mikrofonen avlyssnas bara efter väckningsordet; inget spelas in, sparas eller skickas till internet. Bara inställningen behöver internet (se nedan).
+Taligenkänningen körs **helt på boxen** (med [Vosk](https://alphacephei.com/vosk/)). Mikrofonen avlyssnas bara efter väckningsordet; inget spelas in, sparas eller skickas till internet. Bara inställningen behöver internet (se nedan). Vill du kan kommandona i stället kännas igen av en **server i ditt eget hemnätverk** (se ”Förstå bättre med en server”): då skickas bara inspelningen av kommandot dit, och först efter väckningsordet.
 
 > [!WARNING]
 > **INMP441 tillsammans med en I2S-förstärkare** (till exempel MuPiHAT) **störde uppspelningen** på en testbox (knaster, se ”Mikrofon och högtalare på samma anslutning”). En **USB-mikrofon** förväntas inte göra det.
@@ -86,6 +95,8 @@ Inställningarna finns i kortets detaljer under **Inställningar › System › 
 | **Fråga innan ett album spelas** | **Bara när den är osäker**, **Alltid** eller **Aldrig** (med ”Aldrig” spelas även låtar direkt) |
 | **Tala svaren** | boxen säger ”Jag lyssnar.” och också ”Det hittade jag inte.” Frågor talas alltid |
 | **Lyssna efter väckningsordet** | 6, 8 eller 12 sekunder |
+| **Serverns adress** | tomt: boxen känner igen allt själv. Annars adressen till en Whisper-server i hemnätverket, till exempel `http://192.168.1.25:8123` |
+| **Serverns modell** | tomt: `Systran/faster-whisper-base`. `tiny` är snabbare, `small` noggrannare men ofta för långsam på en NAS. Modellen måste vara laddad på servern |
 
 En ändring gäller direkt.
 

@@ -135,9 +135,25 @@ test('rank: two albums that fit the same are asked about, with the second as the
 
 test('readSettings: odd values give the defaults', () => {
   const s = logic.readSettings({ language: 'xx', gain: 3, seconds: 99, wakeWord: 'rm -rf /', device: 'x y', confirm: 'maybe' })
-  assert.deepEqual(s, { language: 'auto', wakeWord: '', device: '', gain: 4, pause: true, confirm: 'unsure', speak: true, seconds: 8 })
+  assert.deepEqual(s, { language: 'auto', wakeWord: '', device: '', gain: 4, pause: true, confirm: 'unsure', speak: true, seconds: 8, server: '', serverModel: logic.SERVER_MODEL })
   assert.equal(logic.readSettings({ wakeWord: 'Hallo Mupi', language: 'sv', gain: 8 }).wakeWord, 'Hallo Mupi')
   assert.equal(logic.readSettings({ pauseWhileListening: false, speak: false }).pause, false)
+})
+
+test('readSettings: the speech server is an http address of the home network, nothing else', () => {
+  assert.equal(logic.readSettings({ server: ' http://192.168.1.25:8123/ ' }).server, 'http://192.168.1.25:8123')
+  assert.equal(logic.readSettings({ server: 'https://nas.local/whisper' }).server, 'https://nas.local/whisper')
+  for (const bad of ['192.168.1.25', 'ftp://nas', 'http://nas:8123/?x=1', 'javascript:alert(1)', 'http://a b']) assert.equal(logic.readSettings({ server: bad }).server, '', bad)
+  assert.equal(logic.readSettings({ serverModel: 'Systran/faster-whisper-small' }).serverModel, 'Systran/faster-whisper-small')
+  assert.equal(logic.readSettings({ serverModel: 'a b;c' }).serverModel, logic.SERVER_MODEL)
+})
+
+test('serverPrompt: the commands and as many album names as fit, once each', () => {
+  const prompt = logic.serverPrompt(['Bibi und Tina', 'bibi und tina', ' Pumuckl ', ''], 'de')
+  assert.ok(prompt.startsWith('Befehle: Spiel'))
+  assert.ok(prompt.endsWith('Alben: Bibi und Tina, Pumuckl'))
+  const many = logic.serverPrompt(Array.from({ length: 200 }, (_, i) => `Album Nummer ${i}`), 'en')
+  assert.ok(many.length <= 480 && many.startsWith('Commands:'), String(many.length))
 })
 
 test('media: the addresses the player takes', () => {
@@ -183,7 +199,7 @@ test('runner: reads the lines that are reports, writes commands, starts again', 
 
 // ---- the whole round with a played microphone and a played player ----
 
-function box({ playing = false, voice = true, settings = {}, boxLanguage = 'de' } = {}) {
+function box({ playing = false, voice = true, settings = {}, boxLanguage = 'de', fetchFn } = {}) {
   const calls = []
   const said = []
   const sent = []
@@ -216,7 +232,7 @@ function box({ playing = false, voice = true, settings = {}, boxLanguage = 'de' 
     route: (method, sub, handler) => (routes[`${method} ${sub}`] = handler),
     say: voice ? async (t) => (said.push(t), true) : async () => false,
   }
-  const api = activate(host, { player, library, createRunner: () => runner, exists: () => true, sleep: async () => undefined })
+  const api = activate(host, { player, library, fetchFn, createRunner: () => runner, exists: () => true, sleep: async () => undefined })
   return { api, calls, said, sent, routes }
 }
 const simulate = async (b, text, answers = []) => {
@@ -224,8 +240,8 @@ const simulate = async (b, text, answers = []) => {
   await b.routes['post /simulate']({ body: { text, answers } }, { status: () => ({ json: () => undefined }), json: (o) => (out = o) })
   return out
 }
-const ready = async (b) => {
-  await b.api.apply({})
+const ready = async (b, settings = {}) => {
+  await b.api.apply(settings)
   b.api._state.phase = 'ready'
 }
 
@@ -369,6 +385,82 @@ test('the wake word is answered first, the command is waited for afterwards', as
   b.api._event({ event: 'text', text: 'pause' })
   await new Promise((resolve) => setTimeout(resolve, 20))
   assert.deepEqual(b.calls, ['pause', 'pause'])
+})
+
+// ---- the speech server ----
+
+const withAudio = (b, vosk = '') => {
+  const file = path.join(require('node:os').tmpdir(), `voice-command-test-${process.pid}-${Math.random().toString(36).slice(2)}.wav`)
+  fs.writeFileSync(file, 'RIFF')
+  b.api._event({ event: 'text', text: vosk, audio: file })
+  return file
+}
+const until = async (condition) => {
+  for (let i = 0; i < 100 && !condition(); i++) await new Promise((resolve) => setTimeout(resolve, 10))
+}
+const wakeAndWait = async (b) => {
+  b.api._event({ event: 'wake' })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+}
+
+test('the speech server: the recording is sent with the album names, its text is what is acted on', async () => {
+  const requests = []
+  const fetchFn = async (url, init) => {
+    requests.push({ url, form: init.body })
+    return { ok: true, json: async () => ({ text: 'Spiel Pumuckl.' }) }
+  }
+  const own = { server: 'http://nas:8123', serverModel: 'Systran/faster-whisper-tiny' }
+  const b = box({ fetchFn, settings: own })
+  await ready(b, own)
+  await wakeAndWait(b)
+  assert.equal(b.sent.filter((s) => s.cmd === 'listen')[0].capture, true)
+  const file = withAudio(b, 'spiel pump mockel')
+  await until(() => b.calls.length > 0)
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].url, 'http://nas:8123/v1/audio/transcriptions')
+  assert.equal(requests[0].form.get('model'), 'Systran/faster-whisper-tiny')
+  assert.equal(requests[0].form.get('language'), 'de')
+  assert.match(requests[0].form.get('prompt'), /Pumuckl/)
+  assert.deepEqual(b.calls, ['start Pumuckl'])
+  assert.equal(fs.existsSync(file), false, 'the recording is deleted')
+})
+
+test('the speech server: when it does not answer the box uses what it understood itself', async () => {
+  const fetchFn = async () => {
+    throw new Error('connect ECONNREFUSED')
+  }
+  const own = { server: 'http://nas:8123' }
+  const b = box({ fetchFn, settings: own })
+  await ready(b, own)
+  await wakeAndWait(b)
+  const file = withAudio(b, 'spiel pumuckl')
+  await until(() => b.calls.length > 0)
+  assert.deepEqual(b.calls, ['start Pumuckl'])
+  assert.equal(fs.existsSync(file), false)
+  assert.equal(b.api._state.server, 'down')
+  b.api._state.phase = 'ready'
+  assert.match(JSON.stringify(b.api._rows()), /antwortet nicht/)
+})
+
+test('the speech server: not asked without an address, and a file that is not the listener\'s is left alone', async () => {
+  const fetchFn = async () => assert.fail('no server is set')
+  const b = box({ fetchFn })
+  await ready(b)
+  await wakeAndWait(b)
+  assert.equal(b.sent.filter((s) => s.cmd === 'listen')[0].capture, false)
+  b.api._event({ event: 'text', text: 'pause' })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(b.calls, ['pause'])
+
+  const requests = []
+  const own = { server: 'http://nas:8123' }
+  const b2 = box({ settings: own, fetchFn: async (...a) => (requests.push(a), { ok: true, json: async () => ({ text: 'stopp' }) }) })
+  await ready(b2, own)
+  await wakeAndWait(b2)
+  b2.api._event({ event: 'text', text: 'pause', audio: '/etc/passwd' })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.equal(requests.length, 0)
+  assert.deepEqual(b2.calls, ['pause'])
 })
 
 test('a text typed in does not make the page say the microphone is ready', async () => {

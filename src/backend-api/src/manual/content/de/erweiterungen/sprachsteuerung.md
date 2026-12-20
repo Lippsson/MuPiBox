@@ -1,8 +1,17 @@
+## Besser verstehen mit einem Server
+
+Das kleine Sprachmodell auf der Box versteht Albumnamen wie „Aristocats“ oft nicht. Wer ein NAS oder einen anderen Rechner im Heimnetz hat, kann dort einen **Whisper-Server** laufen lassen (zum Beispiel [Speaches](https://github.com/speaches-ai/speaches) als Docker-Container; er spricht die gleiche Schnittstelle wie OpenAI: `/v1/audio/transcriptions`). Dann geht es so:
+
+- Das **Weckwort** erkennt weiter die Box selbst. Es verlässt die Box nie.
+- Nach „Ich höre.“ nimmt die Box den Befehl bis zur Sprechpause auf und schickt **nur diese Aufnahme** an den Server im Heimnetz, nicht ins Internet. Dazu schickt sie die Namen deiner Alben als Hinweis, damit der Server sie richtig schreibt. Die Aufnahme wird nach dem Senden sofort gelöscht.
+- Antwortet der Server nicht, erkennt die Box den Befehl **selbst** (die Karte zeigt „Server antwortet nicht“).
+- Der Server braucht Rechenzeit: auf einem NAS mit schwacher CPU dauert das Modell `base` einige Sekunden, `small` oft zu lange.
+
 # Sprachsteuerung
 
 Die Erweiterung **Sprachsteuerung** lässt die Box auf Zuruf gehorchen. Ein **INMP441-Mikrofon** hört auf ein **Weckwort** („Hallo Box“). Danach führt die Box aus, was du sagst: ein **Album** auswählen und abspielen, einen **Titel** in den Alben finden und nach einer Rückfrage abspielen, **Pause**, **nächster Titel**, **vorheriger Titel** und **Stopp**.
 
-Die Spracherkennung läuft **ganz auf der Box** (mit [Vosk](https://alphacephei.com/vosk/)). Das Mikrofon wird nur auf das Weckwort abgehört; nichts wird aufgenommen, gespeichert oder ins Internet geschickt. Das Internet braucht nur die Einrichtung (siehe unten).
+Die Spracherkennung läuft **ganz auf der Box** (mit [Vosk](https://alphacephei.com/vosk/)). Das Mikrofon wird nur auf das Weckwort abgehört; nichts wird aufgenommen, gespeichert oder ins Internet geschickt. Das Internet braucht nur die Einrichtung (siehe unten). Wer will, lässt die Befehle von einem **Server im eigenen Heimnetz** erkennen (siehe „Besser verstehen mit einem Server“): Dann wird nur die Aufnahme des Befehls dorthin geschickt, und erst nach dem Weckwort.
 
 > [!WARNING]
 > Die Erkennung mit einem **INMP441 zusammen mit einem I2S-Verstärker** (zum Beispiel der MuPiHAT) hat auf einer Testbox die **Wiedergabe gestört** (Knacken, siehe „Mikrofon und Lautsprecher am selben Anschluss“). Mit einem **USB-Mikrofon** ist das nicht zu erwarten.
@@ -86,6 +95,8 @@ Die Einstellungen stehen in den Details der Karte unter **Einstellungen › Syst
 | **Rückfrage bei Alben** | **Nur wenn unsicher**, **Immer** oder **Nie** (Titel werden bei „Nie“ sofort gespielt) |
 | **Antworten sprechen** | die Box sagt „Ich höre.“ und auch „Das habe ich nicht gefunden.“ Rückfragen werden immer gesprochen |
 | **Zuhören nach dem Weckwort** | 6, 8 oder 12 Sekunden |
+| **Adresse des Servers** | leer: die Box erkennt alles selbst. Sonst die Adresse eines Whisper-Servers im Heimnetz, zum Beispiel `http://192.168.1.25:8123` |
+| **Modell des Servers** | leer: `Systran/faster-whisper-base`. `tiny` ist schneller, `small` genauer, aber auf einem NAS oft zu langsam. Das Modell muss auf dem Server geladen sein |
 
 Eine Änderung gilt sofort.
 

@@ -26,7 +26,7 @@
   "Antworten sprechen": "Speak the answers",
   "Meldungen wie „Ich höre.“ und „Das habe ich nicht gefunden.“. Rückfragen werden immer gesprochen.": "Messages such as “I am listening.” and “I couldn't find that.”. Questions are always spoken.",
   "Zuhören nach dem Weckwort (Sekunden)": "Listening after the wake word (seconds)",
-  "Ein Mikrofon (INMP441 am I2S-Anschluss) hört auf ein Weckwort, standardmäßig „Hallo Box“. Danach führt die Box aus, was du sagst: ein Album auswählen und abspielen, einen Titel in den Alben finden und nach einer Rückfrage abspielen, Pause, nächster und vorheriger Titel, Stopp. Die Spracherkennung läuft ganz auf der Box (Vosk), nichts wird aufgenommen oder ins Internet geschickt.": "A microphone (INMP441 on the I2S connector) listens for a wake word, “Hey Box” by default. Then the box does what you say: choose and play an album, find a track in the albums and play it after a question, pause, next and previous track, stop. The speech recognition runs entirely on the box (Vosk); nothing is recorded or sent to the Internet.",
+  "Ein Mikrofon (USB oder INMP441 am I2S-Anschluss) hört auf ein Weckwort, standardmäßig „Hallo Box“. Danach führt die Box aus, was du sagst: ein Album auswählen und abspielen, einen Titel in den Alben finden und nach einer Rückfrage abspielen, Pause, nächster und vorheriger Titel, Stopp. Die Spracherkennung läuft auf der Box (Vosk), nichts wird ins Internet geschickt. Wer will, lässt die Befehle von einem Server im Heimnetz erkennen (zum Beispiel auf einem NAS): Dann geht nur die Aufnahme des Befehls dorthin.": "A microphone (USB or INMP441 on the I2S connector) listens for a wake word, “Hey Box” by default. Then the box does what you say: choose and play an album, find a track in the albums and play it after a question, pause, next and previous track, stop. The speech recognition runs on the box (Vosk); nothing is sent to the Internet. If you like, the commands can be recognised by a server on the home network (for example on a NAS): then only the recording of the command goes there.",
   "Wird eingerichtet": "Setting up",
   "Startet": "Starting",
   "Startet …": "Starting …",
@@ -53,5 +53,10 @@
   "Spracherkennung fehlt": "Speech recognition is missing",
   "Sprachmodell fehlt": "Language model is missing",
   "Das Mikrofon ist ausgefallen": "The microphone has failed",
-  "Kein Signal – Anschluss prüfen": "No signal – check the wiring"
+  "Kein Signal – Anschluss prüfen": "No signal – check the wiring",
+  "Erkennungsserver (freiwillig)": "Recognition server (optional)",
+  "Adresse des Servers (leer = nur auf der Box)": "Address of the server (empty = on the box only)",
+  "Ein Whisper-Server im Heimnetz, zum Beispiel auf einem NAS: http://192.168.1.25:8123. Nach dem Weckwort geht die Aufnahme des Befehls an ihn (nur im eigenen Netz, nicht ins Internet) und er versteht Albumnamen besser als die Box. Antwortet er nicht, erkennt die Box selbst.": "A Whisper server on the home network, for example on a NAS: http://192.168.1.25:8123. After the wake word the recording of the command goes to it (inside your own network only, not to the Internet) and it understands album names better than the box. If it does not answer, the box recognises it itself.",
+  "Modell des Servers (leer = Standard)": "Model of the server (empty = default)",
+  "Standard: Systran/faster-whisper-base. „tiny“ ist schneller, „small“ genauer, aber auf einem NAS oft zu langsam. Das Modell muss auf dem Server schon geladen sein.": "Default: Systran/faster-whisper-base. “tiny” is faster, “small” more exact, but often too slow on a NAS. The model must already be loaded on the server."
 }

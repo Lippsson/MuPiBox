@@ -377,6 +377,30 @@ function isScrap(text, lang = 'de') {
 }
 
 /** The settings of the extension as the program uses them (anything odd is replaced by the default). */
+// ---- the speech server (a Whisper server on the home network, OpenAI-compatible): it hears what the small model on the box cannot ----
+const SERVER_MODEL = 'Systran/faster-whisper-base'
+// (Whisper takes a text as a hint of what it will hear: the words of the commands and the names of the albums, so it spells them right)
+const PROMPT_HEAD = {
+  de: 'Befehle: Spiel, Spiel den Titel, Pause, Weiter, Nächster Titel, Vorheriger Titel, Stopp. Alben: ',
+  en: 'Commands: play, play the track, pause, resume, next track, previous track, stop. Albums: ',
+  sv: 'Kommandon: spela, spela låten, paus, fortsätt, nästa låt, föregående låt, stopp. Album: ',
+}
+const PROMPT_MAX = 480 // (Whisper reads about 220 tokens of it)
+
+/** The hint for the speech server: the commands and as many album names as fit. */
+function serverPrompt(names, lang) {
+  let out = PROMPT_HEAD[lang] ?? PROMPT_HEAD.de
+  const seen = new Set()
+  for (const raw of names) {
+    const name = String(raw ?? '').replace(/\s+/g, ' ').trim()
+    if (!name || seen.has(name.toLowerCase())) continue
+    seen.add(name.toLowerCase())
+    if (out.length + name.length + 2 > PROMPT_MAX) break
+    out += `${seen.size > 1 ? ', ' : ''}${name}`
+  }
+  return out
+}
+
 function readSettings(raw) {
   const s = raw && typeof raw === 'object' ? raw : {}
   const text = (value, pattern, max) => (typeof value === 'string' && pattern.test(value.trim()) ? value.trim().slice(0, max) : '')
@@ -391,7 +415,9 @@ function readSettings(raw) {
     confirm: ONE_OF(s.confirm, ['unsure', 'always', 'never'], 'unsure'),
     speak: s.speak !== false,
     seconds: [6, 8, 12].includes(seconds) ? seconds : 8,
+    server: text(s.server, /^(https?:\/\/[A-Za-z0-9._-]+(:\d{1,5})?(\/[A-Za-z0-9._~/-]*)?)?$/, 120).replace(/\/+$/, ''),
+    serverModel: text(s.serverModel, /^[A-Za-z0-9._/-]{0,80}$/, 80) || SERVER_MODEL,
   }
 }
 
-module.exports = { parseLoose, isScrap, yesNoWords, readSettings, LANGS, MODELS, modelOf, WAKE_DEFAULT, languageOf, normalize, tokensOf, phonetic, similarity, score, rank, decide, parseCommand, parseYesNo, stripWake, sayOf, SURE, MARGIN, TRACK_MARGIN, UNSURE }
+module.exports = { SERVER_MODEL, serverPrompt, parseLoose, isScrap, yesNoWords, readSettings, LANGS, MODELS, modelOf, WAKE_DEFAULT, languageOf, normalize, tokensOf, phonetic, similarity, score, rank, decide, parseCommand, parseYesNo, stripWake, sayOf, SURE, MARGIN, TRACK_MARGIN, UNSURE }

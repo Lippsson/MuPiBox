@@ -1,8 +1,17 @@
+## Understanding better with a server
+
+The small language model on the box often does not understand album names such as “Aristocats”. If you have a NAS or another computer on your home network, you can run a **Whisper server** there (for example [Speaches](https://github.com/speaches-ai/speaches) as a Docker container; it speaks the same interface as OpenAI: `/v1/audio/transcriptions`). Then it works like this:
+
+- The **wake word** is still recognised by the box itself. It never leaves the box.
+- After “I am listening.” the box records the command until you stop talking and sends **only this recording** to the server on the home network, not to the Internet. It also sends the names of your albums as a hint so that the server spells them right. The recording is deleted right after it was sent.
+- If the server does not answer, the box recognises the command **itself** (the card shows “Server does not answer”).
+- The server needs computing time: on a NAS with a weak CPU the `base` model takes a few seconds, `small` often too long.
+
 # Voice control
 
 The extension **Voice control** makes the box obey a spoken command. An **INMP441 microphone** listens for a **wake word** (“Hey Box”). After that the box does what you say: choose and play an **album**, find a **track** in the albums and play it after a question, **pause**, **next track**, **previous track** and **stop**.
 
-The speech recognition runs **entirely on the box** (with [Vosk](https://alphacephei.com/vosk/)). The microphone is only listened to for the wake word; nothing is recorded, stored or sent to the Internet. Only the set-up needs the Internet (see below).
+The speech recognition runs **entirely on the box** (with [Vosk](https://alphacephei.com/vosk/)). The microphone is only listened to for the wake word; nothing is recorded, stored or sent to the Internet. Only the set-up needs the Internet (see below). If you like, the commands can be recognised by a **server in your own home network** (see “Understanding better with a server”): then only the recording of the command is sent there, and only after the wake word.
 
 > [!WARNING]
 > The **INMP441 together with an I2S amplifier** (for example the MuPiHAT) **disturbed the playback** on a test box (crackling, see “Microphone and speaker on the same connector”). A **USB microphone** is not expected to do that.
@@ -86,6 +95,8 @@ The settings are in the details of the card under **Settings › System › Exte
 | **Ask before playing an album** | **Only when unsure**, **Always** or **Never** (with “Never” tracks are played at once too) |
 | **Speak the answers** | the box says “I am listening.” and also “I couldn't find that.” Questions are always spoken |
 | **Listening after the wake word** | 6, 8 or 12 seconds |
+| **Address of the server** | empty: the box recognises everything itself. Otherwise the address of a Whisper server on the home network, for example `http://192.168.1.25:8123` |
+| **Model of the server** | empty: `Systran/faster-whisper-base`. `tiny` is faster, `small` more exact, but often too slow on a NAS. The model must be loaded on the server |
 
 A change takes effect at once.
 

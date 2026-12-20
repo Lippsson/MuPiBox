@@ -4,7 +4,9 @@ import math
 import importlib.util
 import os
 import subprocess
+import tempfile
 import unittest
+import wave
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -79,6 +81,42 @@ class WithoutWake(unittest.TestCase):
         self.assertEqual(listen.without_wake("[unk] ja", "hallo box"), "ja")
         self.assertEqual(listen.without_wake("", "hallo box"), "")
         self.assertEqual(listen.without_wake("spiel die box", "hallo box"), "spiel die box")
+
+
+def chunk(level, count=1600):
+    """100 ms of mono 16 bit: a square wave of this height."""
+    return array.array("h", [level, -level] * (count // 2)).tobytes()
+
+
+class Recording(unittest.TestCase):
+    def test_voiced_needs_some_chunks_that_are_louder_than_the_noise(self):
+        self.assertFalse(listen.voiced([]))
+        self.assertFalse(listen.voiced([chunk(10)] * 30))
+        self.assertFalse(listen.voiced([chunk(10)] * 30 + [chunk(900)] * 2))
+        self.assertTrue(listen.voiced([chunk(10)] * 30 + [chunk(900)] * 3))
+
+    def test_a_quiet_microphone_is_made_loud_in_the_file(self):
+        path = os.path.join(tempfile.mkdtemp(), "x.wav")
+        listen.save_audio([chunk(200)] * 5, path)
+        with wave.open(path, "rb") as w:
+            self.assertEqual((w.getnchannels(), w.getsampwidth(), w.getframerate()), (1, 2, 16000))
+            samples = array.array("h")
+            samples.frombytes(w.readframes(w.getnframes()))
+        self.assertEqual(len(samples), 8000)
+        self.assertEqual(max(samples), 20000)  # (200 times 100 is the limit of the gain: 20000)
+        if os.name != "nt":
+            self.assertEqual(os.stat(path).st_mode & 0o077, 0)  # (a recording of the room: nobody else reads it)
+
+    def test_the_gain_is_limited_and_silence_stays_silent(self):
+        path = os.path.join(tempfile.mkdtemp(), "x.wav")
+        listen.save_audio([chunk(50)], path)
+        with wave.open(path, "rb") as w:
+            samples = array.array("h")
+            samples.frombytes(w.readframes(w.getnframes()))
+        self.assertEqual(max(samples), 5000)  # (at most 100 times)
+        listen.save_audio([chunk(0)], path)
+        with wave.open(path, "rb") as w:
+            self.assertEqual(w.getnframes(), 1600)
 
 
 ARECORD = """**** List of CAPTURE Hardware Devices ****
