@@ -39,6 +39,16 @@ class PickChannel(unittest.TestCase):
         self.assertEqual(listen.rms(array.array("h", [3, -3, 3, -3])), 3)
 
 
+class WithoutWake(unittest.TestCase):
+    def test_leftover_of_the_wake_word_goes(self):
+        self.assertEqual(listen.without_wake("box spiel pumuckl", "hallo box"), "spiel pumuckl")
+        self.assertEqual(listen.without_wake("hallo box spiel pumuckl", "hallo box"), "spiel pumuckl")
+        self.assertEqual(listen.without_wake("box", "hallo box"), "")
+        self.assertEqual(listen.without_wake("[unk] ja", "hallo box"), "ja")
+        self.assertEqual(listen.without_wake("", "hallo box"), "")
+        self.assertEqual(listen.without_wake("spiel die box", "hallo box"), "spiel die box")
+
+
 ARECORD = """**** List of CAPTURE Hardware Devices ****
 card 0: Headphones [bcm2835 Headphones], device 0: bcm2835 Headphones [bcm2835 Headphones]
 card 1: sndrpigooglevoi [snd_rpi_googlevoicehat_soundcard], device 0: Google voiceHAT SoundCard HiFi voicehat-hifi-0 []

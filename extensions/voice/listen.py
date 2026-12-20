@@ -14,7 +14,7 @@ Reports go to stdout, one JSON object per line:
   {"event":"level","rms":123}           now and then: how loud the microphone is (to see that it hears anything)
   {"event":"error","code":"..."}
 Commands arrive on stdin, one JSON object per line:
-  {"cmd":"listen","seconds":8,"grammar":["ja","nein"]}   (grammar optional)
+  {"cmd":"listen","seconds":8,"grammar":["ja","nein"],"replay":true}   (grammar optional; replay: the utterance with the wake word is heard again)
   {"cmd":"wake"}                         back to the wake word (a listen that is not wanted any more)
   {"cmd":"mute","on":true}               do not listen at all (while the box talks); {"cmd":"mute","on":false}
   {"cmd":"quit"}
@@ -33,7 +33,8 @@ import time
 
 RATE = 16000
 CHUNK = 1600  # 100 ms of 16 bit samples
-PREROLL = 4   # so many chunks before the wake word are heard again by the command recogniser (the first words follow it quickly)
+BACK = 2      # so many chunks before the first sound of the utterance with the wake word are given to the command recogniser too
+KEEP = 60     # the last 6 seconds are kept for that
 
 
 def emit(**event):
@@ -86,6 +87,15 @@ def rms(samples):
     return int(math.sqrt(sum(s * s for s in samples) / len(samples))) if samples else 0
 
 
+def without_wake(text, wake):
+    """The text without the words of the wake word at its start (the recogniser may still hear the end of it: "box spiel pumuckl")."""
+    words = [w for w in text.split() if w != "[unk]"]  # (a grammar recogniser writes [unk] for what it does not know)
+    parts = set(wake.split())
+    while words and words[0] in parts:
+        words.pop(0)
+    return " ".join(words)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True, help="folder of the Vosk model")
@@ -136,7 +146,9 @@ def main():
     muted = False
     deadline = 0.0
     deaf_until = 0.0  # (after a wake the wake recogniser is reset and must not fire again at once)
-    ring = []
+    ring = []  # (number, samples) of the last chunks
+    count = 0
+    speech_from = None  # number of the chunk where the sound of the utterance now going on began
     last_level = time.time()
     level_sum = 0
     level_count = 0
@@ -151,7 +163,6 @@ def main():
                 return 0
             if name == "mute":
                 muted = bool(command.get("on"))
-                ring.clear()
                 wake_rec.Reset()
             elif name == "wake":
                 mode = "wake"
@@ -159,9 +170,14 @@ def main():
             elif name == "listen":
                 words = command.get("grammar")
                 listen_rec = KaldiRecognizer(model, RATE, json.dumps(words + ["[unk]"])) if isinstance(words, list) and words else KaldiRecognizer(model, RATE)
-                for old in ring[-PREROLL:] if command.get("preroll") else []:
-                    listen_rec.AcceptWaveform(old)
                 mode = "listen"
+                # (the words that follow the wake word in the same breath: the command recogniser hears the whole utterance again,
+                # "hallo box spiel pumuckl", and the wake word is cut off its text)
+                if command.get("replay") and speech_from is not None:
+                    for number, old in ring:
+                        if number >= speech_from - BACK:
+                            listen_rec.AcceptWaveform(old)
+                speech_from = None
                 deadline = time.time() + max(2.0, min(20.0, float(command.get("seconds", 8))))
         raw = mic.stdout.read(CHUNK * 2 * channels)
         if not raw:
@@ -179,8 +195,9 @@ def main():
         if muted:
             continue
         data = samples.tobytes()
-        ring.append(data)
-        if len(ring) > 12:
+        count += 1
+        ring.append((count, data))
+        if len(ring) > KEEP:
             ring.pop(0)
         if mode == "wake":
             if time.time() < deaf_until:
@@ -188,6 +205,10 @@ def main():
             final = wake_rec.AcceptWaveform(data)
             heard = json.loads(wake_rec.Result() if final else wake_rec.PartialResult())
             text = heard.get("text") or heard.get("partial") or ""
+            if final or not text:
+                speech_from = None
+            elif speech_from is None:
+                speech_from = count
             if wake in " ".join(text.split()):
                 wake_rec.Reset()
                 deaf_until = time.time() + 1.5
@@ -195,7 +216,7 @@ def main():
         else:
             final = listen_rec.AcceptWaveform(data)
             if final:
-                text = (json.loads(listen_rec.Result()).get("text") or "").strip()
+                text = without_wake(json.loads(listen_rec.Result()).get("text") or "", wake)
                 if text:
                     mode = "wake"
                     wake_rec.Reset()
@@ -203,7 +224,7 @@ def main():
                     emit(event="text", text=text)
                     continue
             if time.time() > deadline:
-                text = (json.loads(listen_rec.FinalResult()).get("text") or "").strip()
+                text = without_wake(json.loads(listen_rec.FinalResult()).get("text") or "", wake)
                 mode = "wake"
                 wake_rec.Reset()
                 deaf_until = time.time() + 0.8

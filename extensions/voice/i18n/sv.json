@@ -52,5 +52,9 @@
   "Das Mikrofon ist noch nicht bereit.": "Mikrofonen är inte redo än.",
   "Ich höre zu.": "Jag lyssnar.",
   "Die Einrichtung wird neu versucht.": "Inställningen provas igen.",
-  "Kein Text.": "Ingen text."
+  "Kein Text.": "Ingen text.",
+  "Kein Mikrofon gefunden – I2S einschalten, Box neu starten": "Ingen mikrofon hittades – slå på I2S, starta om boxen",
+  "Spracherkennung fehlt": "Taligenkänningen saknas",
+  "Sprachmodell fehlt": "Språkmodellen saknas",
+  "Das Mikrofon ist ausgefallen": "Mikrofonen har fallit bort"
 }

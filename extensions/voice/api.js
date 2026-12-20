@@ -19,6 +19,15 @@ const { createLibrary } = require('./library.js')
 
 const MAX_CHOICES = 3
 
+// What the listener reports as an error, as fixed sentences for the page (anything else is shown as it is).
+const ERRORS = {
+  'no microphone found (arecord -l shows no capture card)': 'Kein Mikrofon gefunden – I2S einschalten, Box neu starten',
+  'vosk is not installed': 'Spracherkennung fehlt',
+  'the speech model is missing': 'Sprachmodell fehlt',
+  'the microphone stopped': 'Das Mikrofon ist ausgefallen',
+}
+const errorText = (code) => ERRORS[String(code)] ?? String(code ?? '').slice(0, 160)
+
 exports.activate = (host, deps = {}) => {
   const log = host.log ?? console
   const player = deps.player ?? createPlayer({ playerUrl: host.playerUrl, log, fetchFn: deps.fetchFn })
@@ -60,7 +69,7 @@ exports.activate = (host, deps = {}) => {
 
   // ---- what is heard ----
   /** Waits for the next thing said (the answer of the listener); '' when nothing came. `grammar`: only these words are understood. */
-  const hear = ({ seconds = settings.seconds, grammar = null, preroll = false } = {}) =>
+  const hear = ({ seconds = settings.seconds, grammar = null, replay = false } = {}) =>
     new Promise((resolve) => {
       if (scripted.length > 0) return resolve(scripted.shift())
       const timer = setTimeout(() => {
@@ -74,7 +83,7 @@ exports.activate = (host, deps = {}) => {
           resolve(text)
         },
       }
-      if (!listener?.send({ cmd: 'listen', seconds, grammar, preroll })) waiter.resolve('')
+      if (!listener?.send({ cmd: 'listen', seconds, grammar, replay })) waiter.resolve('')
     })
 
   const did = (text) => {
@@ -201,11 +210,12 @@ exports.activate = (host, deps = {}) => {
   const session = async (given) => {
     if (busy) return false
     busy = true
+    const before = state.phase
     state.phase = 'busy'
     let pausedByUs = false
     try {
       if (given === undefined && settings.pause && isPlaying(await player.meta())) pausedByUs = await player.pause()
-      const text = given ?? (await hear({ preroll: true }))
+      const text = given ?? (await hear({ replay: true }))
       let result = { keepPaused: false }
       if (text) {
         state.heard = text
@@ -219,7 +229,8 @@ exports.activate = (host, deps = {}) => {
       if (pausedByUs) await player.play()
     } finally {
       busy = false
-      if (state.phase === 'busy') state.phase = 'ready'
+      // (back to what it was: a text typed in while the microphone is not there must not make the page say "ready")
+      if (state.phase === 'busy') state.phase = before === 'busy' ? 'ready' : before
       listener?.send({ cmd: 'wake' })
     }
     return true
@@ -240,7 +251,7 @@ exports.activate = (host, deps = {}) => {
       case 'error':
         // (a wake word the model does not know: it still runs, the page says which word)
         if (String(event.code).startsWith('the model does not know')) state.warn = String(event.code).slice(0, 160)
-        else state.error = String(event.code ?? '').slice(0, 160)
+        else state.error = errorText(event.code)
         break
       case 'wake':
         if (!busy) void session()

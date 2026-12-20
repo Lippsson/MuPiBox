@@ -52,5 +52,9 @@
   "Das Mikrofon ist noch nicht bereit.": "The microphone is not ready yet.",
   "Ich höre zu.": "I'm listening.",
   "Die Einrichtung wird neu versucht.": "The set-up is being tried again.",
-  "Kein Text.": "No text."
+  "Kein Text.": "No text.",
+  "Kein Mikrofon gefunden – I2S einschalten, Box neu starten": "No microphone found – switch I2S on, restart the box",
+  "Spracherkennung fehlt": "Speech recognition is missing",
+  "Sprachmodell fehlt": "Language model is missing",
+  "Das Mikrofon ist ausgefallen": "The microphone has failed"
 }

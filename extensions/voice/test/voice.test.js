@@ -329,6 +329,14 @@ test('a round: what played is paused while listening and goes on when nothing wa
   await new Promise((resolve) => setTimeout(resolve, 20))
 })
 
+test('a text typed in does not make the page say the microphone is ready', async () => {
+  const b = box()
+  await b.api.apply({})
+  b.api._state.phase = 'starting'
+  await simulate(b, 'pause')
+  assert.equal(b.api._state.phase, 'starting')
+})
+
 test('the page: rows for the set-up, an error, the signal and what was done', async () => {
   const b = box()
   await ready(b)
