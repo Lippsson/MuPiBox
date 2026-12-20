@@ -5,7 +5,7 @@ Die Erweiterung **Sprachsteuerung** lässt die Box auf Zuruf gehorchen. Ein **IN
 Die Spracherkennung läuft **ganz auf der Box** (mit [Vosk](https://alphacephei.com/vosk/)). Das Mikrofon wird nur auf das Weckwort abgehört; nichts wird aufgenommen, gespeichert oder ins Internet geschickt. Das Internet braucht nur die Einrichtung (siehe unten).
 
 > [!WARNING]
-> Diese Erweiterung ist **noch nicht an echter Hardware erprobt**. Besonders die Kombination mit einer **I2S-Soundkarte** (siehe „Mikrofon und Lautsprecher am selben Anschluss“) kann Ärger machen.
+> Die Erkennung mit einem **INMP441 zusammen mit einem I2S-Verstärker** (zum Beispiel der MuPiHAT) hat auf einer Testbox die **Wiedergabe gestört** (Knacken, siehe „Mikrofon und Lautsprecher am selben Anschluss“). Mit einem **USB-Mikrofon** ist das nicht zu erwarten.
 
 ## Was du brauchst
 
@@ -39,6 +39,9 @@ dtoverlay=googlevoicehat-soundcard
 ```
 
 Danach die Box **neu starten**. Die Erweiterung ändert diese Datei **nicht** selbst. Die Erweiterung meldet sich nicht bei den GPIO-Pins an, weil die I2S-Karte sie schon belegt.
+
+> [!WARNING]
+> Hast du schon einen **I2S-Verstärker** (zum Beispiel `dtoverlay=max98357a` auf der MuPiHAT)? Dann ersetze dieses Overlay **nicht** durch `googlevoicehat-soundcard`: Auf einer Testbox knackte und störte danach die Musik. Nimm dann ein **USB-Mikrofon**.
 
 ## Mikrofon und Lautsprecher am selben Anschluss
 

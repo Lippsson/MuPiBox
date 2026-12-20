@@ -5,7 +5,7 @@ The extension **Voice control** makes the box obey a spoken command. An **INMP44
 The speech recognition runs **entirely on the box** (with [Vosk](https://alphacephei.com/vosk/)). The microphone is only listened to for the wake word; nothing is recorded, stored or sent to the Internet. Only the set-up needs the Internet (see below).
 
 > [!WARNING]
-> This extension has **not been tried on real hardware yet**. In particular the combination with an **I2S sound card** (see “Microphone and speaker on the same connector”) can cause trouble.
+> The **INMP441 together with an I2S amplifier** (for example the MuPiHAT) **disturbed the playback** on a test box (crackling, see “Microphone and speaker on the same connector”). A **USB microphone** is not expected to do that.
 
 ## What you need
 
@@ -39,6 +39,9 @@ dtoverlay=googlevoicehat-soundcard
 ```
 
 Then **restart** the box. The extension does **not** change this file itself. The extension does not claim any GPIO pins, because the I2S card already occupies them.
+
+> [!WARNING]
+> Do you already have an **I2S amplifier** (for example `dtoverlay=max98357a` on the MuPiHAT)? Then do **not** replace that overlay with `googlevoicehat-soundcard`: on a test box the music crackled and was disturbed afterwards. Use a **USB microphone** instead.
 
 ## Microphone and speaker on the same connector
 

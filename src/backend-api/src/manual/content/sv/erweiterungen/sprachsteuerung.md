@@ -5,7 +5,7 @@ Tillägget **Röststyrning** får boxen att lyda tillrop. En **INMP441-mikrofon*
 Taligenkänningen körs **helt på boxen** (med [Vosk](https://alphacephei.com/vosk/)). Mikrofonen avlyssnas bara efter väckningsordet; inget spelas in, sparas eller skickas till internet. Bara inställningen behöver internet (se nedan).
 
 > [!WARNING]
-> Det här tillägget är **ännu inte provat på riktig hårdvara**. Särskilt kombinationen med ett **I2S-ljudkort** (se ”Mikrofon och högtalare på samma anslutning”) kan ställa till problem.
+> **INMP441 tillsammans med en I2S-förstärkare** (till exempel MuPiHAT) **störde uppspelningen** på en testbox (knaster, se ”Mikrofon och högtalare på samma anslutning”). En **USB-mikrofon** förväntas inte göra det.
 
 ## Det här behöver du
 
@@ -39,6 +39,9 @@ dtoverlay=googlevoicehat-soundcard
 ```
 
 **Starta sedan om** boxen. Tillägget ändrar **inte** den här filen själv. Tillägget reserverar inga GPIO-pinnar, eftersom I2S-kortet redan använder dem.
+
+> [!WARNING]
+> Har du redan en **I2S-förstärkare** (till exempel `dtoverlay=max98357a` på MuPiHAT)? Byt då **inte** ut det overlayet mot `googlevoicehat-soundcard`: på en testbox knastrade och stördes musiken efteråt. Använd i stället en **USB-mikrofon**.
 
 ## Mikrofon och högtalare på samma anslutning
 
