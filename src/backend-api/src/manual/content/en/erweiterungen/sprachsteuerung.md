@@ -27,6 +27,8 @@ All pins are those of the 40-pin header (the **GPIO number**, not the pin number
 | **SD** | GPIO 20 |
 | **L/R** | Ground (left channel) |
 
+![Wiring diagram: INMP441 on the Raspberry Pi](sprachsteuerung-anschluss.svg)
+
 The module needs **3.3 V**, not 5 V. If **L/R** is on 3.3 V, the microphone uses the **right** channel; then set **Channel of the microphone** accordingly.
 
 So that the box sees the microphone, switch I2S on in the boot file. Open `config.txt` (on DietPi `/boot/config.txt`, otherwise `/boot/firmware/config.txt`) and add:

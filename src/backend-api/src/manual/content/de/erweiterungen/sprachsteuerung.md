@@ -27,6 +27,8 @@ Alle Pins sind die der 40-poligen Leiste (die **GPIO-Nummer**, nicht die Pin-Num
 | **SD** | GPIO 20 |
 | **L/R** | Masse (linker Kanal) |
 
+![Anschlussbild: INMP441 am Raspberry Pi](sprachsteuerung-anschluss.svg)
+
 Das Modul braucht **3,3 V**, nicht 5 V. Hängt **L/R** an 3,3 V, nimmt das Mikrofon den **rechten** Kanal; das stellst du dann unter **Kanal des Mikrofons** ein.
 
 Damit die Box das Mikrofon sieht, schaltest du I2S in der Startdatei ein. Öffne `config.txt` (bei DietPi unter `/boot/config.txt`, sonst unter `/boot/firmware/config.txt`) und trage ein:

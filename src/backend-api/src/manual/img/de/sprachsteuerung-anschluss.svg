@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 700" width="1120" height="700" role="img" aria-label="INMP441-Mikrofon – Raspberry Pi (I2S)" font-family="Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="1119" height="699" rx="14" fill="#f4f6f8" stroke="#cdd5dd"/>
+<text x="24" y="30" font-size="17" font-weight="700" fill="#1f2933">INMP441-Mikrofon – Raspberry Pi (I2S)</text>
+<text x="1096" y="30" font-size="12" text-anchor="end" fill="#52606d">alle Pins: 3,3 V, nicht 5 V</text>
+<rect x="120" y="50" width="360" height="590" rx="12" fill="#0e7a37" stroke="#095a28" stroke-width="2"/>
+<text x="300" y="70" font-size="13" font-weight="700" fill="#e8f5ec" text-anchor="middle">Raspberry Pi (40-polige Leiste)</text>
+<rect x="174" y="98" width="242" height="466" rx="4" fill="#1b1b1b"/>
+<circle cx="190" cy="122" r="8" fill="#ef6c00" stroke="#fff" stroke-width="2"/>
+<text x="204" y="126" font-size="10.5" font-weight="700" fill="#ffffff">1  3V3</text>
+<circle cx="400" cy="122" r="6.5" fill="#d32f2f" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="126" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">5V  2</text>
+<circle cx="190" cy="144" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="148" font-size="10.5" font-weight="400" fill="#9aa5b1">3  GPIO2</text>
+<circle cx="400" cy="144" r="6.5" fill="#d32f2f" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="148" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">5V  4</text>
+<circle cx="190" cy="166" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="170" font-size="10.5" font-weight="400" fill="#9aa5b1">5  GPIO3</text>
+<circle cx="400" cy="166" r="8" fill="#222222" stroke="#fff" stroke-width="2"/>
+<text x="386" y="170" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="end">GND  6</text>
+<circle cx="190" cy="188" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="192" font-size="10.5" font-weight="400" fill="#9aa5b1">7  GPIO4</text>
+<circle cx="400" cy="188" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="192" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GPIO14  8</text>
+<circle cx="190" cy="210" r="6.5" fill="#222222" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="214" font-size="10.5" font-weight="400" fill="#9aa5b1">9  GND</text>
+<circle cx="400" cy="210" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="214" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GPIO15  10</text>
+<circle cx="190" cy="232" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="236" font-size="10.5" font-weight="400" fill="#9aa5b1">11  GPIO17</text>
+<circle cx="400" cy="232" r="8" fill="#1e6fd9" stroke="#fff" stroke-width="2"/>
+<text x="386" y="236" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="end">GPIO18  12</text>
+<circle cx="190" cy="254" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="258" font-size="10.5" font-weight="400" fill="#9aa5b1">13  GPIO27</text>
+<circle cx="400" cy="254" r="8" fill="#222222" stroke="#fff" stroke-width="2"/>
+<text x="386" y="258" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="end">GND  14</text>
+<circle cx="190" cy="276" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="280" font-size="10.5" font-weight="400" fill="#9aa5b1">15  GPIO22</text>
+<circle cx="400" cy="276" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="280" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GPIO23  16</text>
+<circle cx="190" cy="298" r="6.5" fill="#ef6c00" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="302" font-size="10.5" font-weight="400" fill="#9aa5b1">17  3V3</text>
+<circle cx="400" cy="298" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="302" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GPIO24  18</text>
+<circle cx="190" cy="320" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="324" font-size="10.5" font-weight="400" fill="#9aa5b1">19  GPIO10</text>
+<circle cx="400" cy="320" r="6.5" fill="#222222" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="324" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GND  20</text>
+<circle cx="190" cy="342" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="346" font-size="10.5" font-weight="400" fill="#9aa5b1">21  GPIO9</text>
+<circle cx="400" cy="342" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="346" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GPIO25  22</text>
+<circle cx="190" cy="364" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="368" font-size="10.5" font-weight="400" fill="#9aa5b1">23  GPIO11</text>
+<circle cx="400" cy="364" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="368" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GPIO8  24</text>
+<circle cx="190" cy="386" r="6.5" fill="#222222" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="390" font-size="10.5" font-weight="400" fill="#9aa5b1">25  GND</text>
+<circle cx="400" cy="386" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="390" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GPIO7  26</text>
+<circle cx="190" cy="408" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="412" font-size="10.5" font-weight="400" fill="#9aa5b1">27  ID_SD</text>
+<circle cx="400" cy="408" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="412" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">ID_SC  28</text>
+<circle cx="190" cy="430" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="434" font-size="10.5" font-weight="400" fill="#9aa5b1">29  GPIO5</text>
+<circle cx="400" cy="430" r="6.5" fill="#222222" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="434" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GND  30</text>
+<circle cx="190" cy="452" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="456" font-size="10.5" font-weight="400" fill="#9aa5b1">31  GPIO6</text>
+<circle cx="400" cy="452" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="456" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GPIO12  32</text>
+<circle cx="190" cy="474" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="478" font-size="10.5" font-weight="400" fill="#9aa5b1">33  GPIO13</text>
+<circle cx="400" cy="474" r="6.5" fill="#222222" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="478" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GND  34</text>
+<circle cx="190" cy="496" r="8" fill="#2e9e4f" stroke="#fff" stroke-width="2"/>
+<text x="204" y="500" font-size="10.5" font-weight="700" fill="#ffffff">35  GPIO19</text>
+<circle cx="400" cy="496" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="500" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GPIO16  36</text>
+<circle cx="190" cy="518" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="522" font-size="10.5" font-weight="400" fill="#9aa5b1">37  GPIO26</text>
+<circle cx="400" cy="518" r="8" fill="#8e44ad" stroke="#fff" stroke-width="2"/>
+<text x="386" y="522" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="end">GPIO20  38</text>
+<circle cx="190" cy="540" r="6.5" fill="#222222" stroke="#000" stroke-opacity=".35"/>
+<text x="204" y="544" font-size="10.5" font-weight="400" fill="#9aa5b1">39  GND</text>
+<circle cx="400" cy="540" r="6.5" fill="#b9bfc6" stroke="#000" stroke-opacity=".35"/>
+<text x="386" y="544" font-size="10.5" font-weight="400" fill="#9aa5b1" text-anchor="end">GPIO21  40</text>
+<rect x="760" y="100" width="260" height="420" rx="10" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2"/>
+<text x="890" y="124" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">INMP441</text>
+<circle cx="950" cy="300" r="34" fill="#c0c7d0" stroke="#fff" stroke-width="3"/><circle cx="950" cy="300" r="12" fill="#222"/>
+<path d="M190 122 L150 122 L150 84 L520 84 L520 150 L760 150" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>
+<path d="M190 122 L150 122 L150 84 L520 84 L520 150 L760 150" fill="none" stroke="#ef6c00" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="150" r="7" fill="#ef6c00" stroke="#fff" stroke-width="2"/>
+<text x="776" y="155" font-size="14" font-weight="700" fill="#fff">VDD</text>
+<text x="746" y="140" font-size="11" fill="#1f2933" text-anchor="end" font-weight="700">3.3 V · Pin 1</text>
+<path d="M400 166 L540 166 L540 210 L760 210" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>
+<path d="M400 166 L540 166 L540 210 L760 210" fill="none" stroke="#222222" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="210" r="7" fill="#222222" stroke="#fff" stroke-width="2"/>
+<text x="776" y="215" font-size="14" font-weight="700" fill="#fff">GND</text>
+<text x="746" y="200" font-size="11" fill="#1f2933" text-anchor="end" font-weight="700">GND · Pin 6</text>
+<path d="M400 232 L600 232 L600 270 L760 270" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>
+<path d="M400 232 L600 232 L600 270 L760 270" fill="none" stroke="#1e6fd9" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="270" r="7" fill="#1e6fd9" stroke="#fff" stroke-width="2"/>
+<text x="776" y="275" font-size="14" font-weight="700" fill="#fff">SCK</text>
+<text x="746" y="260" font-size="11" fill="#1f2933" text-anchor="end" font-weight="700">GPIO18 · Pin 12</text>
+<path d="M400 254 L560 254 L560 330 L760 330" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>
+<path d="M400 254 L560 254 L560 330 L760 330" fill="none" stroke="#222222" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="330" r="7" fill="#222222" stroke="#fff" stroke-width="2"/>
+<text x="776" y="335" font-size="14" font-weight="700" fill="#fff">L/R</text>
+<text x="746" y="320" font-size="11" fill="#1f2933" text-anchor="end" font-weight="700">GND · Pin 14</text>
+<path d="M400 518 L570 518 L570 390 L760 390" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>
+<path d="M400 518 L570 518 L570 390 L760 390" fill="none" stroke="#8e44ad" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="390" r="7" fill="#8e44ad" stroke="#fff" stroke-width="2"/>
+<text x="776" y="395" font-size="14" font-weight="700" fill="#fff">SD</text>
+<text x="746" y="380" font-size="11" fill="#1f2933" text-anchor="end" font-weight="700">GPIO20 · Pin 38</text>
+<path d="M190 496 L150 496 L150 566 L620 566 L620 450 L760 450" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>
+<path d="M190 496 L150 496 L150 566 L620 566 L620 450 L760 450" fill="none" stroke="#2e9e4f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="450" r="7" fill="#2e9e4f" stroke="#fff" stroke-width="2"/>
+<text x="776" y="455" font-size="14" font-weight="700" fill="#fff">WS</text>
+<text x="746" y="440" font-size="11" fill="#1f2933" text-anchor="end" font-weight="700">GPIO19 · Pin 35</text>
+<text x="560" y="600" font-size="12" fill="#323f4b">L/R an Masse = linker Kanal</text>
+<text x="560" y="620" font-size="12" fill="#323f4b">L/R an 3,3 V = rechter Kanal (dann Kanal in der Erweiterung umstellen)</text>
+<text x="560" y="640" font-size="12" fill="#323f4b">Die Reihenfolge der Pins auf deinem Modul kann abweichen: nach der Beschriftung gehen.</text>
+<text x="560" y="660" font-size="12" fill="#323f4b">GPIO 21 (Pin 40) bleibt frei: dort sitzt der Ton-Ausgang einer I2S-Soundkarte.</text>
+</svg>

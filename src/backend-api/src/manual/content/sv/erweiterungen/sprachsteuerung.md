@@ -27,6 +27,8 @@ Alla pinnar är de på 40-polsremsan (**GPIO-numret**, inte pinnummer):
 | **SD** | GPIO 20 |
 | **L/R** | Jord (vänster kanal) |
 
+![Kopplingsschema: INMP441 på Raspberry Pi](sprachsteuerung-anschluss.svg)
+
 Modulen behöver **3,3 V**, inte 5 V. Sitter **L/R** på 3,3 V använder mikrofonen den **högra** kanalen; ställ då in **Mikrofonens kanal** därefter.
 
 För att boxen ska se mikrofonen slår du på I2S i startfilen. Öppna `config.txt` (på DietPi `/boot/config.txt`, annars `/boot/firmware/config.txt`) och lägg till:
