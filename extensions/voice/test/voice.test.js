@@ -71,6 +71,15 @@ test('parseCommand: an album, a title, a title in an album', () => {
   assert.equal(logic.parseCommand('spiel weiter', 'de').type, 'resume')
 })
 
+test('parseLoose: a garbled wake word in front of the command is let go', () => {
+  assert.deepEqual(logic.parseLoose('du vox spiel wald frankfurt stadion', 'de'), { type: 'album', query: 'wald frankfurt stadion' })
+  assert.equal(logic.parseLoose('du vox pause', 'de').type, 'pause')
+  assert.equal(logic.parseLoose('die box nächster titel', 'de').type, 'next')
+  assert.equal(logic.parseLoose('pause', 'de').type, 'pause')
+  assert.equal(logic.parseLoose('ein zwei drei vier fünf', 'de').type, 'unknown')
+  assert.equal(logic.parseLoose('', 'de').type, 'unknown')
+})
+
 test('stripWake: the wake word at the start goes, nowhere else', () => {
   assert.equal(logic.stripWake('hallo box pause', 'hallo box'), 'pause')
   assert.equal(logic.stripWake('Hallo Box, spiel Pumuckl', 'Hallo Box'), 'spiel pumuckl')

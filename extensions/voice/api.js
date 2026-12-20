@@ -172,7 +172,7 @@ exports.activate = (host, deps = {}) => {
 
   /** Does what a text asks for. Resolves with { keepPaused }: false when what was paused for listening should go on. */
   const act = async (text) => {
-    const intent = logic.parseCommand(logic.stripWake(text, wake), lang)
+    const intent = logic.parseLoose(logic.stripWake(text, wake), lang)
     log.info?.(`[voice] heard "${text}" -> ${intent.type}${intent.query ? ` "${intent.query}"` : ''}`)
     switch (intent.type) {
       case 'pause':
@@ -252,6 +252,9 @@ exports.activate = (host, deps = {}) => {
         // (a wake word the model does not know: it still runs, the page says which word)
         if (String(event.code).startsWith('the model does not know')) state.warn = String(event.code).slice(0, 160)
         else state.error = errorText(event.code)
+        break
+      case 'near':
+        log.info?.(`[voice] almost the wake word: "${String(event.text ?? '').slice(0, 60)}"`)
         break
       case 'wake':
         if (!busy) void session()

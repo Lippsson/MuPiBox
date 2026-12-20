@@ -12,6 +12,7 @@ Reports go to stdout, one JSON object per line:
   {"event":"wake"}                      the wake word was heard
   {"event":"text","text":"..."}         what was said in `listen` (an empty text: nothing was understood)
   {"event":"level","rms":123}           now and then: how loud the microphone is (to see that it hears anything)
+  {"event":"near","text":"hallo"}       something that sounded like the wake word but was not (for the log)
   {"event":"error","code":"..."}
 Commands arrive on stdin, one JSON object per line:
   {"cmd":"listen","seconds":8,"grammar":["ja","nein"],"replay":true}   (grammar optional; replay: the utterance with the wake word is heard again)
@@ -83,8 +84,34 @@ def pick_channel(raw, channels, channel, gain):
     return samples
 
 
+class DcBlocker:
+    """Takes the constant part (the offset of the microphone: -1300 on a tested INMP441) off the samples: y = x - x[-1] + 0.995 y[-1]."""
+
+    def __init__(self, pole=0.995):
+        self.pole = pole
+        self.x = 0
+        self.y = 0.0
+
+    def __call__(self, samples):
+        out = array.array("h")
+        x, y, pole = self.x, self.y, self.pole
+        for s in samples:
+            y = s - x + pole * y
+            x = s
+            out.append(max(-32768, min(32767, int(y))))
+        self.x, self.y = x, y
+        return out
+
+
 def rms(samples):
     return int(math.sqrt(sum(s * s for s in samples) / len(samples))) if samples else 0
+
+
+def wake_heard(text, wake):
+    """The wake word is in the text - or only its last word: the start of "hallo box" is often lost, "box" is what the microphone gets."""
+    words = text.split()
+    parts = wake.split()
+    return " ".join(parts) in " ".join(words) or (len(parts) > 1 and parts[-1] in words)
 
 
 def without_wake(text, wake):
@@ -129,6 +156,7 @@ def main():
     mic = open_microphone(device, channels)
 
     commands = queue.Queue()
+    blocker = DcBlocker()
 
     def read_commands():
         for line in sys.stdin:
@@ -184,7 +212,10 @@ def main():
             code = (mic.stderr.read() or b"").decode("utf-8", "replace").strip().splitlines()
             emit(event="error", code=(code[-1] if code else "the microphone stopped")[:160])
             return 2
-        samples = pick_channel(raw, channels, args.channel, args.gain)
+        samples = pick_channel(raw, channels, args.channel, 1)
+        samples = blocker(samples)
+        if args.gain != 1:
+            samples = array.array("h", (max(-32768, min(32767, int(v * args.gain))) for v in samples))
         if not samples:
             continue
         level_sum += rms(samples)
@@ -205,11 +236,14 @@ def main():
             final = wake_rec.AcceptWaveform(data)
             heard = json.loads(wake_rec.Result() if final else wake_rec.PartialResult())
             text = heard.get("text") or heard.get("partial") or ""
+            if final and text.replace("[unk]", "").strip() and not wake_heard(text, wake):
+                # (a near miss: the log shows what the wake word recogniser made of it - only words of the wake word, nothing else is known to it)
+                emit(event="near", text=text)
             if final or not text:
                 speech_from = None
             elif speech_from is None:
                 speech_from = count
-            if wake in " ".join(text.split()):
+            if wake_heard(text, wake):
                 wake_rec.Reset()
                 deaf_until = time.time() + 1.5
                 emit(event="wake")

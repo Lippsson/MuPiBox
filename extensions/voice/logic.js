@@ -353,6 +353,16 @@ function yesNoWords(lang = 'de') {
 
 // ---------------------------------------------------------------- settings
 
+/** Like parseCommand, but a garbled start is let go: the recogniser hears "hallo box" as "du vox" and the command follows it. */
+function parseLoose(text, lang = 'de') {
+  const words = String(text ?? '').split(/\s+/).filter(Boolean)
+  for (let skip = 0; skip <= Math.min(3, words.length - 1); skip++) {
+    const found = parseCommand(words.slice(skip).join(' '), lang)
+    if (found.type !== 'unknown') return found
+  }
+  return { type: 'unknown' }
+}
+
 const ONE_OF = (value, list, fallback) => (list.includes(value) ? value : fallback)
 
 /** The settings of the extension as the program uses them (anything odd is replaced by the default). */
@@ -374,4 +384,4 @@ function readSettings(raw) {
   }
 }
 
-module.exports = { yesNoWords, readSettings, LANGS, MODELS, modelOf, WAKE_DEFAULT, languageOf, normalize, tokensOf, phonetic, similarity, score, rank, decide, parseCommand, parseYesNo, stripWake, sayOf, SURE, MARGIN, TRACK_MARGIN, UNSURE }
+module.exports = { parseLoose, yesNoWords, readSettings, LANGS, MODELS, modelOf, WAKE_DEFAULT, languageOf, normalize, tokensOf, phonetic, similarity, score, rank, decide, parseCommand, parseYesNo, stripWake, sayOf, SURE, MARGIN, TRACK_MARGIN, UNSURE }

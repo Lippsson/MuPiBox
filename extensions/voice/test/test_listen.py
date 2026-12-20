@@ -1,5 +1,6 @@
 """python3 -m unittest extensions/voice/test/test_listen.py  (needs no vosk, no microphone)"""
 import array
+import math
 import importlib.util
 import os
 import subprocess
@@ -37,6 +38,38 @@ class PickChannel(unittest.TestCase):
     def test_rms(self):
         self.assertEqual(listen.rms(array.array("h")), 0)
         self.assertEqual(listen.rms(array.array("h", [3, -3, 3, -3])), 3)
+
+
+class WakeHeard(unittest.TestCase):
+    def test_the_whole_word_or_its_last_word(self):
+        self.assertTrue(listen.wake_heard("hallo box", "hallo box"))
+        self.assertTrue(listen.wake_heard("[unk] hallo box", "hallo box"))
+        self.assertTrue(listen.wake_heard("[unk] box", "hallo box"))
+        self.assertFalse(listen.wake_heard("hallo", "hallo box"))
+        self.assertFalse(listen.wake_heard("hallo hallo", "hallo box"))
+        self.assertFalse(listen.wake_heard("", "hallo box"))
+        self.assertFalse(listen.wake_heard("boxen", "hallo box"))
+
+    def test_a_one_word_wake_word_needs_the_word(self):
+        self.assertTrue(listen.wake_heard("computer", "computer"))
+        self.assertFalse(listen.wake_heard("[unk]", "computer"))
+
+
+class DcBlock(unittest.TestCase):
+    def test_a_constant_offset_fades_away(self):
+        out = listen.DcBlocker()(array.array("h", [-1300] * 8000))
+        self.assertLess(abs(out[-1]), 5)
+        self.assertLess(max(abs(v) for v in out[4000:]), 30)
+
+    def test_a_tone_stays(self):
+        tone = array.array("h", [int(8000 * math.sin(2 * math.pi * 440 * i / 16000)) for i in range(8000)])
+        out = listen.DcBlocker()(tone)
+        self.assertGreater(listen.rms(out[4000:]), 0.9 * listen.rms(tone[4000:]))
+
+    def test_the_state_goes_over_to_the_next_chunk(self):
+        block = listen.DcBlocker()
+        block(array.array("h", [-1300] * 1600))
+        self.assertLess(abs(block(array.array("h", [-1300] * 1600))[0]), 1300)
 
 
 class WithoutWake(unittest.TestCase):
