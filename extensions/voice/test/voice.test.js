@@ -80,6 +80,20 @@ test('parseLoose: a garbled wake word in front of the command is let go', () => 
   assert.equal(logic.parseLoose('', 'de').type, 'unknown')
 })
 
+test('parseLoose: a verb that runs into the next word still counts', () => {
+  assert.deepEqual(logic.parseLoose('spielerei stadion frankfurt', 'de'), { type: 'album', query: 'stadion frankfurt' })
+  assert.equal(logic.parseLoose('spielerei', 'de').type, 'unknown')
+})
+
+test('isScrap: one or two words that are no command', () => {
+  assert.equal(logic.isScrap('mobil box', 'de'), true)
+  assert.equal(logic.isScrap('ja', 'de'), true)
+  assert.equal(logic.isScrap('pause', 'de'), false)
+  assert.equal(logic.isScrap('spiele alf', 'de'), false)
+  assert.equal(logic.isScrap('', 'de'), true)
+  assert.equal(logic.isScrap('eins zwei drei', 'de'), false)
+})
+
 test('stripWake: the wake word at the start goes, nowhere else', () => {
   assert.equal(logic.stripWake('hallo box pause', 'hallo box'), 'pause')
   assert.equal(logic.stripWake('Hallo Box, spiel Pumuckl', 'Hallo Box'), 'spiel pumuckl')
@@ -316,6 +330,11 @@ test('a round: what played is paused while listening and goes on when nothing wa
   c.api._event({ event: 'wake' })
   await new Promise((resolve) => setImmediate(resolve))
   assert.equal(c.sent.filter((s) => s.cmd === 'listen').length, 1)
+  c.api._event({ event: 'text', text: 'ähm' })
+  // (a scrap of one or two words may be the garbled wake word: the box listens once more)
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.equal(c.sent.filter((s) => s.cmd === 'listen').length, 2)
+  assert.deepEqual(c.calls, ['pause'])
   c.api._event({ event: 'text', text: 'ähm' })
   await new Promise((resolve) => setTimeout(resolve, 20))
   assert.deepEqual(c.calls, ['pause', 'play'])

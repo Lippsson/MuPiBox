@@ -213,6 +213,7 @@ const RULES = {
     next: ['naechster titel', 'naechster', 'naechstes', 'naechstes lied', 'naechster song', 'naechstes kapitel', 'naechsten titel', 'naechstes stueck', 'ueberspringen', 'skip', 'spring weiter'],
     prev: ['vorheriger titel', 'vorheriger', 'voriger titel', 'vorheriges lied', 'voriges lied', 'vorherigen titel', 'vorheriges', 'zurueck', 'spring zurueck', 'letzter titel', 'vorheriges kapitel'],
     stop: ['stop', 'stopp', 'stoppe', 'stoppen', 'beenden', 'beende', 'schluss', 'aus', 'ausschalten', 'ende'],
+    verbStems: ['spiel'],
     verbs: [['ich', 'moechte', 'gern'], ['ich', 'will', 'gern'], ['ich', 'moechte'], ['ich', 'will'], ['spiel', 'ab'], ['spiele', 'ab'], ['spiel'], ['spiele'], ['spielt'], ['starte'], ['starten'], ['oeffne'], ['oeffnen'], ['leg', 'auf'], ['lege', 'auf'], ['hoer'], ['hoere'], ['hoeren'], ['mach'], ['mache'], ['such'], ['suche'], ['finde'], ['find']],
     lead: ['mal', 'bitte', 'doch', 'gern', 'gerne', 'das', 'die', 'den', 'dem', 'der', 'ein', 'eine', 'einen', 'album', 'hoerspiel', 'hoerbuch', 'geschichte', 'cd', 'platte', 'musik', 'von', 'etwas'],
     trail: ['bitte', 'ab', 'abspielen', 'an', 'hoeren', 'anhoeren', 'mal', 'spielen', 'starten'],
@@ -228,6 +229,7 @@ const RULES = {
     next: ['next', 'next track', 'next song', 'next title', 'next chapter', 'skip', 'skip track', 'skip song'],
     prev: ['previous', 'previous track', 'previous song', 'previous title', 'go back', 'back', 'last track', 'last song'],
     stop: ['stop', 'stop it', 'stop playing', 'end', 'quit', 'off', 'turn off'],
+    verbStems: ['play'],
     verbs: [['i', 'would', 'like', 'to', 'listen', 'to'], ['i', 'would', 'like', 'to', 'hear'], ['i', 'want', 'to', 'listen', 'to'], ['i', 'want', 'to', 'hear'], ['i', 'want'], ['put', 'on'], ['play'], ['start'], ['open'], ['find'], ['search', 'for'], ['search']],
     lead: ['please', 'the', 'a', 'an', 'album', 'audiobook', 'story', 'cd', 'some', 'me', 'something'],
     trail: ['please', 'now', 'again'],
@@ -243,6 +245,7 @@ const RULES = {
     next: ['naesta', 'naesta spaar', 'naesta laat', 'naesta titel', 'naesta kapitel', 'hoppa oever', 'hoppa vidare'],
     prev: ['foeregaaende', 'foeregaaende spaar', 'foeregaaende laat', 'foerra', 'foerra spaaret', 'foerra laaten', 'tillbaka', 'gaa tillbaka', 'foerra kapitlet'],
     stop: ['stopp', 'stoppa', 'avsluta', 'sluta', 'sluta spela', 'slaa av', 'av'],
+    verbStems: ['spel'],
     verbs: [['jag', 'skulle', 'vilja', 'hoera'], ['jag', 'skulle', 'vilja', 'lyssna', 'paa'], ['jag', 'vill', 'hoera'], ['jag', 'vill', 'lyssna', 'paa'], ['jag', 'vill'], ['spela', 'upp'], ['spela'], ['starta'], ['oeppna'], ['hitta'], ['soek', 'efter'], ['soek']],
     lead: ['snaella', 'snaell', 'en', 'ett', 'den', 'det', 'albumet', 'album', 'boken', 'sagan', 'cd', 'lite', 'naagot'],
     trail: ['tack', 'nu', 'igen'],
@@ -276,7 +279,9 @@ function parseCommand(text, lang = 'de') {
   const phrase = bare.join(' ')
   for (const type of ['stop', 'pause', 'next', 'prev', 'resume']) if (rules[type].includes(phrase)) return { type }
   // a command with a verb: play X, play the track X in the album Y
-  const verb = [...rules.verbs].sort((a, b) => b.length - a.length).find((v) => startsWith(words, v))
+  let verb = [...rules.verbs].sort((a, b) => b.length - a.length).find((v) => startsWith(words, v))
+  // (the recogniser lets the end of the verb run into the next word: "spielerei stadion frankfurt" is "spiele Waldstadion Frankfurt")
+  if (!verb && words.length > 1 && (rules.verbStems ?? []).some((stem) => words[0].startsWith(stem) && words[0].length <= stem.length + 5)) verb = [words[0]]
   if (!verb) return { type: 'unknown' }
   let rest = words.slice(verb.length)
   const dropLead = () => {
@@ -365,6 +370,12 @@ function parseLoose(text, lang = 'de') {
 
 const ONE_OF = (value, list, fallback) => (list.includes(value) ? value : fallback)
 
+/** A text that is only a scrap and no command: one or two words that are no command (the garbled wake word, "ja"). */
+function isScrap(text, lang = 'de') {
+  const words = String(text ?? '').split(/\s+/).filter(Boolean)
+  return words.length <= 2 && parseLoose(text, lang).type === 'unknown'
+}
+
 /** The settings of the extension as the program uses them (anything odd is replaced by the default). */
 function readSettings(raw) {
   const s = raw && typeof raw === 'object' ? raw : {}
@@ -383,4 +394,4 @@ function readSettings(raw) {
   }
 }
 
-module.exports = { parseLoose, yesNoWords, readSettings, LANGS, MODELS, modelOf, WAKE_DEFAULT, languageOf, normalize, tokensOf, phonetic, similarity, score, rank, decide, parseCommand, parseYesNo, stripWake, sayOf, SURE, MARGIN, TRACK_MARGIN, UNSURE }
+module.exports = { parseLoose, isScrap, yesNoWords, readSettings, LANGS, MODELS, modelOf, WAKE_DEFAULT, languageOf, normalize, tokensOf, phonetic, similarity, score, rank, decide, parseCommand, parseYesNo, stripWake, sayOf, SURE, MARGIN, TRACK_MARGIN, UNSURE }
