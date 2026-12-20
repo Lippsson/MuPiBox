@@ -54,7 +54,7 @@ Om boxen ser mikrofonen visar kommandot `arecord -l` (via SSH). Ser du ett kort 
 
 ## Så pratar du med boxen
 
-Säg först **väckningsordet**, sedan kommandot, till exempel: ”Hej box, spela Bibi och Tina.”
+Säg först **väckningsordet**. Boxen svarar **”Jag lyssnar.”** (musiken pausas under tiden). Först därefter säger du kommandot, till exempel: ”Spela Bibi och Tina.”
 
 | Du säger | Boxen |
 | --- | --- |
@@ -84,7 +84,7 @@ Inställningarna finns i kortets detaljer under **Inställningar › System › 
 | **Förstärkning** | 1× till 16×. INMP441 är tyst: förstår boxen dåligt, ställ högre |
 | **Pausa musiken medan boxen lyssnar** | på: musiken pausas så att mikrofonen förstår dig |
 | **Fråga innan ett album spelas** | **Bara när den är osäker**, **Alltid** eller **Aldrig** (med ”Aldrig” spelas även låtar direkt) |
-| **Tala svaren** | boxen säger också ”Det hittade jag inte.” Frågor talas alltid |
+| **Tala svaren** | boxen säger ”Jag lyssnar.” och också ”Det hittade jag inte.” Frågor talas alltid |
 | **Lyssna efter väckningsordet** | 6, 8 eller 12 sekunder |
 
 En ändring gäller direkt.

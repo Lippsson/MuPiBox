@@ -329,7 +329,7 @@ const SAY = {
     notFound: 'Das habe ich nicht gefunden.',
     notUnderstood: 'Das habe ich nicht verstanden.',
     noAnswer: 'Gut, dann lasse ich es.',
-    ready: 'Ja?',
+    ready: 'Ich höre.',
   },
   en: {
     askAlbum: (title) => `Do you mean ${title}?`,
@@ -337,7 +337,7 @@ const SAY = {
     notFound: "I couldn't find that.",
     notUnderstood: "I didn't understand that.",
     noAnswer: 'Okay, I leave it.',
-    ready: 'Yes?',
+    ready: 'I am listening.',
   },
   sv: {
     askAlbum: (title) => `Menar du ${title}?`,
@@ -345,7 +345,7 @@ const SAY = {
     notFound: 'Det hittade jag inte.',
     notUnderstood: 'Det förstod jag inte.',
     noAnswer: 'Okej, då låter jag bli.',
-    ready: 'Ja?',
+    ready: 'Jag lyssnar.',
   },
 }
 const sayOf = (lang) => SAY[lang] ?? SAY.de

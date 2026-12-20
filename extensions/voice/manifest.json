@@ -77,7 +77,7 @@
   },
   "ui": {
     "title": "Sprachsteuerung",
-    "help": "Sage das Weckwort und dann, was die Box tun soll: „Hallo Box, spiel Bibi und Tina“, „Hallo Box, spiel den Titel Hexenhaus“, „Hallo Box, Pause“. Eine Änderung gilt sofort.",
+    "help": "Sage das Weckwort, warte auf „Ich höre.“ und sage dann, was die Box tun soll: „Spiel Bibi und Tina“, „Spiel den Titel Hexenhaus“, „Pause“. Eine Änderung gilt sofort.",
     "place": "system",
     "items": [
       {
@@ -199,7 +199,7 @@
       {
         "key": "speak",
         "label": "Antworten sprechen",
-        "help": "Meldungen wie „Das habe ich nicht gefunden.“. Rückfragen werden immer gesprochen."
+        "help": "Meldungen wie „Ich höre.“ und „Das habe ich nicht gefunden.“. Rückfragen werden immer gesprochen."
       },
       {
         "key": "seconds",

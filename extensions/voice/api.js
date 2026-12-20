@@ -215,9 +215,14 @@ exports.activate = (host, deps = {}) => {
     let pausedByUs = false
     try {
       if (given === undefined && settings.pause && isPlaying(await player.meta())) pausedByUs = await player.pause()
-      let text = given ?? (await hear({ replay: true }))
+      let text = given
+      if (given === undefined) {
+        // (the wake word is answered - "I am listening." - and only then the command is waited for)
+        await say(texts().ready, false)
+        text = await hear()
+      }
       if (given === undefined && text && logic.isScrap(logic.stripWake(text, wake), lang)) {
-        // (only the garbled wake word came out of the first sentence: the command follows - one more go)
+        // (a scrap of a word or two, no command: one more go)
         log.info?.(`[voice] heard only "${text}" - listening once more`)
         const again = await hear()
         if (again) text = again

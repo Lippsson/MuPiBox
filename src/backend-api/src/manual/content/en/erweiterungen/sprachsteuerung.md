@@ -54,7 +54,7 @@ Whether the box sees the microphone is shown by the command `arecord -l` (over S
 
 ## How to talk to the box
 
-Say the **wake word** first, then the command, for example: “Hey Box, play Bibi and Tina.”
+Say the **wake word** first. The box answers **“I am listening.”** (the music is paused meanwhile). Only then you say the command, for example: “Play Bibi and Tina.”
 
 | You say | The box |
 | --- | --- |
@@ -84,7 +84,7 @@ The settings are in the details of the card under **Settings › System › Exte
 | **Gain** | 1× to 16×. The INMP441 is quiet: if the box understands badly, turn it up |
 | **Pause the music while the box listens** | on: the music is paused so that the microphone understands you |
 | **Ask before playing an album** | **Only when unsure**, **Always** or **Never** (with “Never” tracks are played at once too) |
-| **Speak the answers** | the box also says “I couldn't find that.” Questions are always spoken |
+| **Speak the answers** | the box says “I am listening.” and also “I couldn't find that.” Questions are always spoken |
 | **Listening after the wake word** | 6, 8 or 12 seconds |
 
 A change takes effect at once.

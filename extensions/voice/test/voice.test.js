@@ -357,6 +357,20 @@ test('a round: what played is paused while listening and goes on when nothing wa
   await new Promise((resolve) => setTimeout(resolve, 20))
 })
 
+test('the wake word is answered first, the command is waited for afterwards', async () => {
+  const b = box({ playing: true })
+  await ready(b)
+  b.api._event({ event: 'wake' })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(b.said, ['Ich höre.'])
+  const listens = b.sent.filter((s) => s.cmd === 'listen')
+  assert.equal(listens.length, 1)
+  assert.equal(listens[0].replay, false)
+  b.api._event({ event: 'text', text: 'pause' })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(b.calls, ['pause', 'pause'])
+})
+
 test('a text typed in does not make the page say the microphone is ready', async () => {
   const b = box()
   await b.api.apply({})

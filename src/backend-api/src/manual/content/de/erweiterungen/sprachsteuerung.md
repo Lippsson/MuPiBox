@@ -54,7 +54,7 @@ Ob die Box das Mikrofon sieht, zeigt der Befehl `arecord -l` (per SSH). Siehst d
 
 ## So sprichst du mit der Box
 
-Sage zuerst das **Weckwort**, dann den Befehl, zum Beispiel: „Hallo Box, spiel Bibi und Tina.“
+Sage zuerst das **Weckwort**. Die Box antwortet **„Ich höre.“** (die Musik wird dabei angehalten). Erst danach sagst du den Befehl, zum Beispiel: „Spiel Bibi und Tina.“
 
 | Du sagst | Die Box |
 | --- | --- |
@@ -84,7 +84,7 @@ Die Einstellungen stehen in den Details der Karte unter **Einstellungen › Syst
 | **Verstärkung** | 1× bis 16×. Der INMP441 ist leise: Versteht die Box schlecht, höher stellen |
 | **Musik pausieren, solange die Box zuhört** | an: die Musik wird angehalten, damit das Mikrofon dich versteht |
 | **Rückfrage bei Alben** | **Nur wenn unsicher**, **Immer** oder **Nie** (Titel werden bei „Nie“ sofort gespielt) |
-| **Antworten sprechen** | die Box sagt auch „Das habe ich nicht gefunden.“ Rückfragen werden immer gesprochen |
+| **Antworten sprechen** | die Box sagt „Ich höre.“ und auch „Das habe ich nicht gefunden.“ Rückfragen werden immer gesprochen |
 | **Zuhören nach dem Weckwort** | 6, 8 oder 12 Sekunden |
 
 Eine Änderung gilt sofort.

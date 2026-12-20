@@ -1,6 +1,6 @@
 {
   "Sprachsteuerung": "Röststyrning",
-  "Sage das Weckwort und dann, was die Box tun soll: „Hallo Box, spiel Bibi und Tina“, „Hallo Box, spiel den Titel Hexenhaus“, „Hallo Box, Pause“. Eine Änderung gilt sofort.": "Säg väckningsordet och sedan vad boxen ska göra: ”Hej box, spela Bibi och Tina”, ”Hej box, spela låten Spökhuset”, ”Hej box, paus”. En ändring gäller direkt.",
+  "Sage das Weckwort, warte auf „Ich höre.“ und sage dann, was die Box tun soll: „Spiel Bibi und Tina“, „Spiel den Titel Hexenhaus“, „Pause“. Eine Änderung gilt sofort.": "Säg väckningsordet, vänta på ”Jag lyssnar.” och säg sedan vad boxen ska göra: ”Spela Bibi och Tina”, ”Spela titeln Hexenhaus”, ”Paus”. En ändring gäller direkt.",
   "Zuhören": "Lyssna",
   "Mikrofon": "Mikrofon",
   "Zeigt, ob das Mikrofon bereit ist, ob Ton ankommt und was zuletzt verstanden wurde. Beim ersten Mal lädt die Box die Spracherkennung und das Sprachmodell aus dem Internet (einige Minuten).": "Visar om mikrofonen är redo, om ljud kommer fram och vad som förstods senast. Första gången hämtar boxen taligenkänningen och språkmodellen från internet (några minuter).",
@@ -24,7 +24,7 @@
   "Nie": "Aldrig",
   "Titel fragt die Box immer nach („Meinst du … aus …?“), außer du wählst „Nie“.": "För en låt frågar boxen alltid (”Menar du … från …?”), om du inte väljer ”Aldrig”.",
   "Antworten sprechen": "Tala svaren",
-  "Meldungen wie „Das habe ich nicht gefunden.“. Rückfragen werden immer gesprochen.": "Meddelanden som ”Det hittade jag inte.”. Frågor talas alltid.",
+  "Meldungen wie „Ich höre.“ und „Das habe ich nicht gefunden.“. Rückfragen werden immer gesprochen.": "Meddelanden som ”Jag lyssnar.” och ”Det hittade jag inte.”. Frågor talas alltid.",
   "Zuhören nach dem Weckwort (Sekunden)": "Lyssna efter väckningsordet (sekunder)",
   "Ein Mikrofon (INMP441 am I2S-Anschluss) hört auf ein Weckwort, standardmäßig „Hallo Box“. Danach führt die Box aus, was du sagst: ein Album auswählen und abspielen, einen Titel in den Alben finden und nach einer Rückfrage abspielen, Pause, nächster und vorheriger Titel, Stopp. Die Spracherkennung läuft ganz auf der Box (Vosk), nichts wird aufgenommen oder ins Internet geschickt.": "En mikrofon (INMP441 på I2S-anslutningen) lyssnar efter ett väckningsord, som standard ”Hej box”. Sedan gör boxen det du säger: välja och spela ett album, hitta en låt i albumen och spela den efter en fråga, paus, nästa och föregående spår, stopp. Taligenkänningen körs helt på boxen (Vosk); inget spelas in eller skickas till internet.",
   "Wird eingerichtet": "Ställs in",
