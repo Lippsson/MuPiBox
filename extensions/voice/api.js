@@ -93,7 +93,9 @@ exports.activate = (host, deps = {}) => {
   // ---- asking: "Do you mean ...?" - yes plays it, no goes on to the next one that fits ----
   const confirm = async (choices, prompt, start, sureFirst) => {
     for (const choice of choices.slice(0, MAX_CHOICES)) {
-      const spoken = await say(prompt(choice))
+      const question = prompt(choice)
+      const spoken = await say(question)
+      log.info?.(`[voice] asked "${question}"${spoken ? '' : ' (not spoken)'}`)
       if (!spoken) {
         // (the box cannot ask - its voice is off: it plays only what it is sure of)
         if (sureFirst) await start(choices[0])
@@ -103,7 +105,9 @@ exports.activate = (host, deps = {}) => {
         }
         return { keepPaused: true }
       }
-      const answer = logic.parseYesNo(await hear({ seconds: 6, grammar: logic.yesNoWords(lang) }), lang)
+      const reply = await hear({ seconds: 6, grammar: logic.yesNoWords(lang) })
+      const answer = logic.parseYesNo(reply, lang)
+      log.info?.(`[voice] answer "${reply}" -> ${answer ?? 'unclear'}`)
       if (answer === 'yes') {
         await start(choice)
         return { keepPaused: true }
@@ -130,6 +134,7 @@ exports.activate = (host, deps = {}) => {
     const all = await library.albums()
     const ranked = logic.rank(query, all, library.namesOf, lang)
     const verdict = logic.decide(ranked, settings.confirm)
+    log.info?.(`[voice] album "${query}" -> ${verdict.action}: ${ranked.slice(0, 3).map((r) => `${r.item.label} ${r.score.toFixed(2)}`).join(', ')}`)
     if (verdict.action === 'none') {
       did('Nicht gefunden')
       await say(texts().notFound, false)
