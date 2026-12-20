@@ -484,6 +484,14 @@
         }
       },
       {
+        "id": "sprachsteuerung",
+        "title": {
+          "de": "Sprachsteuerung",
+          "en": "Voice control",
+          "sv": "Röststyrning"
+        }
+      },
+      {
         "id": "uhrzeit",
         "title": {
           "de": "Uhrzeit in der Kopfzeile",

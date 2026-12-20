@@ -1,0 +1,96 @@
+# Sprachsteuerung
+
+Die Erweiterung **Sprachsteuerung** lässt die Box auf Zuruf gehorchen. Ein **INMP441-Mikrofon** hört auf ein **Weckwort** („Hallo Box“). Danach führt die Box aus, was du sagst: ein **Album** auswählen und abspielen, einen **Titel** in den Alben finden und nach einer Rückfrage abspielen, **Pause**, **nächster Titel**, **vorheriger Titel** und **Stopp**.
+
+Die Spracherkennung läuft **ganz auf der Box** (mit [Vosk](https://alphacephei.com/vosk/)). Das Mikrofon wird nur auf das Weckwort abgehört; nichts wird aufgenommen, gespeichert oder ins Internet geschickt. Das Internet braucht nur die Einrichtung (siehe unten).
+
+> [!WARNING]
+> Diese Erweiterung ist **noch nicht an echter Hardware erprobt**. Besonders die Kombination mit einer **I2S-Soundkarte** (siehe „Mikrofon und Lautsprecher am selben Anschluss“) kann Ärger machen.
+
+## Was du brauchst
+
+- die Erweiterung, [installiert](installieren.md) unter **Einstellungen › System › Erweiterungen**
+- ein **INMP441**-Mikrofonmodul (I2S, mit 6 Anschlüssen)
+- vier Kabel zum Anschluss der Box, dazu Strom und Masse
+- ein Internet für die **Ersteinrichtung**: Die Box lädt einmalig die Spracherkennung und das Sprachmodell (Deutsch 45 MB, Englisch 40 MB, Schwedisch 290 MB). Das dauert einige Minuten; die Seite der Erweiterung zeigt den Fortschritt.
+
+## Das Mikrofon anschließen
+
+Alle Pins sind die der 40-poligen Leiste (die **GPIO-Nummer**, nicht die Pin-Nummer):
+
+| INMP441 | Raspberry Pi |
+| --- | --- |
+| **VDD** | 3,3 V |
+| **GND** | Masse |
+| **SCK** | GPIO 18 |
+| **WS** | GPIO 19 |
+| **SD** | GPIO 20 |
+| **L/R** | Masse (linker Kanal) |
+
+Das Modul braucht **3,3 V**, nicht 5 V. Hängt **L/R** an 3,3 V, nimmt das Mikrofon den **rechten** Kanal; das stellst du dann unter **Kanal des Mikrofons** ein.
+
+Damit die Box das Mikrofon sieht, schaltest du I2S in der Startdatei ein. Öffne `config.txt` (bei DietPi unter `/boot/config.txt`, sonst unter `/boot/firmware/config.txt`) und trage ein:
+
+```
+dtparam=i2s=on
+dtoverlay=googlevoicehat-soundcard
+```
+
+Danach die Box **neu starten**. Die Erweiterung ändert diese Datei **nicht** selbst. Die Erweiterung meldet sich nicht bei den GPIO-Pins an, weil die I2S-Karte sie schon belegt.
+
+## Mikrofon und Lautsprecher am selben Anschluss
+
+Ein INMP441 und eine **I2S-Soundkarte** (HiFiBerry, Pimoroni, …) brauchen dieselben Pins 18, 19, 20 und 21. Beide gleichzeitig geht nur, wenn die Karte **Aufnahme und Wiedergabe in einem** kann (ein „Duplex“-Overlay) und das Mikrofon als deren Eingang arbeitet. Das ist **nicht bei jeder Karte möglich** und hängt vom Overlay ab. Bei vielen Karten bleibt nur:
+
+- ein **USB-Mikrofon** oder eine **USB-Soundkarte** zusätzlich (dann ist die Erweiterung auch ohne INMP441 zu gebrauchen: trage bei **Gerät** die USB-Karte ein), oder
+- den Lautsprecher über **USB** oder den Kopfhörerausgang laufen lassen und I2S nur dem Mikrofon geben.
+
+Ob die Box das Mikrofon sieht, zeigt der Befehl `arecord -l` (per SSH). Siehst du dort eine Karte, steht die Erweiterung unter **Gerät** auf automatisch und findet sie selbst.
+
+## So sprichst du mit der Box
+
+Sage zuerst das **Weckwort**, dann den Befehl, zum Beispiel: „Hallo Box, spiel Bibi und Tina.“
+
+| Du sagst | Die Box |
+| --- | --- |
+| „spiel *Album*“, „ich möchte *Album* hören“ | spielt das Album |
+| „spiel den Titel *Titel*“, „finde das Lied *Titel*“ | sucht den Titel in allen Alben und fragt nach |
+| „… im Album *Album*“ nach dem Titel | sucht den Titel nur in diesem Album |
+| „Pause“, „anhalten“ | hält die Wiedergabe an |
+| „weiter“ | setzt eine angehaltene Wiedergabe fort |
+| „nächster Titel“ | zum nächsten Titel |
+| „vorheriger Titel“, „zurück“ | zum vorherigen Titel |
+| „Stopp“, „aus“ | beendet die Wiedergabe |
+
+- **Rückfragen:** Ist die Box beim Album nicht sicher, fragt sie „Meinst du *Album*?“ und wartet auf **ja** oder **nein**. Bei **nein** nennt sie den nächstbesten Treffer. Einen **Titel** fragt sie immer nach („Meinst du *Titel* aus *Album*?“), außer du schaltest die Rückfrage aus.
+- Erkannt werden **Albumnamen und Titel**, wie sie in der Mediathek stehen. Der Vergleich ist unscharf und achtet auf den **Klang**, weil Namen wie „Pumuckl“ vom Sprachmodell oft falsch geschrieben werden.
+- Ohne Stimme der Box (die Sprachausgabe ist aus oder fehlt) fragt die Box nichts und spielt **nur, was eindeutig passt**.
+- **Die Musik hört mit.** Solange die Box zuhört, wird die Musik **angehalten** und geht danach von selbst weiter, wenn du nichts gesagt hast. Während die Box selbst spricht, ist das Mikrofon abgeschaltet.
+
+## Einstellungen
+
+Die Einstellungen stehen in den Details der Karte unter **Einstellungen › System › Erweiterungen**:
+
+| Einstellung | Wirkung |
+| --- | --- |
+| **Sprache der Befehle** | **Wie die Box**, Deutsch, English oder Svenska. Jede Sprache lädt einmal ein eigenes Sprachmodell |
+| **Weckwort** | leer: „hallo box“ (Deutsch), „hey box“ (Englisch), „hej box“ (Schwedisch). Eigene Wörter müssen im Sprachmodell vorkommen; sonst warnt die Seite |
+| **Gerät** | leer: die Box findet die Karte selbst. Sonst der Name aus `arecord -l`, zum Beispiel `plughw:1,0` |
+| **Kanal des Mikrofons** | links, rechts oder beide |
+| **Verstärkung** | 1× bis 16×. Der INMP441 ist leise: Versteht die Box schlecht, höher stellen |
+| **Musik pausieren, solange die Box zuhört** | an: die Musik wird angehalten, damit das Mikrofon dich versteht |
+| **Rückfrage bei Alben** | **Nur wenn unsicher**, **Immer** oder **Nie** (Titel werden bei „Nie“ sofort gespielt) |
+| **Antworten sprechen** | die Box sagt auch „Das habe ich nicht gefunden.“ Rückfragen werden immer gesprochen |
+| **Zuhören nach dem Weckwort** | 6, 8 oder 12 Sekunden |
+
+Eine Änderung gilt sofort.
+
+Die Karte zeigt außerdem den **Status**: ob das Mikrofon bereit ist, ob ein **Signal** ankommt, was die Box **zuletzt gehört** und **zuletzt getan** hat. Mit **Jetzt zuhören** probierst du es ohne Weckwort aus.
+
+## Wenn etwas nicht geht
+
+- **„Kein Signal“:** Prüfe die Verdrahtung (SCK, WS, SD), dass **L/R** zum eingestellten **Kanal** passt, und dass I2S in `config.txt` eingeschaltet ist und die Box neu gestartet wurde.
+- **Nichts erkannt, obwohl das Signal da ist:** Stelle die **Verstärkung** höher, sprich näher am Mikrofon und etwas lauter. Ein kleines Sprachmodell versteht nicht jedes Wort.
+- **Das Weckwort wird nicht erkannt:** Nimm ein längeres, gebräuchliches Wort. Die Seite warnt, wenn das Modell ein Wort gar nicht kennt.
+- **Die Box hört sich selbst oder die Musik:** Mikrofon weiter vom Lautsprecher weg, **Musik pausieren** angeschaltet lassen.
+- **Die Einrichtung bricht ab:** Prüfe das Internet der Box und den freien Platz auf der Karte; **Neu versuchen** setzt sie fort.

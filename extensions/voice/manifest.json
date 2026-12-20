@@ -1,0 +1,251 @@
+{
+  "id": "voice",
+  "name": "Sprachsteuerung",
+  "version": "1.0.0",
+  "description": "Ein Mikrofon (INMP441 am I2S-Anschluss) hört auf ein Weckwort, standardmäßig „Hallo Box“. Danach führt die Box aus, was du sagst: ein Album auswählen und abspielen, einen Titel in den Alben finden und nach einer Rückfrage abspielen, Pause, nächster und vorheriger Titel, Stopp. Die Spracherkennung läuft ganz auf der Box (Vosk), nichts wird aufgenommen oder ins Internet geschickt.",
+  "hostApi": 12,
+  "resources": {},
+  "system": {
+    "groups": [
+      "audio"
+    ],
+    "packages": [
+      "python3-venv",
+      "alsa-utils"
+    ]
+  },
+  "api": "api.js",
+  "icon": "icon.svg",
+  "settings": {
+    "language": {
+      "type": "string",
+      "default": "auto",
+      "options": [
+        "auto",
+        "de",
+        "en",
+        "sv"
+      ]
+    },
+    "wakeWord": {
+      "type": "string",
+      "default": "",
+      "pattern": "^[A-Za-zÄÖÜäöüßÅåØøÆæ ]{0,40}$"
+    },
+    "device": {
+      "type": "string",
+      "default": "",
+      "pattern": "^[A-Za-z0-9:,._=-]{0,60}$"
+    },
+    "channel": {
+      "type": "string",
+      "default": "left",
+      "options": [
+        "left",
+        "right",
+        "both"
+      ]
+    },
+    "gain": {
+      "type": "number",
+      "default": 4,
+      "options": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ]
+    },
+    "pauseWhileListening": {
+      "type": "boolean",
+      "default": true
+    },
+    "confirm": {
+      "type": "string",
+      "default": "unsure",
+      "options": [
+        "unsure",
+        "always",
+        "never"
+      ]
+    },
+    "speak": {
+      "type": "boolean",
+      "default": true
+    },
+    "seconds": {
+      "type": "number",
+      "default": 8,
+      "options": [
+        6,
+        8,
+        12
+      ]
+    }
+  },
+  "ui": {
+    "title": "Sprachsteuerung",
+    "help": "Sage das Weckwort und dann, was die Box tun soll: „Hallo Box, spiel Bibi und Tina“, „Hallo Box, spiel den Titel Hexenhaus“, „Hallo Box, Pause“. Eine Änderung gilt sofort.",
+    "place": "system",
+    "items": [
+      {
+        "type": "heading",
+        "label": "Zuhören",
+        "card": true
+      },
+      {
+        "type": "status",
+        "label": "Mikrofon",
+        "state": "/api/ext/voice/state",
+        "help": "Zeigt, ob das Mikrofon bereit ist, ob Ton ankommt und was zuletzt verstanden wurde. Beim ersten Mal lädt die Box die Spracherkennung und das Sprachmodell aus dem Internet (einige Minuten)."
+      },
+      {
+        "type": "action",
+        "label": "Jetzt zuhören",
+        "post": "/api/ext/voice/listen",
+        "help": "Wie das Weckwort: die Box hört auf einen Befehl. Zum Ausprobieren."
+      },
+      {
+        "type": "heading",
+        "label": "Sprache",
+        "card": true
+      },
+      {
+        "key": "language",
+        "label": "Sprache der Befehle",
+        "choices": [
+          {
+            "value": "auto",
+            "label": "Wie die Box"
+          },
+          {
+            "value": "de",
+            "label": "Deutsch"
+          },
+          {
+            "value": "en",
+            "label": "English"
+          },
+          {
+            "value": "sv",
+            "label": "Svenska"
+          }
+        ],
+        "help": "Für jede Sprache lädt die Box einmal ein eigenes Sprachmodell (Deutsch 45 MB, Englisch 40 MB, Schwedisch 290 MB)."
+      },
+      {
+        "key": "wakeWord",
+        "label": "Weckwort (leer = Standard)",
+        "help": "Ein oder zwei Wörter, die das Sprachmodell kennt. Standard: „hallo box“ (Deutsch), „hey box“ (Englisch), „hej box“ (Schwedisch). Ein ausgedachter Name wird oft nicht erkannt; die Seite sagt es, wenn das Modell ein Wort nicht kennt."
+      },
+      {
+        "type": "heading",
+        "label": "Mikrofon",
+        "card": true
+      },
+      {
+        "key": "device",
+        "label": "Gerät (leer = automatisch)",
+        "help": "Normalerweise findet die Box die Soundkarte des Mikrofons selbst. Sonst den Namen aus „arecord -l“ eintragen, zum Beispiel plughw:1,0."
+      },
+      {
+        "key": "channel",
+        "label": "Kanal des Mikrofons",
+        "choices": [
+          {
+            "value": "left",
+            "label": "Links (L/R-Pin an GND)"
+          },
+          {
+            "value": "right",
+            "label": "Rechts (L/R-Pin an 3,3 V)"
+          },
+          {
+            "value": "both",
+            "label": "Beide"
+          }
+        ]
+      },
+      {
+        "key": "gain",
+        "label": "Verstärkung",
+        "choices": [
+          {
+            "value": 1,
+            "label": "1×"
+          },
+          {
+            "value": 2,
+            "label": "2×"
+          },
+          {
+            "value": 4,
+            "label": "4×"
+          },
+          {
+            "value": 8,
+            "label": "8×"
+          },
+          {
+            "value": 16,
+            "label": "16×"
+          }
+        ],
+        "help": "Ein INMP441 ist leise. Versteht die Box dich schlecht, höher stellen; ist es verzerrt, niedriger."
+      },
+      {
+        "type": "heading",
+        "label": "Verhalten",
+        "card": true
+      },
+      {
+        "key": "pauseWhileListening",
+        "label": "Musik pausieren, solange die Box zuhört",
+        "help": "Das Mikrofon hört sonst die Musik mit. Ohne Befehl geht die Musik von selbst weiter."
+      },
+      {
+        "key": "confirm",
+        "label": "Rückfrage bei Alben",
+        "choices": [
+          {
+            "value": "unsure",
+            "label": "Nur wenn unsicher"
+          },
+          {
+            "value": "always",
+            "label": "Immer"
+          },
+          {
+            "value": "never",
+            "label": "Nie"
+          }
+        ],
+        "help": "Titel fragt die Box immer nach („Meinst du … aus …?“), außer du wählst „Nie“."
+      },
+      {
+        "key": "speak",
+        "label": "Antworten sprechen",
+        "help": "Meldungen wie „Das habe ich nicht gefunden.“. Rückfragen werden immer gesprochen."
+      },
+      {
+        "key": "seconds",
+        "label": "Zuhören nach dem Weckwort (Sekunden)",
+        "choices": [
+          {
+            "value": 6,
+            "label": "6"
+          },
+          {
+            "value": 8,
+            "label": "8"
+          },
+          {
+            "value": 12,
+            "label": "12"
+          }
+        ]
+      }
+    ]
+  }
+}

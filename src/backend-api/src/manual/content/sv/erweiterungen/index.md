@@ -10,6 +10,7 @@ Sedan MuPiBox 5.1 går det att installera **tillägg** i efterhand: extrafunktio
 | [Mobilströmning](handy-stream.md) | para en mobil via Bluetooth och lyssna på dess musik i boxen, med en egen flik på displayen |
 | [Media-Control](media-control.md) | en rund kontroll ersätter knapparna i spelaren: volym, spår, spolning med låsning, tre utseenden |
 | [Bluetooth-fjärrkontroll](fernbedienung.md) | en Bluetooth-fjärrkontroll styr boxen: play/paus, nästa och föregående spår, högre och lägre volym |
+| [Röststyrning](sprachsteuerung.md) | en mikrofon (INMP441) lyssnar efter ett väckningsord: spela album eller låt, paus, nästa och föregående spår, stopp |
 | [Klockan i sidhuvudet](uhrzeit.md) | klockan överst på displayen, digital eller analog |
 | [Väder](wetter.md) | vädret på en ort som mätare på displayen |
 | [Fotboll](fussball.md) | din egen klubb, omgången och tabellen på displayen |

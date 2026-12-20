@@ -1,0 +1,66 @@
+"""python3 -m unittest extensions/voice/test/test_listen.py  (needs no vosk, no microphone)"""
+import array
+import importlib.util
+import os
+import subprocess
+import unittest
+from unittest import mock
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("listen", os.path.join(HERE, "..", "listen.py"))
+listen = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(listen)
+
+
+def stereo(left, right):
+    data = array.array("h")
+    for a, b in zip(left, right):
+        data.extend([a, b])
+    return data.tobytes()
+
+
+class PickChannel(unittest.TestCase):
+    def test_left_right_both(self):
+        raw = stereo([100, 200, 300], [-10, -20, -30])
+        self.assertEqual(list(listen.pick_channel(raw, 2, "left", 1)), [100, 200, 300])
+        self.assertEqual(list(listen.pick_channel(raw, 2, "right", 1)), [-10, -20, -30])
+        self.assertEqual(list(listen.pick_channel(raw, 2, "both", 1)), [45, 90, 135])
+
+    def test_gain_is_clamped(self):
+        raw = stereo([1000, -20000, 30000], [0, 0, 0])
+        self.assertEqual(list(listen.pick_channel(raw, 2, "left", 4)), [4000, -32768, 32767])
+
+    def test_a_half_frame_is_dropped(self):
+        raw = stereo([1, 2], [3, 4]) + b"\x01"
+        self.assertEqual(len(listen.pick_channel(raw, 2, "left", 1)), 2)
+
+    def test_rms(self):
+        self.assertEqual(listen.rms(array.array("h")), 0)
+        self.assertEqual(listen.rms(array.array("h", [3, -3, 3, -3])), 3)
+
+
+ARECORD = """**** List of CAPTURE Hardware Devices ****
+card 0: Headphones [bcm2835 Headphones], device 0: bcm2835 Headphones [bcm2835 Headphones]
+card 1: sndrpigooglevoi [snd_rpi_googlevoicehat_soundcard], device 0: Google voiceHAT SoundCard HiFi voicehat-hifi-0 []
+"""
+
+
+class FindDevice(unittest.TestCase):
+    def test_prefers_the_microphone_on_i2s(self):
+        with mock.patch.object(listen.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, stdout=ARECORD)):
+            self.assertEqual(listen.find_device(), "plughw:1,0")
+
+    def test_first_card_when_nothing_looks_like_one(self):
+        out = "card 2: Device [USB Audio Device], device 0: USB Audio [USB Audio]\n"
+        with mock.patch.object(listen.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, stdout=out)):
+            self.assertEqual(listen.find_device(), "plughw:2,0")
+
+    def test_none_without_a_card_or_without_arecord(self):
+        with mock.patch.object(listen.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, stdout="")):
+            self.assertIsNone(listen.find_device())
+        with mock.patch.object(listen.subprocess, "run", side_effect=FileNotFoundError()):
+            self.assertIsNone(listen.find_device())
+
+
+if __name__ == "__main__":
+    unittest.main()

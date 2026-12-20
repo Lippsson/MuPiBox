@@ -1,0 +1,399 @@
+// Voice control - the API part (runs in the server of the box): a microphone (INMP441 on I2S) listens for the wake word, and what is said
+// afterwards controls the player: play an album, find a title in the albums and play it after asking, pause, next, previous, stop.
+//
+//   what was said and what it means, which album was meant   ->  logic.js
+//   the microphone and the speech recogniser (Vosk)          ->  listen.py, run by runner.js
+//   the first set-up (a Python environment, the speech model) ->  setup.py
+//   the albums and their titles                              ->  library.js, media.js
+//   what the player is asked                                 ->  player.js
+//
+// When the settings are saved the listener is started anew (the language, the wake word or the microphone may have changed).
+'use strict'
+
+const fs = require('node:fs')
+const path = require('node:path')
+const logic = require('./logic.js')
+const { createRunner } = require('./runner.js')
+const { createPlayer, isPlaying } = require('./player.js')
+const { createLibrary } = require('./library.js')
+
+const MAX_CHOICES = 3
+
+exports.activate = (host, deps = {}) => {
+  const log = host.log ?? console
+  const player = deps.player ?? createPlayer({ playerUrl: host.playerUrl, log, fetchFn: deps.fetchFn })
+  const library = deps.library ?? createLibrary({ apiUrl: host.apiUrl, playerUrl: host.playerUrl, log, fetchFn: deps.fetchFn })
+  const makeRunner = deps.createRunner ?? createRunner
+  const exists = deps.exists ?? ((file) => fs.existsSync(file))
+  const sleep = deps.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+  const dataDir = host.dataDir ?? __dirname
+  const venvPython = path.join(dataDir, 'venv', 'bin', 'python')
+
+  let settings = logic.readSettings({})
+  let lang = 'de'
+  let wake = logic.WAKE_DEFAULT.de
+  let listener = null
+  let installer = null
+  let busy = false
+  let waiter = null // the one thing that waits for the next thing said: { resolve }
+  let scripted = [] // answers that are given instead of the microphone (the test route)
+  const state = { phase: 'off', step: '', done: 0, total: 0, error: '', warn: '', device: '', level: -1, heard: '', did: '' }
+
+  const modelDir = () => path.join(dataDir, 'models', logic.MODELS[lang].name)
+  const texts = () => logic.sayOf(lang)
+
+  // ---- what the box says (the microphone is shut while it talks: it must not hear itself) ----
+  const say = async (text, essential = true) => {
+    if (!essential && !settings.speak) return false
+    if (typeof host.say !== 'function') return false
+    listener?.send({ cmd: 'mute', on: true })
+    try {
+      return (await host.say(text)) === true
+    } catch (error) {
+      log.warn(`[voice] could not speak: ${error?.message ?? error}`)
+      return false
+    } finally {
+      await sleep(450)
+      listener?.send({ cmd: 'mute', on: false })
+    }
+  }
+
+  // ---- what is heard ----
+  /** Waits for the next thing said (the answer of the listener); '' when nothing came. `grammar`: only these words are understood. */
+  const hear = ({ seconds = settings.seconds, grammar = null, preroll = false } = {}) =>
+    new Promise((resolve) => {
+      if (scripted.length > 0) return resolve(scripted.shift())
+      const timer = setTimeout(() => {
+        waiter = null
+        resolve('')
+      }, (seconds + 5) * 1000)
+      waiter = {
+        resolve: (text) => {
+          clearTimeout(timer)
+          waiter = null
+          resolve(text)
+        },
+      }
+      if (!listener?.send({ cmd: 'listen', seconds, grammar, preroll })) waiter.resolve('')
+    })
+
+  const did = (text) => {
+    state.did = text
+  }
+
+  // ---- asking: "Do you mean ...?" - yes plays it, no goes on to the next one that fits ----
+  const confirm = async (choices, prompt, start, sureFirst) => {
+    for (const choice of choices.slice(0, MAX_CHOICES)) {
+      const spoken = await say(prompt(choice))
+      if (!spoken) {
+        // (the box cannot ask - its voice is off: it plays only what it is sure of)
+        if (sureFirst) await start(choices[0])
+        else {
+          did('Nicht gefunden')
+          return { keepPaused: false }
+        }
+        return { keepPaused: true }
+      }
+      const answer = logic.parseYesNo(await hear({ seconds: 6, grammar: logic.yesNoWords(lang) }), lang)
+      if (answer === 'yes') {
+        await start(choice)
+        return { keepPaused: true }
+      }
+      if (answer === null) break
+    }
+    did('Abgebrochen')
+    await say(texts().noAnswer, false)
+    return { keepPaused: false }
+  }
+
+  const startAlbum = async (album) => {
+    const ok = await player.start(album.media)
+    did(ok ? `Album abspielen · ${album.label}` : 'Nicht gefunden')
+    return ok
+  }
+  const startTrack = async (entry) => {
+    const ok = await player.startTrack(entry.album.media, entry.position)
+    did(ok ? `Titel abspielen · ${entry.name}` : 'Nicht gefunden')
+    return ok
+  }
+
+  const findAlbum = async (query) => {
+    const all = await library.albums()
+    const ranked = logic.rank(query, all, library.namesOf, lang)
+    const verdict = logic.decide(ranked, settings.confirm)
+    if (verdict.action === 'none') {
+      did('Nicht gefunden')
+      await say(texts().notFound, false)
+      return { keepPaused: false }
+    }
+    if (verdict.action === 'play') {
+      await startAlbum(verdict.pick)
+      return { keepPaused: true }
+    }
+    return confirm([verdict.pick, ...verdict.others], (album) => texts().askAlbum(album.label), startAlbum, logic.decide(ranked, 'unsure').action === 'play')
+  }
+
+  const findTrack = async (intent) => {
+    const all = await library.albums()
+    let entries = null
+    if (intent.album) {
+      const ranked = logic.rank(intent.album, all, library.namesOf, lang, 2).filter((r) => r.score >= logic.UNSURE)
+      // (an album that is named clearly is the only one that is looked in; else the two that fit best)
+      const named = logic.decide(ranked, 'unsure').action === 'play' ? ranked.slice(0, 1) : ranked
+      if (named.length > 0) {
+        entries = []
+        for (const { item: album } of named) for (const t of await library.tracksOf(album)) entries.push({ album, position: t.position, name: t.name })
+      }
+    }
+    if (!entries || entries.length === 0) entries = await library.trackIndex()
+    // (a title is always asked about, unless the box is told never to ask)
+    const ranked = logic.rank(intent.query, entries, (e) => [e.name], lang)
+    const verdict = logic.decide(ranked, settings.confirm === 'never' ? 'never' : 'always', logic.TRACK_MARGIN)
+    if (verdict.action === 'none') {
+      did('Nicht gefunden')
+      await say(texts().notFound, false)
+      return { keepPaused: false }
+    }
+    if (verdict.action === 'play') {
+      await startTrack(verdict.pick)
+      return { keepPaused: true }
+    }
+    return confirm([verdict.pick, ...verdict.others], (entry) => texts().askTrack(entry.name, entry.album.label), startTrack, logic.decide(ranked, 'unsure', logic.TRACK_MARGIN).action === 'play')
+  }
+
+  /** Does what a text asks for. Resolves with { keepPaused }: false when what was paused for listening should go on. */
+  const act = async (text) => {
+    const intent = logic.parseCommand(logic.stripWake(text, wake), lang)
+    log.info?.(`[voice] heard "${text}" -> ${intent.type}${intent.query ? ` "${intent.query}"` : ''}`)
+    switch (intent.type) {
+      case 'pause':
+        await player.pause()
+        did('Pause')
+        return { keepPaused: true }
+      case 'resume':
+        await player.play()
+        did('Weiter')
+        return { keepPaused: true }
+      case 'next':
+        await player.next()
+        did('Nächster Titel')
+        return { keepPaused: false }
+      case 'prev':
+        await player.previous()
+        did('Vorheriger Titel')
+        return { keepPaused: false }
+      case 'stop':
+        await player.stop()
+        did('Stopp')
+        return { keepPaused: true }
+      case 'album':
+        return findAlbum(intent.query)
+      case 'track':
+        return findTrack(intent)
+      default:
+        did('Nicht verstanden')
+        await say(texts().notUnderstood, false)
+        return { keepPaused: false }
+    }
+  }
+
+  /** One round: listen (what is playing is paused meanwhile), understand, do. `given`: a text that was typed, no microphone. */
+  const session = async (given) => {
+    if (busy) return false
+    busy = true
+    state.phase = 'busy'
+    let pausedByUs = false
+    try {
+      if (given === undefined && settings.pause && isPlaying(await player.meta())) pausedByUs = await player.pause()
+      const text = given ?? (await hear({ preroll: true }))
+      let result = { keepPaused: false }
+      if (text) {
+        state.heard = text
+        result = await act(text)
+      } else {
+        did('Nicht verstanden')
+      }
+      if (pausedByUs && !result.keepPaused) await player.play()
+    } catch (error) {
+      log.warn(`[voice] a request failed: ${error?.message ?? error}`)
+      if (pausedByUs) await player.play()
+    } finally {
+      busy = false
+      if (state.phase === 'busy') state.phase = 'ready'
+      listener?.send({ cmd: 'wake' })
+    }
+    return true
+  }
+
+  // ---- the listener ----
+  const onEvent = (event) => {
+    switch (event.event) {
+      case 'ready':
+        state.phase = 'ready'
+        state.device = String(event.device ?? '')
+        state.error = ''
+        void library.trackIndex().catch(() => undefined)
+        break
+      case 'level':
+        state.level = Number(event.rms) || 0
+        break
+      case 'error':
+        // (a wake word the model does not know: it still runs, the page says which word)
+        if (String(event.code).startsWith('the model does not know')) state.warn = String(event.code).slice(0, 160)
+        else state.error = String(event.code ?? '').slice(0, 160)
+        break
+      case 'wake':
+        if (!busy) void session()
+        break
+      case 'text':
+        waiter?.resolve(String(event.text ?? ''))
+        break
+      default:
+    }
+  }
+
+  const startListener = () => {
+    state.phase = 'starting'
+    state.error = ''
+    state.warn = ''
+    state.level = -1
+    const args = [path.join(__dirname, 'listen.py'), '--model', modelDir(), '--wake', wake, '--channel', settings.channel, '--gain', String(settings.gain)]
+    if (settings.device) args.push('--device', settings.device)
+    listener = makeRunner({
+      command: venvPython,
+      args,
+      onEvent,
+      onExit: () => {
+        if (state.phase === 'ready' || state.phase === 'busy') state.phase = 'starting'
+      },
+      log,
+    })
+    listener.start()
+  }
+
+  // the first set-up: a Python environment with vosk, and the model of the language (a few minutes, and the Internet)
+  const install = () =>
+    new Promise((resolve) => {
+      const model = logic.modelOf(lang)
+      state.phase = 'setup'
+      state.step = 'venv'
+      state.done = 0
+      state.total = 0
+      state.error = ''
+      installer = makeRunner({
+        command: 'python3',
+        args: [path.join(__dirname, 'setup.py'), '--dir', dataDir, '--name', model.name, '--url', model.url, '--size', String(model.size), '--md5', model.md5],
+        restart: false,
+        log,
+        onEvent: (event) => {
+          if (event.event === 'step') {
+            state.step = String(event.step)
+            state.done = Number(event.done) || 0
+            state.total = Number(event.total) || 0
+          } else if (event.event === 'error') state.error = String(event.code ?? '').slice(0, 160)
+        },
+        onExit: (code) => {
+          installer = null
+          resolve(code === 0)
+        },
+      })
+      installer.start()
+    })
+
+  // (one change after the other: the microphone of the settings before is let go before the new one takes it)
+  let chain = Promise.resolve()
+  const apply = (raw) => {
+    chain = chain
+      .then(async () => {
+        if (listener) await listener.stop()
+        listener = null
+        if (installer) await installer.stop()
+        installer = null
+        settings = logic.readSettings(raw)
+        lang = logic.languageOf(settings.language, host.config?.()?.mupibox?.ttsLanguage)
+        wake = settings.wakeWord || logic.WAKE_DEFAULT[lang]
+        if (!exists(venvPython) || !exists(modelDir())) {
+          const ok = await install()
+          if (!ok) {
+            state.phase = 'error'
+            log.warn(`[voice] set-up failed: ${state.error}`)
+            return
+          }
+        }
+        startListener()
+        log.info?.(`[voice] listening for "${wake}" (${lang})`)
+      })
+      .catch((error) => {
+        state.phase = 'error'
+        state.error = String(error?.message ?? error).slice(0, 160)
+        log.warn(`[voice] not started: ${state.error}`)
+      })
+    return chain
+  }
+  // (the server ends: the microphone must not stay held by a program that was left behind)
+  process.once('exit', () => {
+    listener?.kill?.()
+    installer?.kill?.()
+  })
+  if (typeof host.onSettings === 'function') host.onSettings(apply)
+  Promise.resolve(host.settings()).then(apply)
+
+  // ---- routes ----
+  const percent = () => (state.total > 0 ? ` · ${Math.min(99, Math.round((state.done / state.total) * 100))} %` : '')
+  const STEPS = { venv: 'Python-Umgebung wird angelegt', vosk: 'Spracherkennung wird installiert', model: 'Sprachmodell wird geladen', unpack: 'Sprachmodell wird entpackt' }
+
+  const rows = () => {
+    const out = []
+    if (state.phase === 'setup') out.push({ label: 'Mikrofon', value: `Wird eingerichtet · ${STEPS[state.step] ?? 'Einrichtung'}${state.step === 'model' ? percent() : ''}`, tone: 'warn' })
+    else if (state.phase === 'error') out.push({ label: 'Mikrofon', value: `Nicht bereit · ${state.error || 'Unbekannter Fehler'}`, tone: 'error', button: { label: 'Neu versuchen', post: '/api/ext/voice/retry' } })
+    else if (state.phase === 'starting') out.push({ label: 'Mikrofon', value: state.error ? `Startet · ${state.error}` : 'Startet …', tone: state.error ? 'error' : 'warn' })
+    else if (state.phase === 'busy') out.push({ label: 'Mikrofon', value: 'Hört zu …', tone: 'ok' })
+    else if (state.phase === 'ready') out.push({ label: 'Mikrofon', value: `Bereit · „${wake}“`, tone: 'ok' })
+    else out.push({ label: 'Mikrofon', value: 'Aus', tone: 'warn' })
+    if (state.warn) out.push({ label: 'Weckwort', value: state.warn.replace('the model does not know the wake word:', 'Das Sprachmodell kennt das Wort nicht ·').trim(), tone: 'warn' })
+    if (state.device) out.push({ label: 'Gerät', value: state.device })
+    if ((state.phase === 'ready' || state.phase === 'busy') && state.level >= 0) out.push(state.level < 2 ? { label: 'Signal', value: 'Kein Signal – Anschluss und Kanal prüfen', tone: 'warn' } : { label: 'Signal', value: 'Signal da', tone: 'ok' })
+    if (state.heard) out.push({ label: 'Zuletzt gehört', value: `„${state.heard}“` })
+    if (state.did) out.push({ label: 'Zuletzt getan', value: state.did })
+    return out
+  }
+
+  host.route('get', '/state', (_req, res) => res.json({ rows: rows() }), { session: true })
+  // "Jetzt zuhören": as if the wake word was said (to try it without it)
+  host.route(
+    'post',
+    '/listen',
+    (_req, res) => {
+      if (state.phase !== 'ready') return res.json({ ok: false, message: 'Das Mikrofon ist noch nicht bereit.' })
+      void session()
+      return res.json({ ok: true, message: 'Ich höre zu.' })
+    },
+    { session: true },
+  )
+  host.route(
+    'post',
+    '/retry',
+    (_req, res) => {
+      Promise.resolve(host.settings()).then(apply)
+      res.json({ ok: true, message: 'Die Einrichtung wird neu versucht.' })
+    },
+    { session: true },
+  )
+  // A text instead of the voice (for trying it without a microphone): { text, answers: ['ja', ...] } - the answers are given to the questions.
+  host.route(
+    'post',
+    '/simulate',
+    async (req, res) => {
+      const body = req.body && typeof req.body === 'object' ? req.body : {}
+      const text = typeof body.text === 'string' ? body.text.slice(0, 200) : ''
+      if (!text) return res.status(400).json({ ok: false, message: 'Kein Text.' })
+      scripted = Array.isArray(body.answers) ? body.answers.filter((a) => typeof a === 'string').slice(0, 5) : []
+      const started = await session(text)
+      scripted = []
+      return res.json({ ok: started, did: state.did })
+    },
+    { session: true },
+  )
+
+  return { apply, session, act, _state: state, _rows: rows, _event: onEvent }
+}
