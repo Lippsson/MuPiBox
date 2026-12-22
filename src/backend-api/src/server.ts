@@ -1118,9 +1118,16 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
         console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] SR interface for ${rssUrl}: ${error}`)
         return []
       })
-      if (episodes.length > 0) feed = srFeedWith(feed, episodes)
-      // (no ETag kept for such a feed: the next refresh asks the interface again, also after it did not answer)
-      fetchedValidators = undefined
+      const own = feed.rss.channel.item
+      const ownCount = Array.isArray(own) ? own.length : own ? 1 : 0
+      // (only when it knows more than the feed: a long-running programme has more in its feed than the newest 300)
+      if (episodes.length > ownCount) {
+        feed = srFeedWith(feed, episodes)
+        // (no ETag kept for such a feed: the next refresh asks the interface again)
+        fetchedValidators = undefined
+      } else if (episodes.length === 0) {
+        fetchedValidators = undefined // (the interface did not answer: ask it again next time)
+      }
     }
   }
   const keepValidators = () => {

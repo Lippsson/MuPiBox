@@ -3053,6 +3053,8 @@ const entryInSource = (it, src) =>
   (src === 'audible' && it.type === 'audible')
 // A show of ARD Sounds: a podcast whose "feed" is ard:<show id> (the box builds its episode list from the ARD)
 const isArdEntry = (it) => it?.type === 'rss' && String(it.id ?? '').startsWith('ard:')
+// A programme of Sveriges Radio: its feed is SR's own; the box takes the episodes from SR's interface (all of them, SR's feed lists only some)
+const isSrEntry = (it) => it?.type === 'rss' && /^https?:\/\/(?:public-api|api)\.sr\.se\//i.test(String(it.id ?? ''))
 const CAT_SHORT = { audiobook: 'Hörspiel', music: 'Musik', other: 'Radio & Podcasts' }
 const AVATAR_COLORS = ['#F2B45A', '#7FC7F0', '#9ED8A6', '#F4A3B4', '#C9B6F2', '#8FD6C8', '#F6C58A', '#A8C6F5']
 const avatarColor = (name) => AVATAR_COLORS[[...String(name)].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7) % AVATAR_COLORS.length]
@@ -3193,7 +3195,9 @@ function libSub(g) {
     : first?.type === 'rss'
       ? isArdEntry(first)
         ? 'Podcast · ARD Audiothek'
-        : 'Podcast'
+        : isSrEntry(first)
+          ? 'Podcast · Sveriges Radio'
+          : 'Podcast'
       : first?.type === 'radio'
         ? 'Radio'
         : first?.type === 'tidal'
@@ -3789,7 +3793,9 @@ function offlineField(item) {
     <p class="help" style="margin:0">${esc('Die Dateien liegen in der Mediathek unter „other“, in einem Ordner mit dem Namen des Podcasts. „Alle Folgen“ lädt, bis die SD-Karte fast voll ist.')}</p>${
       String(item.id ?? '').startsWith('ard:')
         ? `<p class="help" style="margin:0">${esc('Nur Folgen, die die ARD zum Herunterladen freigibt. Nimmt die ARD eine Folge aus ihrem Angebot, wird sie auch auf der Box gelöscht.')}</p>`
-        : ''
+        : isSrEntry(item)
+          ? `<p class="help" style="margin:0">${esc('Die Folgen kommen direkt von Sveriges Radio – auch die, die dessen Feed nicht auflistet.')}</p>`
+          : ''
     }`
 }
 
@@ -5959,6 +5965,7 @@ function podTop() {
   return [
     `<section class="card wide">
       <p class="help" style="margin:0">${esc('Findet Podcasts vieler Sender und Anbieter – auch Deutschlandfunk, SRF, ORF, RTÉ oder BBC, bei Deutsch zusätzlich die ARD Audiothek. Eine Sendung kommt wie ein Podcast auf die Box, neue Folgen erscheinen von selbst. Der Suchbegriff geht an Apples Podcast-Verzeichnis (bei Deutsch auch an die ARD).')}</p>
+      <p class="help" style="margin:0">${esc('Bei Schwedisch auch Sveriges Radio (nur der Suchbegriff geht dorthin).')}</p>
       <div class="search">${icon('search')}<input class="input" id="pod-q" type="search" placeholder="${esc('Sendung suchen – z. B. Gutenachtgeschichten')}" autocomplete="off" value="${esc(pod.q)}" enterkeyhint="search"></div>
       <div class="field"><label for="pod-lang">Sprache</label><select class="input" id="pod-lang">${langs
         .map((l) => `<option value="${esc(l.code)}"${l.code === pod.lang ? ' selected' : ''} translate="no">${esc(l.name)}</option>`)
@@ -6018,7 +6025,7 @@ function podList(title, shows) {
   return `<section class="card"><h2>${esc(title)}</h2><div class="rows">${shows
     .map(
       (s, i) => `<button class="entry lib-row ard-show" data-show="${i}"><span class="lib-thumb">${s.image ? `<img src="${esc(s.image)}" alt="" loading="lazy">` : ''}${icon('music', 18)}</span>
-        <span class="lbl"><b translate="no">${esc(s.title)}</b><small translate="no">${esc([s.author, s.genre === 'ARD Audiothek' ? 'ARD Audiothek' : '', s.episodes ? `${s.episodes} Folgen` : ''].filter(Boolean).join(' · '))}</small></span><span class="chev">${icon('chevron', 18)}</span></button>`,
+        <span class="lbl"><b translate="no">${esc(s.title)}</b><small translate="no">${esc([s.author, s.genre === 'ARD Audiothek' || s.genre === 'Sveriges Radio' ? s.genre : '', s.episodes ? `${s.episodes} Folgen` : ''].filter(Boolean).join(' · '))}</small></span><span class="chev">${icon('chevron', 18)}</span></button>`,
     )
     .join('')}</div></section>`
 }

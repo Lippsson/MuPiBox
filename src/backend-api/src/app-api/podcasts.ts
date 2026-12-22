@@ -17,6 +17,7 @@ import { MAX_KEEP, mayKeep, type PodcastOffline } from '../podcast-offline'
 import { CONTENT_LANGUAGES, mergeHits, type PodcastHit, searchPodcasts, startingWith, topKidsPodcasts, withPrefixHits } from '../podcast-search'
 import { kidsRadio, radioLanguageKnown, searchRadio } from '../radio-search'
 import { requireCsrf, requireSession } from './middleware'
+import { srFeedUrl, srKids, srSearch, type SrProgram } from '../sr-api'
 
 export interface PodcastRouteDeps {
   activeDataPath: string
@@ -45,12 +46,30 @@ const ardHit = (s: ArdShow): PodcastHit => ({
   explicit: false,
 })
 
+// A programme of Sveriges Radio as a hit of the search (its feed is SR's own; the episodes come from SR's interface, see sr-api.ts)
+const srHit = (p: SrProgram): PodcastHit => ({
+  title: p.name,
+  author: p.category || 'Sveriges Radio',
+  feedUrl: srFeedUrl(p.slug),
+  image: p.image,
+  genre: 'Sveriges Radio',
+  episodes: 0,
+  country: 'SE',
+  kids: p.kids,
+  explicit: false,
+})
+
+// The directories of a station group that have no feed Apple knows well: German - the ARD Audiothek, Swedish - Sveriges Radio
+const ownSearch = async (lang: string, q: string, kids: boolean): Promise<PodcastHit[]> =>
+  lang === 'de' ? (await ardSearch(q, kids)).map(ardHit) : lang === 'sv' ? (await srSearch(q, kids)).map(srHit) : []
+
 const KIDS_TTL_MS = 60 * 60 * 1000
 let kidsCache: { at: number; shows: ArdShow[] } | null = null
 const ardKids = async () => {
   if (!kidsCache || Date.now() - kidsCache.at > KIDS_TTL_MS) kidsCache = { at: Date.now(), shows: await ardKidsShows() }
   return kidsCache.shows
 }
+const ownKids = async (lang: string): Promise<PodcastHit[]> => (lang === 'de' ? (await ardKids()).map(ardHit) : lang === 'sv' ? (await srKids()).map(srHit) : [])
 
 export function registerPodcastRoutes(router: Router, deps: PodcastRouteDeps): void {
   /**
@@ -125,7 +144,8 @@ export function registerPodcastRoutes(router: Router, deps: PodcastRouteDeps): v
 
   /**
    * GET /api/app/podcast-search?q=…&lang=de&kids=1 - shows for a search term in a language: Apple's directory in the
-   * language's stores, for German together with the ARD Audiothek (a show found in both once: its feed)
+   * language's stores, for German together with the ARD Audiothek, for Swedish with Sveriges Radio (a show found in
+   * both once: its feed)
    */
   router.get('/podcast-search', requireSession, async (req, res) => {
     if (!podcastSearchOn(deps.getMupiboxConfig())) return void res.status(403).json({ error: 'podcast_search_disabled' })
@@ -133,22 +153,22 @@ export function registerPodcastRoutes(router: Router, deps: PodcastRouteDeps): v
     const lang = String(req.query.lang ?? 'de')
     const kids = req.query.kids === '1'
     if (q.length < 2 || q.length > 100 || !(lang in CONTENT_LANGUAGES)) return void res.status(400).json({ error: 'invalid_query' })
-    const [apple, ard] = await Promise.allSettled([searchPodcasts(q, lang, kids), lang === 'de' ? ardSearch(q, kids) : Promise.resolve([])])
-    if (apple.status === 'rejected' && ard.status === 'rejected') {
+    const [apple, own] = await Promise.allSettled([searchPodcasts(q, lang, kids), ownSearch(lang, q, kids)])
+    if (apple.status === 'rejected' && own.status === 'rejected') {
       console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] podcast search: ${apple.reason}`)
       return void res.status(502).json({ error: 'directory_unavailable' })
     }
     const fromApple = apple.status === 'fulfilled' ? apple.value : []
-    const fromArd = ard.status === 'fulfilled' ? ard.value.map(ardHit) : []
+    const fromOwn = own.status === 'fulfilled' ? own.value : []
     // Apple's search finds whole words only: a start of a name ("Kyl") also finds the shows of the suggestions
     // (the charts of the language, kept for hours) with a word starting so - they come first
     const prefix = await prefixSuggestions(q, lang)
-    res.json({ shows: withPrefixHits(prefix, mergeHits(fromApple, fromArd)) })
+    res.json({ shows: withPrefixHits(prefix, mergeHits(fromApple, fromOwn)) })
   })
 
   async function prefixSuggestions(q: string, lang: string): Promise<PodcastHit[]> {
-    const [apple, ard] = await Promise.allSettled([topKidsPodcasts(lang), lang === 'de' ? ardKids() : Promise.resolve([])])
-    return startingWith(mergeHits(apple.status === 'fulfilled' ? apple.value : [], ard.status === 'fulfilled' ? ard.value.map(ardHit) : []), q)
+    const [apple, own] = await Promise.allSettled([topKidsPodcasts(lang), ownKids(lang)])
+    return startingWith(mergeHits(apple.status === 'fulfilled' ? apple.value : [], own.status === 'fulfilled' ? own.value : []), q)
   }
 
   /** GET /api/app/podcast-suggestions?lang=de - shows for children to start with, before anything is searched */
@@ -156,10 +176,10 @@ export function registerPodcastRoutes(router: Router, deps: PodcastRouteDeps): v
     const lang = String(req.query.lang ?? 'de')
     if (!(lang in CONTENT_LANGUAGES)) return void res.status(400).json({ error: 'invalid_language' })
     // Apple's charts of stories and knowledge for children in the language's store; for German together with the
-    // ARD Audiothek's children's shows
-    const [apple, ard] = await Promise.allSettled([topKidsPodcasts(lang), lang === 'de' ? ardKids() : Promise.resolve([])])
+    // ARD Audiothek's children's shows, for Swedish with those of Sveriges Radio
+    const [apple, own] = await Promise.allSettled([topKidsPodcasts(lang), ownKids(lang)])
     try {
-      res.json({ shows: mergeHits(apple.status === 'fulfilled' ? apple.value : [], ard.status === 'fulfilled' ? ard.value.map(ardHit) : []) })
+      res.json({ shows: mergeHits(apple.status === 'fulfilled' ? apple.value : [], own.status === 'fulfilled' ? own.value : []) })
     } catch (error) {
       console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] podcast suggestions: ${error}`)
       res.json({ shows: [] })

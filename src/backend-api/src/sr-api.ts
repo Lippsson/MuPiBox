@@ -8,6 +8,9 @@
  */
 
 const ENDPOINT = 'https://api.sr.se/api/v2/episodes/index'
+const PROGRAMS = 'https://api.sr.se/api/v2/programs/index?format=json&pagination=false&isarchived=false'
+// The newest ones are enough for the list on the box (some programmes have thousands)
+export const SR_MAX_EPISODES = 300
 
 /** Marks a cached feed whose episodes came from the interface (it is refreshed without the feed's ETag then) */
 export const SR_SOURCE = 'sr-api'
@@ -72,7 +75,7 @@ export function srEpisodesOf(body: { episodes?: RawEpisode[] } | null | undefine
 /** All episodes of a programme, newest first; throws when the interface does not answer */
 export async function srEpisodes(programId: string): Promise<SrEpisode[]> {
   if (!/^\d{1,10}$/.test(programId)) throw new Error('invalid SR programme id')
-  const r = await fetch(`${ENDPOINT}?programid=${programId}&format=json&pagination=false`, {
+  const r = await fetch(`${ENDPOINT}?programid=${programId}&format=json&pagination=true&page=1&size=${SR_MAX_EPISODES}`, {
     headers: { 'user-agent': 'MuPiBox' },
     signal: AbortSignal.timeout(15000),
   })
@@ -107,4 +110,94 @@ export function srFeedWith(feed: any, episodes: SrEpisode[]): any {
       },
     },
   }
+}
+
+// ---- search: the programmes of SR that have a podcast ----
+
+export interface SrProgram {
+  id: number
+  name: string
+  description: string
+  slug: string
+  image: string
+  category: string
+  kids: boolean
+}
+
+interface RawProgram {
+  id?: number
+  name?: string
+  description?: string
+  programslug?: string
+  programimage?: string
+  haspod?: boolean
+  programcategory?: { name?: string } | null
+}
+
+/** The feed address of a programme (SR's own, public) */
+export const srFeedUrl = (slug: string) => `https://public-api.sr.se/rss/${slug}`
+
+/** Lower case without accents, so "pa" finds "på" and "barnradion" finds "Barnradion" */
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+export function srProgramsOf(body: { programs?: RawProgram[] } | null | undefined): SrProgram[] {
+  const out: SrProgram[] = []
+  for (const p of body?.programs ?? []) {
+    if (!p.haspod || typeof p.id !== 'number' || !p.name || !p.programslug || !/^[a-z0-9-]+$/i.test(p.programslug)) continue
+    const category = p.programcategory?.name ?? ''
+    out.push({
+      id: p.id,
+      name: p.name.trim(),
+      description: (p.description ?? '').trim(),
+      slug: p.programslug,
+      image: typeof p.programimage === 'string' && /^https:\/\//.test(p.programimage) ? p.programimage : '',
+      category,
+      // (SR's categories for children: "Barn upp till 9 år", "Barn 9–13 år")
+      kids: /^barn/i.test(category),
+    })
+  }
+  return out
+}
+
+const PROGRAMS_TTL_MS = 6 * 60 * 60 * 1000
+let programsCache: { at: number; list: SrProgram[] } | null = null
+
+async function programs(): Promise<SrProgram[]> {
+  if (programsCache && Date.now() - programsCache.at < PROGRAMS_TTL_MS) return programsCache.list
+  const r = await fetch(PROGRAMS, { headers: { 'user-agent': 'MuPiBox' }, signal: AbortSignal.timeout(20000) })
+  if (!r.ok) throw new Error(`SR answered ${r.status}`)
+  programsCache = { at: Date.now(), list: srProgramsOf((await r.json()) as { programs?: RawProgram[] }) }
+  return programsCache.list
+}
+
+/** The programmes whose name has all the words of the search (the start of a word counts), then the ones whose text has them */
+export function srMatch(list: SrProgram[], term: string, kidsOnly: boolean, limit = 25): SrProgram[] {
+  const words = plain(term).split(/\s+/).filter(Boolean)
+  if (words.length === 0) return []
+  const rank = (p: SrProgram): number => {
+    const name = plain(p.name)
+    if (words.every((w) => name.split(/[^a-z0-9]+/).some((n) => n.startsWith(w)))) return name.startsWith(words[0]) ? 0 : 1
+    if (words.every((w) => name.includes(w))) return 2
+    return words.every((w) => plain(p.description).includes(w)) ? 3 : 9
+  }
+  return list
+    .filter((p) => !kidsOnly || p.kids)
+    .map((p) => ({ p, r: rank(p) }))
+    .filter((x) => x.r < 9)
+    .sort((a, b) => a.r - b.r || a.p.name.localeCompare(b.p.name, 'sv'))
+    .slice(0, limit)
+    .map((x) => x.p)
+}
+
+/** Programmes of SR with a podcast for a search term (for children only: SR's categories for children) */
+export async function srSearch(term: string, kidsOnly: boolean): Promise<SrProgram[]> {
+  return srMatch(await programs(), term, kidsOnly)
+}
+
+/** The podcasts of SR for children, the newest programmes (the highest numbers) first */
+export async function srKids(limit = 40): Promise<SrProgram[]> {
+  return (await programs())
+    .filter((p) => p.kids)
+    .sort((a, b) => b.id - a.id)
+    .slice(0, limit)
 }
