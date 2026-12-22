@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { SR_SOURCE, srEpisodesOf, srFeedWith, srProgramId } from './sr-api'
+import { SR_SOURCE, srEpisodesOf, srFeedUrl, srFeedWith, srMatch, srProgramId, srProgramsOf } from './sr-api'
 
 const file = (url: string, duration = 570) => ({ url, duration })
 const raw = (id: number, title: string, ms: number, url: string | null) => ({
@@ -50,5 +50,65 @@ describe('sr-api', () => {
     assert.equal(out.rss.channel.item[0].guid._text, 'sr:7')
     assert.equal(out.rss.channel.item[0]['itunes:duration']._text, '9:30')
     assert.equal(feed.rss.channel.item.length, 1) // the input stays untouched
+  })
+
+  describe('search', () => {
+    const program = (id: number, name: string, description: string, category: string, haspod = true) => ({
+      id,
+      name,
+      description,
+      programslug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      programimage: `https://static-cdn.sr.se/images/${id}.jpg`,
+      haspod,
+      programcategory: { name: category },
+    })
+    const list = srProgramsOf({
+      programs: [
+        program(1, 'Barnradion Äventyr', 'Sagor för små', 'Barn upp till 9 år'),
+        program(2, 'Kapselklockan', 'Berättelser om tid och Barnradion', 'Barn 9–13 år'),
+        program(3, 'P3 Dokumentär', 'Verkliga historier', 'Samhälle'),
+        program(4, 'Utan podd', 'Barn', 'Barn upp till 9 år', false),
+        { id: 5, name: 'Konstigt', programslug: '../etc', haspod: true },
+      ],
+    })
+
+    it('keeps the programmes with a podcast and a safe name for the feed, children by their category', () => {
+      assert.deepEqual(
+        list.map((p) => p.id),
+        [1, 2, 3],
+      )
+      assert.deepEqual(
+        list.map((p) => p.kids),
+        [true, true, false],
+      )
+      assert.equal(srFeedUrl(list[0].slug), 'https://public-api.sr.se/rss/barnradion-ventyr')
+    })
+
+    it('finds by the start of a word of the name first, then by the text; accents do not matter', () => {
+      assert.deepEqual(
+        srMatch(list, 'barnradion', false).map((p) => p.id),
+        [1, 2],
+      )
+      assert.deepEqual(
+        srMatch(list, 'aventyr', false).map((p) => p.id),
+        [1],
+      )
+      assert.deepEqual(
+        srMatch(list, 'dokument', false).map((p) => p.id),
+        [3],
+      )
+      assert.deepEqual(srMatch(list, '   ', false), [])
+    })
+
+    it('for children only the ones of SR\'s categories for children', () => {
+      assert.deepEqual(
+        srMatch(list, 'p3', true).map((p) => p.id),
+        [],
+      )
+      assert.deepEqual(
+        srMatch(list, 'klockan', true).map((p) => p.id),
+        [2],
+      )
+    })
   })
 })
