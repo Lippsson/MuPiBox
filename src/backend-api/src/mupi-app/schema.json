@@ -4883,7 +4883,7 @@
        "label": "Podcast-Suche",
        "key": "svcPod",
        "default": true,
-       "help": "Findet Podcasts vieler Sender und Anbieter in vielen Sprachen (Apples Podcast-Verzeichnis, bei Deutsch zusätzlich die ARD Audiothek; nur der Suchbegriff geht dorthin). Aus: wird beim Hinzufügen nicht angeboten."
+       "help": "Findet Podcasts vieler Sender und Anbieter in vielen Sprachen (Apples Podcast-Verzeichnis, bei Deutsch zusätzlich die ARD Audiothek, bei Schwedisch Sveriges Radio; nur der Suchbegriff geht dorthin). Aus: wird beim Hinzufügen nicht angeboten."
       },
       {
        "type": "toggle",
