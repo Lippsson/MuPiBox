@@ -1254,6 +1254,7 @@ async function feedEpisodes(feed: string): Promise<OfflineEpisode[] | null> {
         ...(ard ? { download: typeof it._download === 'string' ? it._download : null } : {}),
         ...(Number.isFinite(until) ? { until } : {}),
         ...(Number.isFinite(when) ? { published: when } : {}),
+        ...(typeof it['itunes:image']?._attributes?.href === 'string' && /^https?:\/\//.test(it['itunes:image']._attributes.href) ? { image: it['itunes:image']._attributes.href as string } : {}),
         at: Number.isFinite(when) ? when : -i,
       }
     })
@@ -1286,6 +1287,8 @@ const podcastOffline = new PodcastOffline({
   dir: podcastOfflineDir,
   mediaDir: podcastMediaDir,
   openRemote,
+  // (an episode's picture for its file's cover: checked on every hop and capped, like the episode pictures of the display)
+  fetchImage: (url) => fetchRemote(url, { maxBytes: 4_000_000, timeoutMs: 15000 }).then((got) => got.body, () => null),
   episodes: feedEpisodes,
   // (the podcasts of every user's library: the files on the SD card are the box's - one kept by a user who is not in place
   // now stays. A library not readable right now - being written, broken, a switch under way: the sync leaves the files alone)

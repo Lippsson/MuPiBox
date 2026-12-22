@@ -4,6 +4,7 @@ import { copyFile, mkdir, readFile, readdir, rename, rm, rmdir, stat, statfs, wr
 import path from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { embedCover } from './id3-cover'
 import { pickEpisodes } from './episode-pick'
 
 /**
@@ -25,6 +26,9 @@ import { pickEpisodes } from './episode-pick'
  *
  * One download at a time; each is written to a .part file and renamed when complete, and never fills the card
  * beyond a reserve.
+ *
+ * The episode's own picture (the feed's, deps.fetchImage) is put into an MP3 file as its cover (id3-cover.ts), so the
+ * library shows it for that episode; files kept before get it at the next sync. Other formats stay as they are.
  *
  * Rights: an episode is only kept when its source releases it for download. A podcast feed is meant to be downloaded
  * (its enclosure); an ARD show (ard-sounds.ts) names per episode whether the ARD allows it (allowDownload with a
@@ -54,6 +58,8 @@ export interface OfflineFile {
   pinned: boolean
   /** when it has to go (the end of its time online, ms), if its source names one */
   until?: number
+  /** the episode's picture is in the file (or the file is of a kind that does not take one): not tried again */
+  cover?: boolean
 }
 
 /** An episode as the feed names it */
@@ -69,6 +75,8 @@ export interface OfflineEpisode {
   until?: number | null
   /** when it appeared (ms), if the feed says: its file is named after the day */
   published?: number
+  /** the episode's own picture (an address), put into its file as the cover */
+  image?: string
 }
 
 interface Job {
@@ -82,6 +90,7 @@ interface Job {
   /** the podcast's name (its folder), and when the episode appeared (its file's name) */
   podcast?: string
   published?: number
+  image?: string
 }
 
 /** Whether an episode may be kept on the card now */
@@ -111,6 +120,8 @@ export interface OfflineDeps {
    * delete every file)
    */
   feeds: () => Promise<FeedSetting[] | null>
+  /** The bytes of a picture (checked and capped like any fetch of an address the box did not choose), or null */
+  fetchImage?: (url: string, signal?: AbortSignal) => Promise<Buffer | null>
   /** Something was added or removed (the display reads its lists again) */
   changed: () => void
 }
@@ -320,7 +331,7 @@ export class PodcastOffline {
       queued.pinned ||= pinned
       return
     }
-    this.queue.push({ url, source, feed, title, pinned, until, podcast, published: episode.published })
+    this.queue.push({ url, source, feed, title, pinned, until, podcast, published: episode.published, image: episode.image })
     void this.work()
   }
 
@@ -430,9 +441,12 @@ export class PodcastOffline {
       },
     })
     if (!response.body) throw new Error('empty answer')
+    let cover: boolean | undefined
     try {
       await pipeline(Readable.fromWeb(response.body as import('node:stream/web').ReadableStream), count, createWriteStream(part), { signal })
       if (job.done === 0) throw new Error('empty file')
+      cover = await this.putCover(part, job.image, signal)
+      if (cover) job.done = (await stat(part)).size
       await rename(part, target)
     } catch (error) {
       await rm(part, { force: true })
@@ -448,8 +462,58 @@ export class PodcastOffline {
       at: Date.now(),
       pinned: job.pinned,
       ...(job.until ? { until: job.until } : {}),
+      ...(cover ? { cover } : {}),
     }
     await this.save()
+  }
+
+  /**
+   * The episode's picture into the file as its cover (instead of the show's picture many files carry). true: it is in there, or the file takes none (not an MP3, a picture
+   * that is no JPEG/PNG) - not tried again; undefined: not now (no picture address, the picture not fetched, a disk error)
+   * - the next sync tries it again. Never fails: an episode without its cover is an episode.
+   */
+  private async putCover(file: string, image: string | undefined, signal?: AbortSignal, fetched?: Map<string, Buffer | null>): Promise<boolean | undefined> {
+    if (!/\.mp3(\.part)?$/i.test(file)) return true
+    if (!this.deps.fetchImage || !image) return undefined
+    try {
+      let picture = fetched?.get(image)
+      if (picture === undefined) {
+        picture = await this.deps.fetchImage(image, signal)
+        fetched?.set(image, picture)
+      }
+      if (!picture) return undefined
+      await embedCover(file, picture, true)
+      return true
+    } catch {
+      return undefined
+    }
+  }
+
+  /** The files kept before get their episode's picture: the ones of this podcast without it, one after the other */
+  private async addMissingCovers(feed: string, byKey: Map<string, OfflineEpisode>): Promise<void> {
+    const fetched = new Map<string, Buffer | null>()
+    let changed = false
+    for (const [key, f] of Object.entries(this.files)) {
+      if (f.feed !== feed || f.cover || !f.path || this.current?.url === f.url) continue
+      const image = byKey.get(key)?.image
+      if (!image) continue
+      const file = this.locate(f)
+      const before = await stat(file).catch(() => null)
+      if (!before) continue
+      if (!(await this.putCover(file, image, undefined, fetched))) continue
+      // (deleted meanwhile: the file written back by the rename goes again)
+      if (this.files[key] !== f) {
+        await rm(file, { force: true })
+        continue
+      }
+      f.cover = true
+      f.bytes = (await stat(file).catch(() => before)).size
+      changed = true
+    }
+    if (changed) {
+      await this.save()
+      this.deps.changed()
+    }
   }
 
   /**
@@ -517,6 +581,7 @@ export class PodcastOffline {
       else if (!f.pinned && !wantedKeys.has(key) && others) await this.remove(f.url)
       else if (now && (now.until ?? undefined) !== f.until) await this.add(now, feed, f.pinned, podcast)
     }
+    await this.addMissingCovers(feed, byKey)
   }
 
   /** Files whose time online is over: deleted (pinned ones too) - also when no feed can be read now */

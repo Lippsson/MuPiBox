@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
+import { readEmbeddedPicture } from './embedded-cover'
 import { episodeFileName, episodeKey, type FeedSetting, KEEP_ALL, offlineName, PodcastOffline, safeName } from './podcast-offline'
 
 // The episodes kept on the SD card are the box's: one podcast on two tiles, or in the libraries of two users (5.1, several
@@ -169,5 +170,75 @@ describe('names of folders and files', () => {
     assert.equal(episodeFileName('Folge 1', Date.UTC(2026, 0, 5), 'https://x.example/a.m4a?id=1'), '2026-01-05 Folge 1.m4a')
     assert.equal(episodeFileName('Folge 1', undefined, 'https://x.example/a'), 'Folge 1.mp3')
     assert.equal(episodeFileName('???', undefined, 'https://x.example/a.mp3'), 'Episode.mp3')
+  })
+})
+
+// ---- the episode's picture is the file's cover ----
+
+describe('podcast episodes with their own cover', () => {
+  const PICTURE = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('episode picture')])
+  const MP3 = Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x00]), Buffer.alloc(300, 1)])
+  const withPicture = [2, 1].map((n) => ({ url: `https://cdn.example/folge-${n}.mp3`, title: `Folge ${n}`, published: Date.UTC(2026, 11, n), image: `https://img.example/${n}.jpg` }))
+  let media = ''
+  let fetched: string[] = []
+
+  function make(images: boolean): PodcastOffline {
+    return new PodcastOffline({
+      dir,
+      mediaDir: media,
+      openRemote: async () => new Response(MP3, { headers: { 'content-type': 'audio/mpeg', 'content-length': String(MP3.length) } }),
+      fetchImage: async (url) => {
+        fetched.push(url)
+        return images ? PICTURE : null
+      },
+      episodes: async () => withPicture,
+      feeds: async () => [],
+      changed: () => undefined,
+    })
+  }
+  const idle = async (o: PodcastOffline) => {
+    for (let i = 0; i < 200; i++) {
+      const s = await o.status()
+      if (!s.current && s.queued.length === 0) return
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+  }
+  const coverOf = async (file: string) =>
+    (await readEmbeddedPicture(async (a, b) => {
+      const buf = fs.readFileSync(file)
+      return buf.subarray(a, b + 1) // (b is the last byte)
+    }))?.data
+
+  beforeEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true })
+    media = fs.mkdtempSync(path.join(os.tmpdir(), 'podcast-cover-'))
+    fetched = []
+  })
+  afterEach(() => fs.rmSync(media, { recursive: true, force: true }))
+
+  it('a new episode gets its picture as the cover of its file', async () => {
+    const o = make(true)
+    await o.syncFeed(FEED, 2, undefined, undefined, 'Pod')
+    await idle(o)
+    const file = path.join(media, 'Pod', '2026-12-02 Folge 2.mp3')
+    assert.deepEqual(await coverOf(file), PICTURE)
+    const entry = (await o.list(FEED))[episodeKey(withPicture[0].url)]
+    assert.equal(entry.cover, true)
+    assert.equal(entry.bytes, fs.statSync(file).size)
+  })
+
+  it('files kept before get it at the next sync, and only once', async () => {
+    await make(false).syncFeed(FEED, 2, undefined, undefined, 'Pod') // (the picture cannot be fetched: files without one)
+    const first = make(false)
+    await first.syncFeed(FEED, 2, undefined, undefined, 'Pod')
+    await idle(first)
+    const file = path.join(media, 'Pod', '2026-12-01 Folge 1.mp3')
+    assert.equal(await coverOf(file), undefined)
+    const o = make(true)
+    await o.syncFeed(FEED, 2, undefined, undefined, 'Pod')
+    assert.deepEqual(await coverOf(file), PICTURE)
+    fetched = []
+    await o.syncFeed(FEED, 2, undefined, undefined, 'Pod')
+    assert.deepEqual(fetched, [])
   })
 })
