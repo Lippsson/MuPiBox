@@ -74,6 +74,7 @@ import { type AlbumFillDeps, fillSpotifyAlbums, isBareAlbum, startSpotifyAlbumFi
 import { coverHidden, forgetHiddenCovers, hiddenCoversWritten } from './hidden-covers'
 import { OnlineCovers } from './online-covers'
 import { ardFeed, isArdFeed } from './ard-sounds'
+import { SR_SOURCE, srEpisodes, srFeedWith, srProgramId } from './sr-api'
 import { isEpisodePick } from './episode-pick'
 import { feedHostKey, feedHostsOf, isPrivateHost, neverFetched } from './lan-feeds'
 import { decodeWpaSsid, parseWpaCliScanResults, type WifiScanEntry, wifiBandOf, wifiConfigPrivate, wifiSetPassword, wifiSyncOthers } from './wpa-ssid'
@@ -1101,12 +1102,26 @@ async function refreshRssCacheNow(rssUrl: string, cacheKey: string): Promise<any
     // Checked on every hop and capped while streaming (this path had no URL check at all, see fetchRemote).
     // Asked conditionally (ETag / Last-Modified of the last answer) when the copy kept is whole: "not modified" costs
     // next to nothing, the feed is up to several MB.
-    const keptWhole = previousFeed?._slim === RSS_SLIM_VERSION && !rssCoverFileMissing(extractRssText(previousFeed?.rss?.channel?.image?.url))
+    // (not for a feed whose episodes came from SR's interface: its own feed stays the same while the interface has more)
+    const keptWhole =
+      previousFeed?._slim === RSS_SLIM_VERSION && previousFeed?._source !== SR_SOURCE && !rssCoverFileMissing(extractRssText(previousFeed?.rss?.channel?.image?.url))
     const got = await fetchRemote(rssUrl, { maxBytes: RSS_MAX_BYTES, timeoutMs: rssRefreshTimeoutMs, validators: keptWhole ? rssValidators.get(cacheKey) : undefined })
     if (got.notModified && previousFeed) return previousFeed
     fetchedValidators = got.validators
     const xml = got.body.toString('utf8')
     feed = parseRssFeedFast(xml) ?? parseRssFull(xml)
+    // A feed of Sveriges Radio lists only part of the episodes: all of them from SR's interface (the feed's own list
+    // stays when the interface does not answer)
+    const srProgram = srProgramId(xml)
+    if (srProgram && feed?.rss?.channel) {
+      const episodes = await srEpisodes(srProgram).catch((error) => {
+        console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] SR interface for ${rssUrl}: ${error}`)
+        return []
+      })
+      if (episodes.length > 0) feed = srFeedWith(feed, episodes)
+      // (no ETag kept for such a feed: the next refresh asks the interface again, also after it did not answer)
+      fetchedValidators = undefined
+    }
   }
   const keepValidators = () => {
     if (fetchedValidators?.etag || fetchedValidators?.lastModified) rssValidators.set(cacheKey, fetchedValidators)
