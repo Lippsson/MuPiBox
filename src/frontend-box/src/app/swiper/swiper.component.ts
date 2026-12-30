@@ -533,7 +533,12 @@ export class SwiperComponent<T> {
   protected onSlideChange(event: Event): void {
     const swiper = (event.target as unknown as { swiper?: Swiper })?.swiper
     if (!swiper || typeof swiper.activeIndex !== 'number') return
-    this.cachedSwiperPosition = swiper.activeIndex
+    // Only the user moving the list counts. While the page is away, its slides are drawn anew, or a restore is still to
+    // come, Swiper cuts its index down to the few (or no) slides it has at that moment and tells so: taking that over
+    // lost the place, and the list opened at the first album after a visit to the player or an album list - above all
+    // while the list was growing (the library still being read).
+    const slideCount = (swiper.slides as unknown[] | undefined)?.length ?? 0
+    if (this.pageIsShown() && !this.pendingRestore && slideCount > 0) this.cachedSwiperPosition = swiper.activeIndex
     this.preloadCoversNear(swiper.activeIndex)
     this.maybeGrow()
   }
