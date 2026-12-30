@@ -282,7 +282,7 @@
     } @else {
       <ion-list class="networks-list">
         @for (wifi of networks(); track wifi.ssid + '/' + wifi.id) {
-          <ion-item [class.current-network]="wifi.current" [class.unavailable]="!wifi.available">
+          <ion-item [class.current-network]="wifi.current" [class.unavailable]="!wifi.available" [class.tappable]="tappable(wifi)" (click)="rowTapped(wifi, $event)">
             <div slot="start" class="signal" [attr.title]="wifi.available && wifi.signal !== undefined ? wifi.signal + ' %' : 'not in range'">
               @for (bar of signalBars; track bar) {
                 <span class="bar" [class.on]="bar <= signalLevel(wifi)"></span>
@@ -297,12 +297,14 @@
                 @if (wifi.current) {
                   <span class="current-badge">&check; connected@if (canChooseBand(wifi) && wifi.connectedBand) { on {{ wifi.connectedBand }} GHz}</span>
                 } @else if (wifi.id !== undefined) {
-                  <span class="saved-badge">saved</span>
+                  <span class="saved-badge">saved@if (wifi.disabled) { · switched off}</span>
                 }
               </h2>
               <p>
-                @if (wifi.available && wifi.signal !== undefined) {
-                  Signal {{ wifi.signal }} % ({{ wifi.signalDbm }} dBm)@if (canChooseBand(wifi) ? '' : bandText(wifi); as band) { &nbsp;&middot;&nbsp;{{ band }}}
+                @if (connecting() === wifi.ssid) {
+                  <span class="connecting-text">Connecting …</span>
+                } @else if (wifi.available && wifi.signal !== undefined) {
+                  Signal {{ wifi.signal }} % ({{ wifi.signalDbm }} dBm)@if (canChooseBand(wifi) ? '' : bandText(wifi); as band) { &nbsp;&middot;&nbsp;{{ band }}}@if (tappable(wifi)) { &nbsp;&middot;&nbsp;<span class="tap-hint">tap to connect</span>}
                 } @else if (wifi.available) {
                   In range
                 } @else {

@@ -30,6 +30,7 @@ import type {
   NetworkLink,
   OnboardWifiStatus,
   WifiBandChoice,
+  WifiConnectResult,
   WifiNetwork,
   WifiStaticAddress,
   WifiStaticCheck,
@@ -152,6 +153,8 @@ export class WifiPage {
   })
   protected networks = signal<WifiNetwork[]>([])
   protected loading = signal(true)
+  // The name of the saved network the box is connecting to after a tap on it (a try takes up to about 25 seconds)
+  protected connecting = signal<string | null>(null)
   protected readonly signalBars = [1, 2, 3, 4]
 
   // Which link carries the default route: WiFi (the view above) or ethernet (a LAN cable), in which case
@@ -621,6 +624,46 @@ export class WifiPage {
       next: () => setTimeout(() => this.loadNetworks(), network.current ? 10000 : 500),
       error: () => this.loadNetworks(),
     })
+  }
+
+  // A network in range that is not the one in use: a tap on its row connects to it (not on the tab of the adapter not in use
+  // - there the list is to look at only - and not while another one is being connected)
+  protected tappable(network: WifiNetwork): boolean {
+    return !this.otherTab() && network.available && !network.current && this.connecting() === null
+  }
+
+  protected rowTapped(network: WifiNetwork, event: Event) {
+    if (!this.tappable(network)) return
+    // (the buttons and the band choice of the row do their own)
+    if ((event.target as Element | null)?.closest('ion-button, .band-toggle')) return
+    if (network.id === undefined) this.connectNetworkButtonPressed(network)
+    else this.connectSavedNetwork(network)
+  }
+
+  // A saved network, also one the box left switched off (a first try that failed): switched on and tried again
+  private connectSavedNetwork(network: WifiNetwork) {
+    if (network.id === undefined) return
+    this.connecting.set(network.ssid)
+    this.wifiService
+      .connectNetwork(network.id)
+      .pipe(timeout(40000))
+      .subscribe({
+        next: ({ result }) => this.connectDone(network, result),
+        error: (err) => this.connectDone(network, err?.status === 409 ? 'busy' : 'timeout'),
+      })
+  }
+
+  private async connectDone(network: WifiNetwork, result: WifiConnectResult | 'busy') {
+    this.connecting.set(null)
+    this.loadNetworks()
+    if (result === 'connected') return
+    const message = {
+      failed: `The box could not connect to "${network.ssid}". Is the password right? Tap "Change" to enter it again.`,
+      timeout: `"${network.ssid}" did not answer in time. The signal may be too weak - try again closer to the router.`,
+      busy: 'The box is busy with another network. Try again in a moment.',
+    }[result]
+    const alert = await this.alertController.create({ cssClass: 'alert', header: 'WiFi', message, buttons: [{ text: 'OK' }] })
+    await alert.present()
   }
 
   addNetworkButtonPressed() {

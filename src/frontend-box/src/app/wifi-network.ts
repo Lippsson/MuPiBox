@@ -15,7 +15,12 @@ export interface WifiNetwork {
   connectedBand?: string
   /** Saved networks: the band the box may use ('auto' = both). */
   band?: WifiBandChoice
+  /** Saved networks: switched off - the box does not connect to it on its own (a tap on it tries again). */
+  disabled?: boolean
 }
+
+/** What connecting to a saved network came to: connected, a wrong key (most likely) or no answer in time. */
+export type WifiConnectResult = 'connected' | 'failed' | 'timeout'
 
 export type WifiBandChoice = 'auto' | '2.4' | '5'
 

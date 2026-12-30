@@ -3815,6 +3815,10 @@ interface WifiConfiguredNetwork {
   id: number
   ssid: string
   current: boolean
+  /** Saved as disabled: wpa_supplicant never tries it (a first try that failed - add_wifi.sh - leaves it so) */
+  disabled: boolean
+  /** Failed to connect just now (wrong key, no answer): wpa_supplicant waits a while before the next try */
+  failed: boolean
 }
 
 function parseWpaCliNetworks(stdout: string): WifiConfiguredNetwork[] {
@@ -3829,6 +3833,8 @@ function parseWpaCliNetworks(stdout: string): WifiConfiguredNetwork[] {
         id: Number.parseInt(parts[0], 10),
         ssid: parts[1] ?? '',
         current: (parts[3] ?? '').includes('[CURRENT]'),
+        disabled: (parts[3] ?? '').includes('[DISABLED]'),
+        failed: (parts[3] ?? '').includes('[TEMP-DISABLED]'),
       }
     })
     .filter((network) => !Number.isNaN(network.id))
@@ -4446,6 +4452,7 @@ interface WifiNetworkInfo {
   bands?: string[] // bands the network is available on ("2.4", "5", "6")
   connectedBand?: string // the band in use, for the connected network only
   band?: WifiBandChoice // saved networks: which band the box may use for it
+  disabled?: boolean // saved networks: switched off, the box does not connect to it on its own (a tap tries it again)
 }
 
 // Networks in range (strongest first) merged with the saved ones; saved networks
@@ -4499,6 +4506,8 @@ app.get('/api/wifi/networks', async (req, res) => {
         bands: found?.bands,
         connectedBand: configured.current ? connectedBand : undefined,
         band: bandChoices[position],
+        // (while add_wifi.sh tries a network the others are switched off for that try only)
+        disabled: configured.disabled && !fs.existsSync('/run/mupibox-wifi-try') ? true : undefined,
       })
     }
     for (const [ssid, found] of scanned) {
@@ -4592,6 +4601,66 @@ app.post('/api/wifi/configured/:id/band', async (req, res) => {
   } catch (error) {
     console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] Error setting band of wifi network ${id}: ${error}`)
     res.status(500).send('error')
+  }
+})
+
+// Connects to a saved network now (a tap on it in the list). A network the box does not connect to on its own - saved as
+// disabled because its first try failed (out of reach, a weak signal, a wrong key) - is switched on and tried again; the others
+// stay as they are (select_network switches them off, they are switched on again after the try). Connected: kept switched on.
+// Not (wrong key): as it was. {result: 'connected' | 'failed' | 'timeout'}
+let wifiConnecting = false
+app.post('/api/wifi/configured/:id/connect', async (req, res) => {
+  const id = Number.parseInt(req.params.id, 10)
+  if (Number.isNaN(id)) {
+    res.status(400).send('invalid id')
+    return
+  }
+  if (wifiConnecting || fs.existsSync('/run/mupibox-wifi-try')) {
+    res.status(409).send('busy')
+    return
+  }
+  wifiConnecting = true
+  try {
+    const wifi = await wifiInterface()
+    const wpa = async (...args: string[]) => (await execFileAsync('sudo', ['wpa_cli', '-i', wifi, ...args])).stdout
+    const saved = parseWpaCliNetworks(await wpa('list_networks'))
+    const target = saved.find((n) => n.id === id)
+    if (!target) {
+      res.status(404).send('unknown network')
+      return
+    }
+    // (the others to give back afterwards: not one switched off before this)
+    const others = saved.filter((n) => n.id !== id && !n.disabled).map((n) => n.id)
+    await wpa('enable_network', String(id))
+    await wpa('select_network', String(id))
+    let result: 'connected' | 'failed' | 'timeout' = 'timeout'
+    for (let i = 0; i < 12; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      const now = parseWpaCliNetworks(await wpa('list_networks')).find((n) => n.id === id)
+      if (now?.current && /^wpa_state=COMPLETED$/m.test(await wpa('status'))) {
+        result = 'connected'
+        break
+      }
+      if (now?.failed) {
+        result = 'failed'
+        break
+      }
+    }
+    for (const other of others) {
+      await wpa('enable_network', String(other)).catch(() => undefined)
+    }
+    if (result === 'failed' && target.disabled) {
+      await wpa('disable_network', String(id)).catch(() => undefined)
+    } else {
+      await wifiSaveConfig(wifi)
+    }
+    console.log(`${new Date().toLocaleString()}: [MuPiBox-Server] Wifi network ${id}: connect -> ${result}`)
+    res.json({ result })
+  } catch (error) {
+    console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] Error connecting to wifi network ${id}: ${error}`)
+    res.status(500).send('error')
+  } finally {
+    wifiConnecting = false
   }
 })
 

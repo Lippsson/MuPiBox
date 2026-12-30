@@ -8,6 +8,7 @@ import type {
   OnboardWifiStatus,
   WifiBandChoice,
   WifiConfiguredNetwork,
+  WifiConnectResult,
   WifiNetwork,
   WifiStaticAddress,
   WifiStaticCheck,
@@ -42,6 +43,11 @@ export class WifiService {
   /** Lets the box use only one band for a saved network, or both again ('auto'). */
   public setNetworkBand(id: number, band: WifiBandChoice): Observable<string> {
     return this.http.post(`${environment.backend.apiUrl}/wifi/configured/${id}/band`, { band }, { responseType: 'text' })
+  }
+
+  /** Connects to a saved network now (up to about 25 seconds) - also one the box left switched off. */
+  public connectNetwork(id: number): Observable<{ result: WifiConnectResult }> {
+    return this.http.post<{ result: WifiConnectResult }>(`${environment.backend.apiUrl}/wifi/configured/${id}/connect`, {})
   }
 
   public updateNetworkPassword(id: number, password: string): Observable<string> {

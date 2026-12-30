@@ -143,6 +143,23 @@ ion-content.wifi-content::part(scroll) {
             opacity: 0.6;
         }
 
+        // A network in range that a tap on the row connects to
+        &.tappable {
+            cursor: pointer;
+
+            &:active {
+                --background: #1f3040;
+            }
+
+            .tap-hint {
+                color: var(--ion-color-primary, #2dd6c7);
+            }
+        }
+
+        .connecting-text {
+            color: var(--ion-color-primary, #2dd6c7);
+        }
+
         .lock {
             font-size: 14px;
             opacity: 0.6;
