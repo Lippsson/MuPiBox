@@ -7,6 +7,7 @@ const SpotifyWebApi = require('spotify-web-api-node')
 const createMpv = require('./mpv-wrapper.js')
 const { createExtensionHost, redactSecrets } = require('./extensions.js')
 const Q = require('./queue.js')
+const { readTitle } = require('./id3-title.js')
 const { isPlaylistUrl, pointsAtBox, resolveStreamUrl } = require('./playlist-url.js')
 const googleTTS = require('google-tts-api')
 const fs = require('node:fs')
@@ -5349,10 +5350,11 @@ app.get('/local/tracklist/:encoded', (req, res) => {
     return
   }
 
+  // the title in the file's tag (ID3), as the player shows it while the track plays; without one: the file's name
   const tracks = files.map((filename, index) => {
     const nameWithoutExt = filename.replace(/\.[^./]+$/, '')
-    const title = nameWithoutExt.replace(/^\d+\s*[-._]?\s*/, '') || nameWithoutExt
-    return { position: index + 1, name: title }
+    const fileTitle = nameWithoutExt.replace(/^\d+\s*[-._]?\s*/, '') || nameWithoutExt
+    return { position: index + 1, name: readTitle(`/home/dietpi/MuPiBox/media/${playedTitelmod}/${filename}`) || fileTitle }
   })
 
   res.json(tracks)
