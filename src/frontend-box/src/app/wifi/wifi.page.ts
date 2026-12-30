@@ -646,7 +646,7 @@ export class WifiPage {
     this.connecting.set(network.ssid)
     this.wifiService
       .connectNetwork(network.id)
-      .pipe(timeout(40000))
+      .pipe(timeout(60000))
       .subscribe({
         next: ({ result }) => this.connectDone(network, result),
         error: (err) => this.connectDone(network, err?.status === 409 ? 'busy' : 'timeout'),

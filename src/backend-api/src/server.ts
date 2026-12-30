@@ -4634,7 +4634,8 @@ app.post('/api/wifi/configured/:id/connect', async (req, res) => {
     await wpa('enable_network', String(id))
     await wpa('select_network', String(id))
     let result: 'connected' | 'failed' | 'timeout' = 'timeout'
-    for (let i = 0; i < 12; i++) {
+    // (by the clock: every wpa_cli call takes its time on a Pi, a count of rounds ran to 40 s)
+    for (const deadline = Date.now() + 25000; Date.now() < deadline; ) {
       await new Promise((resolve) => setTimeout(resolve, 2000))
       const now = parseWpaCliNetworks(await wpa('list_networks')).find((n) => n.id === id)
       if (now?.current && /^wpa_state=COMPLETED$/m.test(await wpa('status'))) {
