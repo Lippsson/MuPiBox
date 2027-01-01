@@ -69,6 +69,13 @@ const within = (path: string, folder: string): boolean => {
   return folder === root || path === folder || path.startsWith(`${folder}/`)
 }
 
+/** Whether a filter is for this folder, for a folder above it or for one below it (then something in it may be left out). */
+export function filtersTouch(filters: NasTagFilter[] | undefined, folderPath: string): boolean {
+  if (!filters?.length) return false
+  const p = normalizeNasFolder(folderPath)
+  return filters.some((f) => f.folders.some((folder) => within(p, folder) || within(folder, p)))
+}
+
 /** The filters that hold for a file (or folder) at this path. */
 export function filtersFor(filters: NasTagFilter[] | undefined, nasPath: string): NasTagFilter[] {
   if (!filters?.length) return []

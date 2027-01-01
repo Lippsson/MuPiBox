@@ -60,6 +60,56 @@ describe('audio-tags', () => {
     assert.deepEqual(tags?.YEAR, ['2005-03-01'])
   })
 
+  it('reads a WMA file: the content description and the extended one (WM/Language, a field of its own)', async () => {
+    // GUIDs as written in the ASF specification: the first three fields are stored little endian
+    const guid = (text: string) => {
+      const h = text.replace(/-/g, '')
+      const le = (hex: string) => Buffer.from(hex, 'hex').reverse()
+      return Buffer.concat([le(h.slice(0, 8)), le(h.slice(8, 12)), le(h.slice(12, 16)), Buffer.from(h.slice(16), 'hex')])
+    }
+    const u16 = (n: number) => Buffer.from([n & 0xff, n >> 8])
+    const u64 = (n: number) => Buffer.concat([u32le(n), u32le(0)])
+    const wide = (t: string) => Buffer.concat([Buffer.from(t, 'utf16le'), Buffer.from([0, 0])])
+    const object = (id: string, body: Buffer) => Buffer.concat([guid(id), u64(24 + body.length), body])
+    const title = wide('Titel Eins')
+    const author = wide('Arno')
+    const content = Buffer.concat([u16(title.length), u16(author.length), u16(0), u16(0), u16(0), title, author])
+    const pair = (name: string, value: string) => {
+      const n = wide(name)
+      const v = wide(value)
+      return Buffer.concat([u16(n.length), n, u16(0), u16(v.length), v])
+    }
+    const number = (name: string, value: number) => {
+      const n = wide(name)
+      return Buffer.concat([u16(n.length), n, u16(3), u16(4), u32le(value)])
+    }
+    const extended = Buffer.concat([u16(4), pair('WM/Language', 'deu'), pair('AGE', '14-18'), number('WM/Year', 2011), pair('WM/AlbumTitle', 'Das wäre ja gelacht')])
+    const objects = [object('75B22633-668E-11CF-A6D9-00AA0062CE6C', content), object('D2D0A440-E307-11D2-97F0-00A0C95EA850', extended)]
+    const body = Buffer.concat(objects)
+    const file = Buffer.concat([guid('75B22630-668E-11CF-A6D9-00AA0062CE6C'), u64(30 + body.length), u32le(objects.length), Buffer.from([1, 2]), body, Buffer.alloc(50)])
+    const tags = await readAudioTags(reader(file))
+    assert.deepEqual(tags?.LANGUAGE, ['deu'])
+    assert.deepEqual(tags?.AGE, ['14-18'])
+    assert.deepEqual(tags?.YEAR, ['2011'])
+    assert.deepEqual(tags?.ALBUM, ['Das wäre ja gelacht'])
+    assert.deepEqual(tags?.TITLE, ['Titel Eins'])
+    assert.deepEqual(tags?.ARTIST, ['Arno'])
+  })
+
+  it('reads a WAV file: INFO fields, and an ID3 chunk', async () => {
+    const chunk = (id: string, body: Buffer) => Buffer.concat([Buffer.from(id, 'latin1'), u32le(body.length), body, body.length % 2 ? Buffer.alloc(1) : Buffer.alloc(0)])
+    const field = (id: string, text: string) => chunk(id, Buffer.concat([Buffer.from(text, 'utf8'), Buffer.from([0])]))
+    const info = chunk('LIST', Buffer.concat([Buffer.from('INFO'), field('INAM', 'Lied'), field('ILNG', 'swe'), field('IART', 'Band')]))
+    const data = chunk('data', Buffer.alloc(1001))
+    const wav = (chunks: Buffer[]) => Buffer.concat([Buffer.from('RIFF'), u32le(4 + chunks.reduce((n, c) => n + c.length, 0)), Buffer.from('WAVE'), ...chunks])
+    const viaInfo = await readAudioTags(reader(wav([chunk('fmt ', Buffer.alloc(16)), data, info])))
+    assert.deepEqual(viaInfo?.LANGUAGE, ['swe'])
+    assert.deepEqual(viaInfo?.TITLE, ['Lied'])
+    const viaId3 = await readAudioTags(reader(wav([chunk('fmt ', Buffer.alloc(16)), data, chunk('id3 ', id3([frame3('TLAN', latin1('deu'))]))])))
+    assert.deepEqual(viaId3?.LANGUAGE, ['deu'])
+    assert.deepEqual(await readAudioTags(reader(wav([chunk('fmt ', Buffer.alloc(16)), data]))), {})
+  })
+
   it('gives undefined for a file that is no known format', async () => {
     assert.equal(await readAudioTags(reader(Buffer.alloc(500, 1))), undefined)
   })

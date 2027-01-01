@@ -72,7 +72,7 @@ import type { Duplex } from 'node:stream'
 import { SUDO_BACKUP_SNIPPET, backupBeforeWrite } from './file-backup'
 import { readEmbeddedPicture } from './embedded-cover'
 import { type AudioTags, readAudioTags } from './audio-tags'
-import { applyNasTagFilters, cleanNasTagFilters, LOCAL_FOLDER_PREFIX, localFilterPath, NAS_TAG_CHOICES, type NasTagFilter } from './nas-tag-filter'
+import { applyNasTagFilters, cleanNasTagFilters, filtersFor, filtersTouch, LOCAL_FOLDER_PREFIX, localFilterPath, NAS_TAG_CHOICES, type NasTagFilter, tagsMatchFilter } from './nas-tag-filter'
 import { acquireLock, DATA_LOCK, RESUME_LOCK, releaseLock, staleReason } from './file-lock'
 import { sweepTempFiles, writeFileWhole } from './json-file'
 import { type AlbumFillDeps, fillSpotifyAlbums, isBareAlbum, startSpotifyAlbumFill } from './spotify-album-fill'
@@ -7528,6 +7528,7 @@ async function nasFolderEntries(folderPath: string, asTiles = false): Promise<{ 
 
   const subfolders = files.filter((f) => f.isdir && !nasIsHidden(f.path, hiddenFolders))
   const factsOf = new Map<string, NasFolderFacts>()
+  const filterSource = await nasFilterSource()
   const entries = await mapWithConcurrency(subfolders, 4, async (sub) => {
     try {
       // from the folder index when the subfolder is unchanged (its ETag/date in this listing)
@@ -7535,6 +7536,10 @@ async function nasFolderEntries(folderPath: string, asTiles = false): Promise<{ 
       factsOf.set(sub.path, facts)
       // A folder with nothing to play (only pictures, an eBook, ...) is no tile.
       if (!facts.audio && !facts.container) {
+        return null
+      }
+      // (all its tracks are left out by filters of the NAS page: nothing to play, so no tile)
+      if (await folderHiddenByFilters(filterSource, sub.path)) {
         return null
       }
       // (a tile of its own: its own name and picture, not the collection's)
@@ -7546,7 +7551,11 @@ async function nasFolderEntries(folderPath: string, asTiles = false): Promise<{ 
   })
   const offline = entries.some((entry) => entry === undefined) && nasAccess.isAway()
   // Audio files next to subfolders with albums: first comes an entry that plays them.
-  if (nasHasAudio(files) && subfolders.some((sub) => factsOf.get(sub.path)?.audio || factsOf.get(sub.path)?.container)) {
+  if (
+    nasHasAudio(files) &&
+    subfolders.some((sub) => factsOf.get(sub.path)?.audio || factsOf.get(sub.path)?.container) &&
+    !(await tracksHiddenByFilters(filterSource, files))
+  ) {
     const own = pickCoverImage(files)
     const ownFacts: NasFolderFacts = {
       f: NAS_FACTS_FORMAT,
@@ -7593,6 +7602,8 @@ app.get('/api/nas/artists', async (req, res) => {
           return entries.map((entry) => ({ ...entry, ...where }))
         }
         const name = folderPath.split('/').filter(Boolean).pop() ?? folderPath
+        // (nothing left to play in it after the filters of the NAS page: no tile)
+        if (await folderHiddenByFilters(await nasFilterSource(), folderPath)) return []
         return [{ ...(await nasBuildMediaEntry(folderPath, name, name)), ...where }]
       } catch (error) {
         // Skip just this one folder (deleted on the NAS since it was marked, or
@@ -7802,6 +7813,105 @@ function nasFolderTracks(files: NasFileEntry[]): NasFileEntry[] {
   return files
     .filter((f) => !f.isdir && nasAudioExtensions.some((ext) => f.name.toLowerCase().endsWith(ext)))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+}
+
+// --- Folders with nothing left to play: a folder whose tracks are all left out by filters is no tile ---------------------------
+// 'filtered': every track in it (and below it) is left out; 'alive': something stays (or it cannot be told: a track whose tags
+// cannot be read, a single file - a CUE album - stays as the track list does it); 'empty': no tracks at all
+type FilterState = 'filtered' | 'alive' | 'empty'
+
+interface FilterSource {
+  id: 'nas' | 'local'
+  list: (folder: string) => Promise<NasFileEntry[]>
+  // the path of a file or folder as the filters know it
+  filterPath: (p: string) => string
+  tags: (file: NasFileEntry) => Promise<AudioTags | undefined>
+  isTrack: (file: NasFileEntry) => boolean
+  skip?: (folder: NasFileEntry) => boolean
+}
+
+async function nasFilterSource(): Promise<FilterSource> {
+  const hidden = nasSettings(await getMupiboxConfig())?.hiddenFolders ?? []
+  return {
+    id: 'nas',
+    list: nasListFiles,
+    filterPath: (p) => p,
+    tags: nasTrackTags,
+    isTrack: (f) => nasAudioExtensions.some((ext) => f.name.toLowerCase().endsWith(ext)),
+    skip: (f) => nasIsHidden(f.path, hidden),
+  }
+}
+
+const libraryFilterSource: FilterSource = {
+  id: 'local',
+  list: libraryListFiles,
+  filterPath: localFilterPath,
+  tags: (f) => localTrackTags({ name: f.name, path: localFilterPath(f.path), file: path.join(libraryRoot, f.path) }),
+  isTrack: (f) => localAudioPattern.test(f.name),
+}
+
+// The state of the tracks among these files (a folder's own tracks); stops at the first one that stays
+async function tracksFilterState(source: FilterSource, files: NasFileEntry[], filters: NasTagFilter[]): Promise<FilterState> {
+  const tracks = files.filter((f) => !f.isdir && source.isTrack(f))
+  if (tracks.length === 0) return 'empty'
+  // (as the track list: a folder of one file is played as it is)
+  if (tracks.length === 1) return 'alive'
+  for (const track of tracks) {
+    const holding = filtersFor(filters, source.filterPath(track.path))
+    if (holding.length === 0) return 'alive'
+    const tags = await source.tags(track).catch(() => undefined)
+    if (!tags || !holding.some((f) => tagsMatchFilter(tags, f))) return 'alive'
+  }
+  return 'filtered'
+}
+
+const filterStateCache = new Map<string, { at: number; state: FilterState }>()
+const FILTER_STATE_TTL = 60 * 1000
+
+async function folderFilterState(source: FilterSource, folder: string, filters: NasTagFilter[], stamp: string, depth: number): Promise<FilterState> {
+  if (!filtersTouch(filters, source.filterPath(folder))) return 'alive'
+  const key = `${source.id}|${folder}|${stamp}`
+  const known = filterStateCache.get(key)
+  if (known && Date.now() - known.at < FILTER_STATE_TTL) return known.state
+  const files = await source.list(folder)
+  let state = await tracksFilterState(source, files, filters)
+  if (state !== 'alive' && depth < 3) {
+    for (const sub of files.filter((f) => f.isdir && !source.skip?.(f))) {
+      const below = await folderFilterState(source, sub.path, filters, stamp, depth + 1)
+      if (below === 'alive') {
+        state = 'alive'
+        break
+      }
+      if (below === 'filtered') state = 'filtered'
+    }
+  }
+  if (filterStateCache.size > 5000) filterStateCache.clear()
+  filterStateCache.set(key, { at: Date.now(), state })
+  return state
+}
+
+const filterStamp = (filters: NasTagFilter[]): string => crypto.createHash('sha1').update(JSON.stringify(filters)).digest('hex').slice(0, 10)
+
+/** Whether every track in the folder (and below it) is left out by a filter: the folder is then no tile. Never throws. */
+async function folderHiddenByFilters(source: FilterSource, folder: string): Promise<boolean> {
+  try {
+    const filters = cleanNasTagFilters((await getMupiboxConfig())?.tagFilters)
+    if (filters.length === 0) return false
+    return (await folderFilterState(source, folder, filters, filterStamp(filters), 0)) === 'filtered'
+  } catch {
+    return false
+  }
+}
+
+/** Whether the audio files of this listing (the tracks next to subfolders) are all left out by a filter. Never throws. */
+async function tracksHiddenByFilters(source: FilterSource, files: NasFileEntry[]): Promise<boolean> {
+  try {
+    const filters = cleanNasTagFilters((await getMupiboxConfig())?.tagFilters)
+    if (filters.length === 0) return false
+    return (await tracksFilterState(source, files, filters)) === 'filtered'
+  } catch {
+    return false
+  }
 }
 
 // The audio files of a folder of the library (path relative to the media folder) that a filter does not leave out, in the order
@@ -9389,6 +9499,7 @@ app.get('/api/library/artists', async (req, res) => {
         .filter((f) => f.isdir)
         .map(async (folder) => {
           try {
+            if (await folderHiddenByFilters(libraryFilterSource, folder.path)) return undefined
             return await libraryBuildEntry(folder.path, folder.name, folder.name)
           } catch (error) {
             console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] Skipping unreadable folder ${folder.path}: ${error}`)
@@ -9426,6 +9537,10 @@ app.get('/api/library/children', async (req, res) => {
             if (!nasHasAudio(subFiles) && !(await folderIsContainer(subFiles, libraryListFiles))) {
               return null
             }
+            // (all its tracks are left out by filters: no tile)
+            if (await folderHiddenByFilters(libraryFilterSource, sub.path)) {
+              return null
+            }
             return await libraryBuildEntry(sub.path, parentName, sub.name, parentCoverPath)
           } catch (error) {
             console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] Skipping unreadable folder ${sub.path}: ${error}`)
@@ -9434,7 +9549,7 @@ app.get('/api/library/children', async (req, res) => {
         }),
     )
     // Audio files next to the subfolders: first comes an entry that plays them.
-    if (nasHasAudio(files) && (await folderIsContainer(files, libraryListFiles))) {
+    if (nasHasAudio(files) && (await folderIsContainer(files, libraryListFiles)) && !(await tracksHiddenByFilters(libraryFilterSource, files))) {
       entries.unshift(await libraryBuildEntry(libraryRel(folderPath) ?? folderPath, parentName, parentName, undefined, true))
     }
     res.json(entries.filter((entry) => entry))

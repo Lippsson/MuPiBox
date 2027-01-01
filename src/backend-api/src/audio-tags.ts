@@ -1,6 +1,6 @@
 /**
  * The text tags of an audio file, read from its head without the audio: ID3v2 (MP3, versions 2.2 to 2.4), FLAC and Ogg
- * (Opus, Vorbis) comments, MP4 / M4A (ilst).
+ * (Opus, Vorbis) comments, MP4 / M4A (ilst), WMA (ASF), WAV (RIFF INFO, or an ID3 chunk).
  * `read(start, end)` gives the bytes of a range (a file, or an HTTP range request to the NAS). The keys of the result
  * are upper case and the same for every format: TITLE, ARTIST, ALBUMARTIST, ALBUM, GENRE, YEAR, LANGUAGE, COMPOSER,
  * COMMENT, and any field of its own (ID3 TXXX, Vorbis comment, MP4 free form atom) under its own name, e.g. AGE.
@@ -372,6 +372,170 @@ async function readMp4(read: Reader): Promise<AudioTags | undefined> {
   return undefined
 }
 
+// --- WMA (ASF): objects of the header, each a GUID (first three fields little endian) and a 64 bit size ---
+const ASF_HEADER = Buffer.from('3026b2758e66cf11a6d900aa0062ce6c', 'hex')
+const ASF_CONTENT = Buffer.from('3326b2758e66cf11a6d900aa0062ce6c', 'hex') // title, author, copyright, description, rating
+const ASF_EXTENDED = Buffer.from('40a4d0d207e3d21197f000a0c95ea850', 'hex') // name/value pairs (WM/Language, own fields …)
+const ASF_METADATA = Buffer.from('eacbf8c5af5b77488467aa8c44fa4cca', 'hex')
+const ASF_METADATA_LIBRARY = Buffer.from('941c23449894d149a1411d134e457054', 'hex')
+const MAX_ASF_OBJECT = 512 * 1024
+
+const ASF_KEYS: Record<string, string> = {
+  'WM/ALBUMTITLE': 'ALBUM',
+  'WM/ALBUMARTIST': 'ALBUMARTIST',
+  'WM/GENRE': 'GENRE',
+  'WM/YEAR': 'YEAR',
+  'WM/LANGUAGE': 'LANGUAGE',
+  'WM/COMPOSER': 'COMPOSER',
+  'WM/PUBLISHER': 'LABEL',
+  'WM/TRACKNUMBER': 'TRACK',
+  'WM/TEXT': 'COMMENT',
+  'WM/ORIGINALRELEASEYEAR': 'YEAR',
+}
+
+const asfString = (b: Buffer): string => b.toString('utf16le').replace(/\0+$/g, '')
+
+// one value of a descriptor: type 0 is text, 2 to 5 are numbers (2: yes/no); a byte array (a picture …) or a GUID is no tag
+function asfValue(type: number, data: Buffer): string | undefined {
+  if (type === 0) return asfString(data)
+  if (type === 3 && data.length >= 4) return String(data.readUInt32LE(0))
+  if (type === 4 && data.length >= 8) return String(data.readBigUInt64LE(0))
+  if (type === 5 && data.length >= 2) return String(data.readUInt16LE(0))
+  return undefined
+}
+
+function asfName(raw: string): string {
+  const key = tagKey(raw)
+  return ASF_KEYS[key] ?? key
+}
+
+function parseAsfContent(body: Buffer, tags: AudioTags): void {
+  if (body.length < 10) return
+  const lengths = [0, 1, 2, 3, 4].map((i) => body.readUInt16LE(i * 2))
+  let at = 10
+  const names = ['TITLE', 'ARTIST', '', 'COMMENT', '']
+  lengths.forEach((length, i) => {
+    if (at + length > body.length) return
+    if (names[i]) add(tags, names[i], asfString(body.subarray(at, at + length)))
+    at += length
+  })
+}
+
+// The Extended Content Description: count, then (name length, name, type, value length (16 bit), value) each
+function parseAsfExtended(body: Buffer, tags: AudioTags): void {
+  if (body.length < 2) return
+  const count = body.readUInt16LE(0)
+  let at = 2
+  for (let n = 0; n < count && at + 2 <= body.length; n++) {
+    const nameLength = body.readUInt16LE(at)
+    const typeAt = at + 2 + nameLength
+    if (typeAt + 4 > body.length) return
+    const name = asfString(body.subarray(at + 2, typeAt))
+    const type = body.readUInt16LE(typeAt)
+    const length = body.readUInt16LE(typeAt + 2)
+    const end = typeAt + 4 + length
+    if (end > body.length) return
+    const value = asfValue(type, body.subarray(typeAt + 4, end))
+    if (value !== undefined) add(tags, asfName(name), value)
+    at = end
+  }
+}
+
+// The Metadata (Library) Object: count, then (reserved, stream, name length, type, value length (32 bit), name, value) each
+function parseAsfMetadata(body: Buffer, tags: AudioTags): void {
+  if (body.length < 2) return
+  const count = body.readUInt16LE(0)
+  let at = 2
+  for (let n = 0; n < count && at + 12 <= body.length; n++) {
+    const nameLength = body.readUInt16LE(at + 4)
+    const type = body.readUInt16LE(at + 6)
+    const length = body.readUInt32LE(at + 8)
+    const nameEnd = at + 12 + nameLength
+    const end = nameEnd + length
+    if (end > body.length) return
+    const value = length <= MAX_FRAME_BYTES ? asfValue(type, body.subarray(nameEnd, end)) : undefined
+    if (value !== undefined) add(tags, asfName(asfString(body.subarray(at + 12, nameEnd))), value)
+    at = end
+  }
+}
+
+async function readAsf(get: (start: number, length: number) => Promise<Buffer>): Promise<AudioTags | undefined> {
+  const head = await get(0, 30)
+  if (head.length < 30 || !head.subarray(0, 16).equals(ASF_HEADER)) return undefined
+  const headerSize = Number(head.readBigUInt64LE(16))
+  const count = head.readUInt32LE(24)
+  const tags: AudioTags = {}
+  let offset = 30
+  for (let n = 0; n < count && n < 100 && offset + 24 <= headerSize; n++) {
+    const entry = await get(offset, 24)
+    if (entry.length < 24) break
+    const size = Number(entry.readBigUInt64LE(16))
+    if (size < 24) break
+    const guid = entry.subarray(0, 16)
+    const parser = guid.equals(ASF_CONTENT)
+      ? parseAsfContent
+      : guid.equals(ASF_EXTENDED)
+        ? parseAsfExtended
+        : guid.equals(ASF_METADATA) || guid.equals(ASF_METADATA_LIBRARY)
+          ? parseAsfMetadata
+          : undefined
+    if (parser && size - 24 <= MAX_ASF_OBJECT) {
+      const body = await get(offset + 24, size - 24)
+      if (body.length === size - 24) parser(body, tags)
+    }
+    offset += size
+  }
+  return tags
+}
+
+// --- WAV: RIFF chunks; the tags are a LIST chunk of type INFO (four letter fields), or an "id3 " chunk holding an ID3v2 tag ---
+const WAV_INFO: Record<string, string> = {
+  INAM: 'TITLE',
+  IART: 'ARTIST',
+  IPRD: 'ALBUM',
+  IGNR: 'GENRE',
+  ICRD: 'YEAR',
+  ICMT: 'COMMENT',
+  ILNG: 'LANGUAGE',
+  ITRK: 'TRACK',
+  IPRT: 'TRACK',
+  IMUS: 'COMPOSER',
+  IENG: 'COMPOSER',
+}
+
+async function readWav(get: (start: number, length: number) => Promise<Buffer>): Promise<AudioTags | undefined> {
+  const head = await get(0, 12)
+  if (head.length < 12 || head.toString('latin1', 0, 4) !== 'RIFF' || head.toString('latin1', 8, 12) !== 'WAVE') return undefined
+  const tags: AudioTags = {}
+  let offset = 12
+  // (the data chunk is skipped by its size: a file has a handful of chunks)
+  for (let n = 0; n < 30; n++) {
+    const header = await get(offset, 8)
+    if (header.length < 8) break
+    const id = header.toString('latin1', 0, 4)
+    const size = header.readUInt32LE(4)
+    const body = offset + 8
+    if (id === 'LIST' && size >= 4 && size <= MAX_ASF_OBJECT) {
+      const list = await get(body, size)
+      if (list.length === size && list.toString('latin1', 0, 4) === 'INFO') {
+        let at = 4
+        while (at + 8 <= list.length) {
+          const fieldSize = list.readUInt32LE(at + 4)
+          const field = list.toString('latin1', at, at + 4)
+          if (at + 8 + fieldSize > list.length) break
+          add(tags, WAV_INFO[field] ?? field, list.toString('utf8', at + 8, at + 8 + fieldSize))
+          at += 8 + fieldSize + (fieldSize % 2)
+        }
+      }
+    } else if (id.toLowerCase() === 'id3 ') {
+      const id3 = await readId3((start, length) => get(body + start, length)).catch(() => undefined)
+      if (id3) for (const [key, values] of Object.entries(id3.tags)) for (const value of values) add(tags, key, value)
+    }
+    offset = body + size + (size % 2)
+  }
+  return tags
+}
+
 /** The tags of the file, {} for a file without any; undefined when it is none of the formats above. */
 export async function readAudioTags(read: Reader): Promise<AudioTags | undefined> {
   const get = chunked(read)
@@ -383,6 +547,10 @@ export async function readAudioTags(read: Reader): Promise<AudioTags | undefined
   }
   const flac = await readFlac(get, 0).catch(() => undefined)
   if (flac) return flac
+  const asf = await readAsf(get).catch(() => undefined)
+  if (asf) return asf
+  const wav = await readWav(get).catch(() => undefined)
+  if (wav) return wav
   const ogg = await readOgg(read).catch(() => undefined)
   if (ogg) return ogg
   return await readMp4(read).catch(() => undefined)
