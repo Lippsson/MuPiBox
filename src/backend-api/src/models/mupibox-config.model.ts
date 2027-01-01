@@ -37,8 +37,6 @@ export interface NasConfig {
   folderSplit?: string[]
   profiles?: Record<string, NasProfile>
   activeProfile?: string
-  // Filters of the NAS page: tracks with a tag value in the folders of the filter are not listed and not played
-  tagFilters?: NasTagFilter[]
   // SHA-256 fingerprint of the NAS certificate confirmed in the admin interface (https with a self-signed one)
   certFingerprint?: string
   [key: string]: unknown
@@ -50,6 +48,9 @@ export interface MupiboxConfig {
     [key: string]: unknown
   }
   nas?: NasConfig
+  // Filters of the NAS page: tracks with a tag value in the folders of the filter (of the NAS, or of the box's own library)
+  // are not listed and not played
+  tagFilters?: NasTagFilter[]
   // Old name of "nas" (config files written before the rename). Read as a fallback, never written.
   synology?: NasConfig
   playtimeLimit?: PlaytimeLimitConfig

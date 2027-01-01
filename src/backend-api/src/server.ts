@@ -72,7 +72,7 @@ import type { Duplex } from 'node:stream'
 import { SUDO_BACKUP_SNIPPET, backupBeforeWrite } from './file-backup'
 import { readEmbeddedPicture } from './embedded-cover'
 import { type AudioTags, readAudioTags } from './audio-tags'
-import { applyNasTagFilters, cleanNasTagFilters, NAS_TAG_CHOICES, type NasTagFilter } from './nas-tag-filter'
+import { applyNasTagFilters, cleanNasTagFilters, LOCAL_FOLDER_PREFIX, localFilterPath, NAS_TAG_CHOICES, type NasTagFilter } from './nas-tag-filter'
 import { acquireLock, DATA_LOCK, RESUME_LOCK, releaseLock, staleReason } from './file-lock'
 import { sweepTempFiles, writeFileWhole } from './json-file'
 import { type AlbumFillDeps, fillSpotifyAlbums, isBareAlbum, startSpotifyAlbumFill } from './spotify-album-fill'
@@ -7220,14 +7220,14 @@ app.get('/api/nas/state', localOrElternSession, async (_req, res) => {
     downloadFolders: syn?.downloadFolders ?? [],
     folderCategories: syn?.folderCategories ?? {},
     folderSplit: syn?.folderSplit ?? [],
-    tagFilters: cleanNasTagFilters(syn?.tagFilters),
+    tagFilters: cleanNasTagFilters((await getMupiboxConfig())?.tagFilters),
   })
 })
 
 // The filters of the NAS page (tag, value, folders): tracks of those folders with this value in this tag are not
 // listed and not played. The list is saved as a whole.
 app.get('/api/nas/tag-filters', localOrElternSession, async (_req, res) => {
-  res.json({ success: true, filters: cleanNasTagFilters(nasSettings(await getMupiboxConfig())?.tagFilters), tags: NAS_TAG_CHOICES })
+  res.json({ success: true, filters: cleanNasTagFilters((await getMupiboxConfig())?.tagFilters), tags: NAS_TAG_CHOICES })
 })
 app.post('/api/nas/tag-filters', localOrElternSession, async (req, res) => {
   if (!Array.isArray(req.body?.filters)) {
@@ -7236,7 +7236,9 @@ app.post('/api/nas/tag-filters', localOrElternSession, async (req, res) => {
   }
   const filters = cleanNasTagFilters(req.body.filters)
   try {
-    await updateNasConfig({ tagFilters: filters })
+    await updateMupiboxConfig((cfg) => {
+      cfg.tagFilters = filters
+    })
     res.json({ success: true, filters })
   } catch (error) {
     console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] Failed to save the NAS tag filters: ${error}`)
@@ -7758,7 +7760,10 @@ async function nasTrackTags(file: NasFileEntry): Promise<AudioTags | undefined> 
     // a server that ignores the range sends the whole file from the start
     return response.status === 200 ? data.subarray(start, end + 1) : data
   }
-  const tags = await readAudioTags(read)
+  return await rememberTags(key, await readAudioTags(read))
+}
+
+function rememberTags(key: string, tags: AudioTags | undefined): AudioTags | undefined {
   if (!tags) return undefined
   if (nasTagsCache.size >= NAS_TAGS_MAX) nasTagsCache.clear()
   nasTagsCache.set(key, tags)
@@ -7766,9 +7771,29 @@ async function nasTrackTags(file: NasFileEntry): Promise<AudioTags | undefined> 
   return tags
 }
 
+// The audio files of the library the player lists (same pattern as the player's)
+const localAudioPattern = /\.(mp3|flac|wav|wma|ogg|opus|m4a)$/i
+
+interface LocalTrack {
+  name: string
+  // the path a filter knows it by ("sd:/audiobook/Bibi/01.mp3")
+  path: string
+  file: string
+}
+
+// The tags of a file of the library on the box's own storage; undefined when they cannot be read
+async function localTrackTags(track: LocalTrack): Promise<AudioTags | undefined> {
+  const info = await stat(track.file).catch(() => undefined)
+  if (!info) return undefined
+  const key = `${track.path}|${info.size}|${Math.round(info.mtimeMs)}`
+  const known = nasTagsCache.get(key)
+  if (known) return known
+  return rememberTags(key, await readAudioTags((start, end) => readFileRange(track.file, start, end)))
+}
+
 // The tracks of a folder without the ones a filter of the NAS page leaves out
 async function nasFilteredTracks(tracks: NasFileEntry[]): Promise<NasFileEntry[]> {
-  const filters = nasSettings(await getMupiboxConfig())?.tagFilters as NasTagFilter[] | undefined
+  const filters = (await getMupiboxConfig())?.tagFilters as NasTagFilter[] | undefined
   return await applyNasTagFilters(filters, tracks, nasTrackTags)
 }
 
@@ -7778,6 +7803,44 @@ function nasFolderTracks(files: NasFileEntry[]): NasFileEntry[] {
     .filter((f) => !f.isdir && nasAudioExtensions.some((ext) => f.name.toLowerCase().endsWith(ext)))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
 }
+
+// The audio files of a folder of the library (path relative to the media folder) that a filter does not leave out, in the order
+// the player plays them. The player asks for this when a filter holds for the folder.
+app.get('/api/local/tracklist', localOrElternSession, async (req, res) => {
+  const rel = libraryRel(typeof req.query.path === 'string' ? req.query.path : '')
+  if (!rel) {
+    res.status(400).json({ success: false, error: 'invalid path' })
+    return
+  }
+  try {
+    const dir = path.join(libraryRoot, rel)
+    const tracks: LocalTrack[] = (await readdir(dir))
+      .filter((name) => localAudioPattern.test(name))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+      .map((name) => ({ name, path: localFilterPath(`${rel}/${name}`), file: path.join(dir, name) }))
+    const filters = (await getMupiboxConfig())?.tagFilters as NasTagFilter[] | undefined
+    const kept = tracks.length > 1 ? await applyNasTagFilters(filters, tracks, localTrackTags) : tracks
+    res.json({ success: true, files: kept.map((t) => t.name), total: tracks.length })
+  } catch {
+    res.status(404).json({ success: false, error: 'album folder not found' })
+  }
+})
+
+// The folders of the library a filter can be for: the categories and the folders directly in them (a filter holds for
+// everything below a folder)
+app.get('/api/local/folders', localOrElternSession, async (_req, res) => {
+  const folders: string[] = []
+  for (const category of libraryCategories) {
+    const entries = await readdir(path.join(libraryRoot, category), { withFileTypes: true }).catch(() => undefined)
+    if (!entries) continue
+    folders.push(category)
+    for (const entry of entries) {
+      if (entry.isDirectory() && !entry.name.startsWith('.')) folders.push(`${category}/${entry.name}`)
+    }
+  }
+  folders.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+  res.json({ success: true, folders: folders.slice(0, 600).map((f) => `${LOCAL_FOLDER_PREFIX}/${f}`) })
+})
 
 app.get('/api/nas/tracklist', nasPathWithinSelection, async (req, res) => {
   const folderPath = typeof req.query.path === 'string' ? req.query.path : ''

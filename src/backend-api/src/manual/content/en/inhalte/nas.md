@@ -60,7 +60,7 @@ Above the folder tree is the **Filter** section. A filter leaves out tracks that
 1. Tap **+ Filter**.
 2. Choose the **ID3 tag**, for example language, age or genre. **Custom field …** takes any other field you set in the files (with Mp3tag, for instance).
 3. Enter the **value** to hide, for example `swe` or `14-18`. Case does not matter; for the year, the first four digits count.
-4. Choose the **folders** the filter is for. The shown folders are on offer; the filter also holds for everything below them.
+4. Choose the **folders** the filter is for. The shown folders of the NAS are on offer and, below them, the folders of the library on the box (storage card: audiobooks, music, other). The filter also holds for everything below them.
 
 It is saved at once. A filter only affects the track list of the folders: the folders and albums themselves stay visible, and what is playing goes on. The box reads the tags of the tracks from the NAS the first time and remembers them. If it cannot read the tags of a file, the file plays as before.
 

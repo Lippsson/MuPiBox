@@ -8145,7 +8145,15 @@ const NAS_TAGS = [
   ['COMMENT', 'Kommentar', ''],
 ]
 const nasTagLabel = (tag) => NAS_TAGS.find((t) => t[0] === tag)?.[1] ?? tag
+// A folder of a filter: on the NAS ("/music/Kids") or in the library on the box's storage ("sd:/audiobook/Bibi")
 const nasFolderName = (p) => p.slice(p.lastIndexOf('/') + 1) || p
+const nasFolderIsLocal = (p) => p.startsWith('sd:')
+const nasFolderParent = (p) => {
+  const bare = p.replace(/^sd:/, '')
+  return bare.lastIndexOf('/') > 0 ? bare.slice(0, bare.lastIndexOf('/')) : ''
+}
+// (a local folder says so in the list of a filter: its name can be the same as a folder of the NAS)
+const nasFolderShown = (p) => (nasFolderIsLocal(p) ? `${tr('SD-Karte')}: ${nasFolderName(p)}` : nasFolderName(p))
 
 // whether the filter section is shown: what the last visit chose, else when there are filters
 function nasFilterOpen() {
@@ -8163,7 +8171,7 @@ function nasFilterCard() {
   const list = nas.st?.tagFilters ?? []
   const rows = list
     .map((f, i) => {
-      const names = f.folders.map(nasFolderName)
+      const names = f.folders.map(nasFolderShown)
       const where = names.length <= 2 ? names.join(', ') : `${names.slice(0, 2).join(', ')} +${names.length - 2}`
       return `<div class="entry"><span class="lbl"><b><span>${esc(nasTagLabel(f.tag))}</span> = <span translate="no">${esc(f.value)}</span></b><small translate="no">${esc(where)}</small></span>
         <button class="btn sm" data-nf-edit="${i}">Bearbeiten</button><button class="btn danger sm" data-nf-del="${i}">Löschen</button></div>`
@@ -8190,11 +8198,22 @@ async function saveNasFilters(list, done) {
 // The shown folders (saved selection, minus the hidden ones): the folders a filter can be for
 const nasShownFolders = () => (nas.st?.artistFolders ?? []).filter((p) => !(nas.st?.hiddenFolders ?? []).includes(p)).sort((a, b) => a.localeCompare(b, 'de'))
 
-function openNasFilterSheet(index) {
+async function openNasFilterSheet(index) {
   const list = nas.st?.tagFilters ?? []
   const current = index === null ? null : list[index]
-  const folders = nasShownFolders()
+  // the shown folders of the NAS, then the folders of the library on the box; a folder the filter has but that is gone from
+  // both stays in the list (editing must not drop it)
+  const local = (await api('/api/local/folders')).body?.folders ?? []
+  const nasFolders = nasShownFolders()
+  const gone = (current?.folders ?? []).filter((p) => !nasFolders.includes(p) && !local.includes(p))
+  const folders = [...nasFolders, ...gone.filter((p) => !nasFolderIsLocal(p)), ...local, ...gone.filter(nasFolderIsLocal)]
   if (folders.length === 0) return toast('Erst Ordner anzeigen und speichern – ein Filter gilt für angezeigte Ordner', 'info')
+  const both = folders.some(nasFolderIsLocal) && folders.some((p) => !nasFolderIsLocal(p))
+  const folderRow = (p, i) => {
+    const parent = nasFolderParent(p)
+    const head = both && i === folders.findIndex((q) => nasFolderIsLocal(q) === nasFolderIsLocal(p)) ? `<h3 class="help" style="margin:.6rem 0 .2rem">${nasFolderIsLocal(p) ? 'Auf der Box (SD-Karte)' : 'NAS'}</h3>` : ''
+    return `${head}<div class="row"><span class="lbl"><b translate="no">${esc(nasFolderName(p))}</b>${parent ? `<small translate="no">${esc(parent)}</small>` : ''}</span><label class="switch"><input type="checkbox" data-nf-folder="${i}" ${chosen.has(p) ? 'checked' : ''} aria-label="${esc(nasFolderShown(p))}"><span></span></label></div>`
+  }
   const known = current && NAS_TAGS.some((t) => t[0] === current.tag)
   const chosen = new Set(current ? current.folders : [])
   openSheet(
@@ -8203,7 +8222,7 @@ function openNasFilterSheet(index) {
      <div class="field" id="nf-own" ${current && !known ? '' : 'hidden'}><label for="nf-ownname">Name des Felds</label><input class="input" id="nf-ownname" maxlength="40" value="${esc(current && !known ? current.tag : '')}" autocomplete="off" autocapitalize="off" spellcheck="false" translate="no"></div>
      <div class="field"><label for="nf-value">Wert, der ausgeblendet wird</label><input class="input" id="nf-value" maxlength="100" value="${esc(current?.value ?? '')}" autocomplete="off" translate="no"><small class="help" id="nf-hint" style="margin:0"></small></div>
      <div class="field"><label>Gilt für diese Ordner</label>
-       <div class="rows">${folders.map((p, i) => `<div class="row"><span class="lbl"><b translate="no">${esc(nasFolderName(p))}</b>${p.lastIndexOf('/') > 0 ? `<small translate="no">${esc(p.slice(0, p.lastIndexOf('/')))}</small>` : ''}</span><label class="switch"><input type="checkbox" data-nf-folder="${i}" ${chosen.has(p) ? 'checked' : ''} aria-label="${esc(nasFolderName(p))}"><span></span></label></div>`).join('')}</div>
+       <div class="rows">${folders.map(folderRow).join('')}</div>
        <div class="btns"><button class="btn sm" data-nf-all="1">Alle</button><button class="btn sm" data-nf-all="0">Keine</button></div></div>
      <div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn primary" data-ok>${current ? 'Übernehmen' : 'Hinzufügen'}</button></div>`,
     (sheet, close) => {

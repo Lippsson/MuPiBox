@@ -60,7 +60,7 @@ Mit **Auswahl speichern** übernimmst du die Wahl. **Ausgewählte herunterladen*
 1. **+ Filter** antippen.
 2. Den **ID3-Tag** wählen, zum Beispiel Sprache, Alter oder Genre. Mit **Eigenes Feld …** geht jedes andere Feld, das du in den Dateien setzt (etwa mit Mp3tag).
 3. Den **Wert** eintragen, der ausgeblendet werden soll, zum Beispiel `swe` oder `14-18`. Groß- und Kleinschreibung spielt keine Rolle; beim Jahr zählen die ersten vier Ziffern.
-4. Die **Ordner** wählen, für die der Filter gilt. Zur Wahl stehen die angezeigten Ordner; der Filter gilt auch für alles darunter.
+4. Die **Ordner** wählen, für die der Filter gilt. Zur Wahl stehen die angezeigten Ordner des NAS und, darunter, die Ordner der Bibliothek auf der Box (Speicherkarte: Hörbücher, Musik, Sonstiges). Der Filter gilt auch für alles darunter.
 
 Gespeichert wird sofort. Ein Filter betrifft nur die Titelliste der Ordner: die Ordner und Alben selbst bleiben sichtbar, und was gerade spielt, läuft weiter. Die Box liest dazu die Tags der Titel beim ersten Mal vom NAS und merkt sie sich. Kann sie die Tags einer Datei nicht lesen, spielt die Datei wie bisher.
 

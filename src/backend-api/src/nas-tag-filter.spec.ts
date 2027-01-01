@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { type AudioTags, readAudioTags } from './audio-tags'
-import { applyNasTagFilters, cleanNasTagFilters, filtersFor, type NasTagFilter, tagsMatchFilter } from './nas-tag-filter'
+import { applyNasTagFilters, cleanNasTagFilters, filtersFor, localFilterPath, type NasTagFilter, tagsMatchFilter } from './nas-tag-filter'
 
 // A file in memory, read like the server reads it (an inclusive range, short at the end)
 const reader = (file: Buffer) => async (start: number, end: number) => file.subarray(start, Math.min(end + 1, file.length))
@@ -110,6 +110,23 @@ describe('tag filters', () => {
       throw new Error('NAS away')
     })
     assert.equal(kept.length, 1)
+  })
+
+  it('keep folders of the box apart from folders of the NAS', () => {
+    const local: NasTagFilter = { id: 'l', tag: 'LANGUAGE', value: 'swe', folders: ['sd:/audiobook/Bibi'] }
+    const nas: NasTagFilter = { id: 'n', tag: 'LANGUAGE', value: 'swe', folders: ['/audiobook/Bibi'] }
+    const all: NasTagFilter = { id: 'a', tag: 'LANGUAGE', value: 'swe', folders: ['sd:/'] }
+    const root: NasTagFilter = { id: 'r', tag: 'LANGUAGE', value: 'swe', folders: ['/'] }
+    const file = localFilterPath('audiobook/Bibi/01.mp3')
+    assert.equal(file, 'sd:/audiobook/Bibi/01.mp3')
+    assert.deepEqual(filtersFor([local, nas, all, root], file).map((f) => f.id), ['l', 'a'])
+    assert.deepEqual(filtersFor([local, nas, all, root], '/audiobook/Bibi/01.mp3').map((f) => f.id), ['n', 'r'])
+    assert.deepEqual(filtersFor([local], localFilterPath('audiobook/Bibi Blocksberg/01.mp3')), [])
+  })
+
+  it('store folders of the box with their marker', () => {
+    const cleaned = cleanNasTagFilters([{ tag: 'Age', value: '14-18', folders: ['sd:/audiobook/../music/Pop/', '/Kinder'] }])
+    assert.deepEqual(cleaned[0].folders, ['sd:/audiobook/music/Pop', '/Kinder'])
   })
 
   it('are cleaned when they are stored', () => {

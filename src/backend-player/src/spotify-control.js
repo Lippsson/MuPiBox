@@ -3521,11 +3521,50 @@ function listLocalAudioFiles(dir) {
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
 }
 
+// Filters of the NAS page (muPiBoxConfig.tagFilters) can be for folders of the library on the box: "sd:/audiobook/Bibi".
+// Whether one holds for this album (its path below the media folder) - without one, the list is read as before.
+function localFilterApplies(rel) {
+  const filters = muPiBoxConfig?.tagFilters
+  if (!Array.isArray(filters) || filters.length === 0) return false
+  const albumPath = `sd:/${String(rel).replace(/^\/+|\/+$/g, '')}`
+  return filters.some(
+    (filter) =>
+      Array.isArray(filter?.folders) &&
+      filter.folders.some(
+        (folder) =>
+          typeof folder === 'string' &&
+          folder.startsWith('sd:') &&
+          (folder === 'sd:/' || albumPath === folder || albumPath.startsWith(`${folder}/`)),
+      ),
+  )
+}
+
+// The audio files of a local album as they are played: without the ones a filter leaves out. The tags are read by the
+// server (it keeps what it read); when it does not answer, the album plays as it is - a filter hides what it knows.
+async function listLocalAlbumFiles(rel) {
+  const files = listLocalAudioFiles(`/home/dietpi/MuPiBox/media/${rel}`)
+  if (files.length < 2 || !localFilterApplies(rel)) return files
+  try {
+    const response = await fetch(`http://localhost:8200/api/local/tracklist?path=${encodeURIComponent(rel)}`, {
+      signal: AbortSignal.timeout(20000),
+    })
+    if (!response.ok) return files
+    const body = await response.json()
+    if (!Array.isArray(body?.files)) return files
+    const kept = new Set(body.files)
+    return files.filter((name) => kept.has(name))
+  } catch (error) {
+    log.debug(`${now()}: [Spotify Control] Filters for ${rel} not applied: ${error}`)
+    return files
+  }
+}
+
 // Local albums are read straight from their folder, so files added or removed in
 // the file explorer are picked up without any "reload media database" run.
-function refreshLocalPlaylist(albumDir) {
+// files: the list to write (already filtered); else the folder is read here.
+function refreshLocalPlaylist(albumDir, files) {
   try {
-    const files = listLocalAudioFiles(albumDir)
+    files ??= listLocalAudioFiles(albumDir)
     fs.writeFileSync(`${albumDir}/playlist.m3u`, `${files.join('\n')}\n`)
   } catch (error) {
     log.debug(`${now()}: [Spotify Control] Could not refresh playlist.m3u for ${albumDir}: ${error}`)
@@ -3621,16 +3660,36 @@ function playList(playedList, resume) {
   clearLibraryResumeTimers()
   //let playedTitel = playedList.split('album:').pop();
   playedTitelmod = decodeURI(playedList).replace(/:/g, '/')
-  refreshLocalPlaylist(`/home/dietpi/MuPiBox/media/${playedTitelmod}`)
+  const albumTitle = playedTitelmod
+  // (a filter for this album: the list is asked from the server first, so the start follows a moment later; what the callers
+  // set right after this call - track, path - is set here before it, as it is after it without a filter)
+  if (localFilterApplies(albumTitle)) {
+    const generation = playbackGeneration
+    currentMeta.currentTracknr = 0
+    currentMeta.path = albumTitle
+    listLocalAlbumFiles(albumTitle)
+      .then((files) => {
+        if (generation !== playbackGeneration) return
+        startLocalAlbum(albumTitle, resume, files)
+      })
+      .catch((error) => log.debug(`${now()}: [Spotify Control] Could not start ${albumTitle}: ${error}`))
+    return
+  }
+  startLocalAlbum(albumTitle, resume)
+  currentMeta.currentTracknr = 0
+  currentMeta.path = albumTitle
+}
+
+// files: the list of an album with a filter (else the album's folder is read)
+function startLocalAlbum(album, resume, files) {
+  refreshLocalPlaylist(`/home/dietpi/MuPiBox/media/${album}`, files)
   //playedTitelmod = playedTitel.replace(/%20/g," ");
-  log.debug(`${now()}: [Spotify Control] Starting currentMeta.playing:${playedTitelmod}`)
+  log.debug(`${now()}: [Spotify Control] Starting currentMeta.playing:${album}`)
   //currentMeta.playing = true;
   writeplayerstatePlay()
-  player.playList(`/home/dietpi/MuPiBox/media/${playedTitelmod}/playlist.m3u`, resume)
+  player.playList(`/home/dietpi/MuPiBox/media/${album}/playlist.m3u`, resume)
   player.setVolume(volumeStart)
-  log.debug(`${now()}: /home/dietpi/MuPiBox/media/${playedTitelmod}/playlist.m3u`)
-  currentMeta.currentTracknr = 0
-  currentMeta.path = playedTitelmod
+  log.debug(`${now()}: /home/dietpi/MuPiBox/media/${album}/playlist.m3u`)
 
   if (telegramPlaybackNotices())
     cmdCall('/usr/bin/python3 /usr/local/bin/mupibox/telegram_send_message.py "Start playing local"')
@@ -3638,7 +3697,7 @@ function playList(playedList, resume) {
 
   // Same list as the playlist.m3u that was just written (also counts upper-case extensions).
   try {
-    currentMeta.totalTracks = listLocalAudioFiles(`/home/dietpi/MuPiBox/media/${playedTitelmod}`).length
+    currentMeta.totalTracks = (files ?? listLocalAudioFiles(`/home/dietpi/MuPiBox/media/${album}`)).length
   } catch (error) {
     log.debug(`${now()}: [Spotify Control] Could not count tracks: ${error}`)
   }
@@ -5329,7 +5388,7 @@ app.get('/spotify/token', (_req, res) => {
 })
 
 /*returns the track list of a local library album, read live from its folder*/
-app.get('/local/tracklist/:encoded', (req, res) => {
+app.get('/local/tracklist/:encoded', async (req, res) => {
   const playedTitelmod = decodeURI(req.params.encoded).replace(/:/g, '/')
   if (playedTitelmod.split('/').includes('..')) {
     res.status(400).json({ error: 'invalid path' })
@@ -5343,7 +5402,8 @@ app.get('/local/tracklist/:encoded', (req, res) => {
 
   let files
   try {
-    files = listLocalAudioFiles(`/home/dietpi/MuPiBox/media/${playedTitelmod}`)
+    // (without the tracks a filter of the NAS page leaves out)
+    files = await listLocalAlbumFiles(playedTitelmod)
   } catch (_err) {
     res.status(404).json({ error: 'album folder not found' })
     return

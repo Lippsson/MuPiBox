@@ -10,7 +10,8 @@ export interface NasTagFilter {
   tag: string
   // the value that is left out (compared without regard to case)
   value: string
-  // the shown NAS folders the filter is for (it also holds for everything below them)
+  // the folders the filter is for (it also holds for everything below them): shown NAS folders ("/music/Kids"), and folders
+  // of the library on the box's own storage, marked with "sd:" ("sd:/audiobook/Bibi")
   folders: string[]
 }
 
@@ -28,10 +29,16 @@ const SAME_AS: Record<string, string[]> = {
   LABEL: ['LABEL', 'ORGANIZATION', 'PUBLISHER'],
 }
 
-export const normalizeNasFolder = (p: string): string => {
-  const cleaned = `/${p.replace(/\\/g, '/').split('/').filter((s) => s && s !== '.' && s !== '..').join('/')}`
-  return cleaned
-}
+/** The marker of a folder of the library on the box ("sd:/audiobook/Bibi"), as against a folder of the NAS. */
+export const LOCAL_FOLDER_PREFIX = 'sd:'
+
+const cleanSegments = (p: string): string => `/${p.replace(/\\/g, '/').split('/').filter((s) => s && s !== '.' && s !== '..').join('/')}`
+
+export const normalizeNasFolder = (p: string): string =>
+  p.startsWith(LOCAL_FOLDER_PREFIX) ? `${LOCAL_FOLDER_PREFIX}${cleanSegments(p.slice(LOCAL_FOLDER_PREFIX.length))}` : cleanSegments(p)
+
+/** The path of a file or folder of the library (relative to the media folder, e.g. "audiobook/Bibi/01.mp3") as filters know it. */
+export const localFilterPath = (rel: string): string => normalizeNasFolder(`${LOCAL_FOLDER_PREFIX}${rel}`)
 
 /** The filters as they are stored: what is not a well-formed filter is dropped, the fields cut to a sane length. */
 export function cleanNasTagFilters(raw: unknown): NasTagFilter[] {
@@ -54,10 +61,15 @@ export function cleanNasTagFilters(raw: unknown): NasTagFilter[] {
   return out
 }
 
-// whether `path` is the folder or below it
-const within = (path: string, folder: string): boolean => folder === '/' || path === folder || path.startsWith(`${folder}/`)
+// whether `path` is the folder or below it ("/" is the whole NAS, "sd:/" the whole library of the box)
+const within = (path: string, folder: string): boolean => {
+  const local = path.startsWith(LOCAL_FOLDER_PREFIX)
+  if (local !== folder.startsWith(LOCAL_FOLDER_PREFIX)) return false
+  const root = local ? `${LOCAL_FOLDER_PREFIX}/` : '/'
+  return folder === root || path === folder || path.startsWith(`${folder}/`)
+}
 
-/** The filters that hold for a file (or folder) at this NAS path. */
+/** The filters that hold for a file (or folder) at this path. */
 export function filtersFor(filters: NasTagFilter[] | undefined, nasPath: string): NasTagFilter[] {
   if (!filters?.length) return []
   const p = normalizeNasFolder(nasPath)
