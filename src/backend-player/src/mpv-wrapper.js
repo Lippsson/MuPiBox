@@ -14,7 +14,7 @@ const os = require('node:os')
 const path = require('node:path')
 const debug = require('debug')('mpv-wrapper')
 const { createShuffler } = require('./shuffle.js')
-const { takesLoadfileIndex, loadfileCommand, targetAfterEnd } = require('./mpv-compat.js')
+const { takesLoadfileIndex, loadfileCommand, targetAfterEnd, extensionProfiles } = require('./mpv-compat.js')
 
 // Whether this mpv's "loadfile" takes an index before its options (0.38 and later; Debian 12 has 0.35): asked once
 // ("mpv --version"), a version that cannot be read counts as an older one
@@ -379,6 +379,13 @@ const createPlayer = (options = {}) => {
     } catch {
       /* none there */
     }
+    // options for a type of file (see extensionProfiles); without the file mpv starts as before
+    let profilesFile = path.join(os.tmpdir(), `mupibox-mpv-profiles-${process.pid}.conf`)
+    try {
+      fs.writeFileSync(profilesFile, extensionProfiles())
+    } catch {
+      profilesFile = ''
+    }
     playbackActive = false
     playlistPos = -1
     playlistCount = 0
@@ -415,6 +422,7 @@ const createPlayer = (options = {}) => {
         // how mpv names itself to every server, its default written out: the box's own servers refuse it (a foreign
         // feed or redirect pointing at http://127.0.0.1:5005/... must not become a command - request-guard.js)
         '--user-agent=libmpv',
+        ...(profilesFile ? [`--include=${profilesFile}`] : []),
         `--input-ipc-server=${socketPath}`,
       ],
       { env: process.env, stdio: ['ignore', 'ignore', 'ignore'] },

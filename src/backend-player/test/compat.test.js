@@ -4,9 +4,16 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { takesLoadfileIndex, loadfileCommand, targetAfterEnd } = require('../src/mpv-compat.js')
+const { takesLoadfileIndex, loadfileCommand, targetAfterEnd, extensionProfiles } = require('../src/mpv-compat.js')
 const { createShuffler } = require('../src/shuffle.js')
 const E = require('../src/extensions.js')
+
+test('a .flac file gets a minimum probe score of its own (an ID3 tag in front of the FLAC made mpv take it for an MP3)', () => {
+  const text = extensionProfiles()
+  assert.match(text, /^\[extension\.flac\]\r?\ndemuxer-lavf-probescore=50\r?\n$/)
+  // (only .flac: no global minimum, which would refuse a loosely framed MP3)
+  assert.equal(text.split('\n').filter((line) => line.startsWith('[')).length, 1)
+})
 
 test('"loadfile" takes an index from mpv 0.38 on - Debian 12 has 0.35', () => {
   assert.equal(takesLoadfileIndex('mpv 0.35.1 Copyright © 2000-2023 mpv/MPlayer/mplayer2 projects'), false)
