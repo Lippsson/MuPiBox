@@ -1,4 +1,4 @@
-import { BOUNCE_MAX, EdgeBounceGesture, rubberBand } from './edge-bounce'
+import { BOUNCE_MAX, EdgeBounceGesture, rubberBand, springOffset, springSteps } from './edge-bounce'
 
 describe('edge bounce', () => {
   it('follows the finger less and less, up to a limit', () => {
@@ -8,6 +8,25 @@ describe('edge bounce', () => {
     expect(rubberBand(50)).toBeLessThan(50)
     expect(rubberBand(200)).toBeGreaterThan(rubberBand(100))
     expect(rubberBand(100000)).toBe(BOUNCE_MAX)
+  })
+
+  it('gets heavier the further it is pulled: every next 50 px give less than the 50 before', () => {
+    const gain = (from: number) => rubberBand(from + 50) - rubberBand(from)
+    expect(gain(0)).toBeGreaterThan(gain(50))
+    expect(gain(50)).toBeGreaterThan(gain(150))
+    expect(gain(150)).toBeGreaterThan(gain(300))
+  })
+
+  it('springs back over the mark and settles in it', () => {
+    expect(springOffset(80, 0)).toBe(80)
+    const path = Array.from({ length: 60 }, (_, i) => springOffset(80, i * 15))
+    expect(Math.min(...path)).toBeLessThan(-10) // over the mark, to the other side
+    expect(Math.max(...path.slice(20))).toBeGreaterThan(0) // and back again
+    expect(springOffset(80, 5000)).toBe(0)
+    expect(springOffset(-80, 300)).toBeCloseTo(-springOffset(80, 300), 6) // from the other end it is the mirror
+    const steps = springSteps(60)
+    expect(steps[0]).toBe(60)
+    expect(steps[steps.length - 1]).toBe(0)
   })
 
   it('draws the row away from the start when it is pulled to the right there', () => {
