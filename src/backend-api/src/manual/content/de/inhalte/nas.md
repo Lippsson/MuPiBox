@@ -53,6 +53,17 @@ Mit **Auswahl speichern** übernimmst du die Wahl. **Ausgewählte herunterladen*
 > [!NOTE]
 > Vor dem Herunterladen prüft die Box, ob alles auf die Speicherkarte passt. Bricht ein Download ab, starte **Ausgewählte herunterladen** noch einmal: Dateien, die schon vollständig auf der Box sind, werden übersprungen. Ein Ordner spielt erst dann ohne NAS, wenn er ganz geladen ist.
 
+## Filter
+
+Über dem Ordnerbaum steht der Bereich **Filter**. Ein Filter lässt Titel mit einem bestimmten Wert in einem ID3-Tag aus: Sie erscheinen in den gewählten Ordnern nicht mehr in der Playlist und werden nicht abgespielt. Das Symbol mit dem Trichter neben **Ordner** schaltet den Bereich ein und aus.
+
+1. **+ Filter** antippen.
+2. Den **ID3-Tag** wählen, zum Beispiel Sprache, Alter oder Genre. Mit **Eigenes Feld …** geht jedes andere Feld, das du in den Dateien setzt (etwa mit Mp3tag).
+3. Den **Wert** eintragen, der ausgeblendet werden soll, zum Beispiel `swe` oder `14-18`. Groß- und Kleinschreibung spielt keine Rolle; beim Jahr zählen die ersten vier Ziffern.
+4. Die **Ordner** wählen, für die der Filter gilt. Zur Wahl stehen die angezeigten Ordner; der Filter gilt auch für alles darunter.
+
+Gespeichert wird sofort. Ein Filter betrifft nur die Titelliste der Ordner: die Ordner und Alben selbst bleiben sichtbar, und was gerade spielt, läuft weiter. Die Box liest dazu die Tags der Titel beim ersten Mal vom NAS und merkt sie sich. Kann sie die Tags einer Datei nicht lesen, spielt die Datei wie bisher.
+
 ## Profile
 
 Ein **Profil** merkt sich die Ordner-Auswahl (Anzeigen, Ausblenden, Laden) für ein NAS und Konto, nicht das Passwort. **Auswahl als Profil speichern** legt ein neues an, zum Beispiel für jedes Kind eines. Mit **Laden** neben einem Profil wechselst du zu dessen Auswahl, **Löschen** entfernt es. Das Profil „Standard“ bleibt immer.

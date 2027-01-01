@@ -53,6 +53,17 @@ With **Save selection** you apply the choice. **Download selected** copies the f
 > [!NOTE]
 > Before downloading, the box checks that everything fits on the memory card. If a download breaks off, run **Download selected** again: files that are already complete on the box are skipped. A folder only plays without the NAS once it has been downloaded completely.
 
+## Filters
+
+Above the folder tree is the **Filter** section. A filter leaves out tracks that have a certain value in an ID3 tag: in the chosen folders they no longer appear in the playlist and are not played. The funnel icon next to **Folders** shows and hides the section.
+
+1. Tap **+ Filter**.
+2. Choose the **ID3 tag**, for example language, age or genre. **Custom field …** takes any other field you set in the files (with Mp3tag, for instance).
+3. Enter the **value** to hide, for example `swe` or `14-18`. Case does not matter; for the year, the first four digits count.
+4. Choose the **folders** the filter is for. The shown folders are on offer; the filter also holds for everything below them.
+
+It is saved at once. A filter only affects the track list of the folders: the folders and albums themselves stay visible, and what is playing goes on. The box reads the tags of the tracks from the NAS the first time and remembers them. If it cannot read the tags of a file, the file plays as before.
+
 ## Profiles
 
 A **profile** remembers the folder selection (show, hide, download) for one NAS and account, not the password. **Save selection as profile** creates a new one, for example one per child. With the button next to a profile you switch to its selection, **Delete** removes it. The default profile always stays.

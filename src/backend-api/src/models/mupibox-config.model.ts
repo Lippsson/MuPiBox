@@ -1,3 +1,4 @@
+import type { NasTagFilter } from '../nas-tag-filter'
 import type { PlaybackOverrideConfig, PlaytimeLimitConfig, QuietHoursConfig } from './playtime.model'
 
 // A saved selection of the NAS tab ("Show", "Hide", "Download local"), bound to the NAS login it was made with.
@@ -36,6 +37,8 @@ export interface NasConfig {
   folderSplit?: string[]
   profiles?: Record<string, NasProfile>
   activeProfile?: string
+  // Filters of the NAS page: tracks with a tag value in the folders of the filter are not listed and not played
+  tagFilters?: NasTagFilter[]
   // SHA-256 fingerprint of the NAS certificate confirmed in the admin interface (https with a self-signed one)
   certFingerprint?: string
   [key: string]: unknown

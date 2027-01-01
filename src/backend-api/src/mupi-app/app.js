@@ -8007,7 +8007,7 @@ function mountCovers(root, page) {
 /* NAS: login, profiles, the folders the box shows / hides / keeps on the SD card */
 
 // st: /api/nas/state; path: the folder shown (''= top); entries: its subfolders; edits: path -> {show, hide, download}
-const nas = { st: null, profiles: [], index: null, dl: null, path: '', tree: new Map(), open: new Set(), autoOpened: false, err: '', edits: new Map(), q: '', hits: null, onlySel: false, loginOpen: false, page: new Map() }
+const nas = { filterOpen: null, st: null, profiles: [], index: null, dl: null, path: '', tree: new Map(), open: new Set(), autoOpened: false, err: '', edits: new Map(), q: '', hits: null, onlySel: false, loginOpen: false, page: new Map() }
 // (an opened folder shows this many subfolders a page, with a pager: a share with hundreds of albums made the page very
 // long)
 const NAS_PAGE = 20
@@ -8112,8 +8112,9 @@ function nasTop() {
           .join('')}</div>
         <div class="btns"><button class="btn" id="n-pnew">${icon('plus', 18)}Auswahl als Profil speichern</button></div></section>`
       : '',
+    st.loggedIn ? `<section class="card wide" id="n-filters" ${nasFilterOpen() ? '' : 'hidden'}>${nasFilterCard()}</section>` : '',
     st.loggedIn
-      ? `<section class="card wide"><h2>Ordner</h2><p class="help">Anzeigen = erscheint auf der Box – antippen und wählen, wo: in Hörspiele, Musik oder Radio & Podcasts (neben SD-Karte und Spotify) oder im NAS-Reiter. Ausblenden = bleibt verborgen (auch alles darunter). Laden = auf die SD-Karte kopieren, damit es auch ohne NAS spielt.</p>
+      ? `<section class="card wide"><div class="card-head"><h2>Ordner</h2><button class="icon-btn soft" id="n-filter-toggle" aria-pressed="${nasFilterOpen()}" aria-label="Filter">${icon('filter', 18)}</button></div><p class="help">Anzeigen = erscheint auf der Box – antippen und wählen, wo: in Hörspiele, Musik oder Radio & Podcasts (neben SD-Karte und Spotify) oder im NAS-Reiter. Ausblenden = bleibt verborgen (auch alles darunter). Laden = auf die SD-Karte kopieren, damit es auch ohne NAS spielt.</p>
         <div class="search">${icon('search')}<input class="input" id="n-q" type="search" placeholder="In den angezeigten Ordnern suchen" autocomplete="off" value="${esc(nas.q)}"></div>
         <p class="help" id="n-index" style="margin:0"></p>
         ${sw('n-only', 'Nur die Auswahl zeigen', nas.onlySel)}
@@ -8126,6 +8127,128 @@ function nasTop() {
         <div class="btns"><button class="btn danger" id="n-dlcancel" ${dl?.running ? '' : 'hidden'}>Download abbrechen</button></div></section>`
       : '',
   ]
+}
+
+/* Filters: tracks with a value in an ID3 tag are left out of the playlist (and not played), in the chosen folders */
+
+const NAS_TAGS = [
+  ['LANGUAGE', 'Sprache', 'z. B. swe, deu oder eng'],
+  ['AGE', 'Alter', 'z. B. 14-18'],
+  ['GENRE', 'Genre', 'z. B. Rock'],
+  ['ARTIST', 'Interpret', 'z. B. Scarcats'],
+  ['ALBUMARTIST', 'Album-Interpret', ''],
+  ['ALBUM', 'Album', ''],
+  ['YEAR', 'Jahr', 'z. B. 1997'],
+  ['COMPOSER', 'Komponist', ''],
+  ['LABEL', 'Label', ''],
+  ['TITLE', 'Titel', ''],
+  ['COMMENT', 'Kommentar', ''],
+]
+const nasTagLabel = (tag) => NAS_TAGS.find((t) => t[0] === tag)?.[1] ?? tag
+const nasFolderName = (p) => p.slice(p.lastIndexOf('/') + 1) || p
+
+// whether the filter section is shown: what the last visit chose, else when there are filters
+function nasFilterOpen() {
+  if (nas.filterOpen === null) {
+    let saved = null
+    try {
+      saved = localStorage.getItem('mupi-nas-filter')
+    } catch {}
+    nas.filterOpen = saved === null ? (nas.st?.tagFilters?.length ?? 0) > 0 : saved === '1'
+  }
+  return nas.filterOpen
+}
+
+function nasFilterCard() {
+  const list = nas.st?.tagFilters ?? []
+  const rows = list
+    .map((f, i) => {
+      const names = f.folders.map(nasFolderName)
+      const where = names.length <= 2 ? names.join(', ') : `${names.slice(0, 2).join(', ')} +${names.length - 2}`
+      return `<div class="entry"><span class="lbl"><b><span>${esc(nasTagLabel(f.tag))}</span> = <span translate="no">${esc(f.value)}</span></b><small translate="no">${esc(where)}</small></span>
+        <button class="btn sm" data-nf-edit="${i}">Bearbeiten</button><button class="btn danger sm" data-nf-del="${i}">Löschen</button></div>`
+    })
+    .join('')
+  return `<div class="card-head"><h2>Filter</h2></div>
+    <p class="help" style="margin:0">Titel mit einem bestimmten Wert in einem ID3-Tag (z. B. Sprache oder Alter) erscheinen in den gewählten Ordnern nicht mehr in der Playlist und werden nicht abgespielt.</p>
+    <div class="rows">${rows || '<p class="help" style="margin:0">Noch kein Filter.</p>'}</div>
+    <div class="btns"><button class="btn" id="n-filter-add">${icon('plus', 18)}Filter</button></div>`
+}
+
+async function saveNasFilters(list, done) {
+  const r = await api('/api/nas/tag-filters', { method: 'POST', body: { filters: list } })
+  if (!r.body?.success) return toast('Das hat nicht geklappt', 'info')
+  nas.st.tagFilters = r.body.filters
+  const card = $('#n-filters')
+  if (card) {
+    card.innerHTML = nasFilterCard()
+    wireNasFilters(card)
+  }
+  toast(done)
+}
+
+// The shown folders (saved selection, minus the hidden ones): the folders a filter can be for
+const nasShownFolders = () => (nas.st?.artistFolders ?? []).filter((p) => !(nas.st?.hiddenFolders ?? []).includes(p)).sort((a, b) => a.localeCompare(b, 'de'))
+
+function openNasFilterSheet(index) {
+  const list = nas.st?.tagFilters ?? []
+  const current = index === null ? null : list[index]
+  const folders = nasShownFolders()
+  if (folders.length === 0) return toast('Erst Ordner anzeigen und speichern – ein Filter gilt für angezeigte Ordner', 'info')
+  const known = current && NAS_TAGS.some((t) => t[0] === current.tag)
+  const chosen = new Set(current ? current.folders : [])
+  openSheet(
+    `<h2>${current ? 'Filter bearbeiten' : 'Neuer Filter'}</h2>
+     <div class="field"><label for="nf-tag">ID3-Tag</label><select class="input" id="nf-tag">${NAS_TAGS.map(([v, l]) => `<option value="${v}"${current && known && current.tag === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}<option value=""${current && !known ? ' selected' : ''}>Eigenes Feld …</option></select></div>
+     <div class="field" id="nf-own" ${current && !known ? '' : 'hidden'}><label for="nf-ownname">Name des Felds</label><input class="input" id="nf-ownname" maxlength="40" value="${esc(current && !known ? current.tag : '')}" autocomplete="off" autocapitalize="off" spellcheck="false" translate="no"></div>
+     <div class="field"><label for="nf-value">Wert, der ausgeblendet wird</label><input class="input" id="nf-value" maxlength="100" value="${esc(current?.value ?? '')}" autocomplete="off" translate="no"><small class="help" id="nf-hint" style="margin:0"></small></div>
+     <div class="field"><label>Gilt für diese Ordner</label>
+       <div class="rows">${folders.map((p, i) => `<div class="row"><span class="lbl"><b translate="no">${esc(nasFolderName(p))}</b>${p.lastIndexOf('/') > 0 ? `<small translate="no">${esc(p.slice(0, p.lastIndexOf('/')))}</small>` : ''}</span><label class="switch"><input type="checkbox" data-nf-folder="${i}" ${chosen.has(p) ? 'checked' : ''} aria-label="${esc(nasFolderName(p))}"><span></span></label></div>`).join('')}</div>
+       <div class="btns"><button class="btn sm" data-nf-all="1">Alle</button><button class="btn sm" data-nf-all="0">Keine</button></div></div>
+     <div class="btns"><button class="btn" data-close>Abbrechen</button><button class="btn primary" data-ok>${current ? 'Übernehmen' : 'Hinzufügen'}</button></div>`,
+    (sheet, close) => {
+      const tagSel = $('#nf-tag', sheet)
+      const hint = () => {
+        $('#nf-own', sheet).hidden = tagSel.value !== ''
+        const h = NAS_TAGS.find((t) => t[0] === tagSel.value)?.[2] ?? ''
+        $('#nf-hint', sheet).textContent = h ? tr(h) : ''
+      }
+      tagSel.onchange = hint
+      hint()
+      for (const b of sheet.querySelectorAll('[data-nf-all]')) {
+        b.onclick = () => {
+          for (const c of sheet.querySelectorAll('[data-nf-folder]')) c.checked = b.dataset.nfAll === '1'
+        }
+      }
+      sheet.querySelector('[data-close]').onclick = close
+      sheet.querySelector('[data-ok]').onclick = async () => {
+        const tag = (tagSel.value || $('#nf-ownname', sheet).value).trim().toUpperCase()
+        const value = $('#nf-value', sheet).value.trim()
+        const picked = [...sheet.querySelectorAll('[data-nf-folder]')].filter((c) => c.checked).map((c) => folders[Number(c.dataset.nfFolder)])
+        if (!/^[\p{L}\p{N} _.-]{1,40}$/u.test(tag)) return toast('Bitte den Namen des Felds eintragen', 'info')
+        if (!value) return toast('Bitte den Wert eintragen', 'info')
+        if (picked.length === 0) return toast('Bitte mindestens einen Ordner wählen', 'info')
+        const next = list.map((f) => ({ ...f }))
+        const entry = { id: current?.id, tag, value, folders: picked }
+        if (current) next[index] = entry
+        else next.push(entry)
+        close()
+        await saveNasFilters(next, current ? 'Filter gespeichert' : 'Filter hinzugefügt')
+      }
+    },
+  )
+}
+
+function wireNasFilters(root) {
+  $('#n-filter-add', root).onclick = () => openNasFilterSheet(null)
+  for (const b of root.querySelectorAll('[data-nf-edit]')) b.onclick = () => openNasFilterSheet(Number(b.dataset.nfEdit))
+  for (const b of root.querySelectorAll('[data-nf-del]')) {
+    const f = (nas.st?.tagFilters ?? [])[Number(b.dataset.nfDel)]
+    b.onclick = () =>
+      confirmSheet('Löschen', `Den Filter „${nasTagLabel(f.tag)} = ${f.value}“ löschen? Die Titel erscheinen dann wieder in der Playlist.`, () =>
+        saveNasFilters((nas.st?.tagFilters ?? []).filter((x) => x !== f), 'Filter gelöscht'),
+      )
+  }
 }
 
 // The rows shown: search hits or the saved selection (flat), else the tree (with its depth)
@@ -8606,6 +8729,17 @@ function mountNas(root, page) {
         sheet.querySelector('[data-ok]').onclick = () => create(false)
       },
     )
+  // filters
+  const filterCard = $('#n-filters', root)
+  if (filterCard) wireNasFilters(filterCard)
+  $('#n-filter-toggle', root)?.addEventListener('click', (e) => {
+    nas.filterOpen = !nasFilterOpen()
+    try {
+      localStorage.setItem('mupi-nas-filter', nas.filterOpen ? '1' : '0')
+    } catch {}
+    e.currentTarget.setAttribute('aria-pressed', String(nas.filterOpen))
+    $('#n-filters', root).hidden = !nas.filterOpen
+  })
   // folders
   let timer = null
   const q = $('#n-q', root)

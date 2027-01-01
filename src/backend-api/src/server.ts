@@ -71,6 +71,8 @@ import http, { type IncomingMessage, request as httpRequest } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { SUDO_BACKUP_SNIPPET, backupBeforeWrite } from './file-backup'
 import { readEmbeddedPicture } from './embedded-cover'
+import { type AudioTags, readAudioTags } from './audio-tags'
+import { applyNasTagFilters, cleanNasTagFilters, NAS_TAG_CHOICES, type NasTagFilter } from './nas-tag-filter'
 import { acquireLock, DATA_LOCK, RESUME_LOCK, releaseLock, staleReason } from './file-lock'
 import { sweepTempFiles, writeFileWhole } from './json-file'
 import { type AlbumFillDeps, fillSpotifyAlbums, isBareAlbum, startSpotifyAlbumFill } from './spotify-album-fill'
@@ -7218,7 +7220,28 @@ app.get('/api/nas/state', localOrElternSession, async (_req, res) => {
     downloadFolders: syn?.downloadFolders ?? [],
     folderCategories: syn?.folderCategories ?? {},
     folderSplit: syn?.folderSplit ?? [],
+    tagFilters: cleanNasTagFilters(syn?.tagFilters),
   })
+})
+
+// The filters of the NAS page (tag, value, folders): tracks of those folders with this value in this tag are not
+// listed and not played. The list is saved as a whole.
+app.get('/api/nas/tag-filters', localOrElternSession, async (_req, res) => {
+  res.json({ success: true, filters: cleanNasTagFilters(nasSettings(await getMupiboxConfig())?.tagFilters), tags: NAS_TAG_CHOICES })
+})
+app.post('/api/nas/tag-filters', localOrElternSession, async (req, res) => {
+  if (!Array.isArray(req.body?.filters)) {
+    res.status(400).json({ success: false, error: 'filters must be a list.' })
+    return
+  }
+  const filters = cleanNasTagFilters(req.body.filters)
+  try {
+    await updateNasConfig({ tagFilters: filters })
+    res.json({ success: true, filters })
+  } catch (error) {
+    console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] Failed to save the NAS tag filters: ${error}`)
+    res.status(500).json({ success: false })
+  }
 })
 
 // Signs the box off the NAS: the session is dropped and the remembered password deleted (with it kept, the next
@@ -7695,6 +7718,60 @@ async function nasReadTextFile(nasPath: string): Promise<string | undefined> {
   return buffer ? nasDecodeText(buffer) : undefined
 }
 
+// --- Tag filters: tracks whose ID3 tag has a value the NAS page filters for are left out -----------------------------
+// The tags of a file are read once (only the head of the file) and kept per file and version, in memory and on the SD.
+const nasTagsFile = path.join(CACHE_DIR, 'nas-tags.json')
+const NAS_TAGS_MAX = 20000
+const nasTagsCache: Map<string, AudioTags> = (() => {
+  try {
+    const known = JSON.parse(fs.readFileSync(nasTagsFile, 'utf8')) as Record<string, AudioTags>
+    return new Map(Object.entries(known && typeof known === 'object' && !Array.isArray(known) ? known : {}))
+  } catch {
+    return new Map()
+  }
+})()
+let nasTagsTimer: NodeJS.Timeout | undefined
+function nasTagsSaveLater(): void {
+  if (nasTagsTimer) return
+  nasTagsTimer = setTimeout(() => {
+    nasTagsTimer = undefined
+    fs.promises.writeFile(nasTagsFile, JSON.stringify(Object.fromEntries(nasTagsCache))).catch(() => undefined)
+  }, 20000)
+  nasTagsTimer.unref()
+}
+
+// The tags of a track of the NAS (its local copy if the folder was downloaded); undefined when they cannot be read now.
+async function nasTrackTags(file: NasFileEntry): Promise<AudioTags | undefined> {
+  const normalized = normalizeNasPath(file.path)
+  const key = `${normalized}|${file.version ?? file.additional?.size ?? ''}`
+  const known = nasTagsCache.get(key)
+  if (known) return known
+  const local = nasLocalPath(normalized)
+  const localCopy = local && fs.existsSync(local) ? local : undefined
+  const read = async (start: number, end: number): Promise<Buffer> => {
+    if (localCopy) return await readFileRange(localCopy, start, end)
+    const session = (await nasAccess.active()) ?? nasAccess.last
+    if (!session) throw new Error('NAS not reachable')
+    const response = await session.read(normalized, { range: `bytes=${start}-${end}`, signal: AbortSignal.timeout(15000) })
+    if (response.status !== 206 && response.status !== 200) throw new Error(`HTTP ${response.status}`)
+    const data = Buffer.from(await response.arrayBuffer())
+    // a server that ignores the range sends the whole file from the start
+    return response.status === 200 ? data.subarray(start, end + 1) : data
+  }
+  const tags = await readAudioTags(read)
+  if (!tags) return undefined
+  if (nasTagsCache.size >= NAS_TAGS_MAX) nasTagsCache.clear()
+  nasTagsCache.set(key, tags)
+  nasTagsSaveLater()
+  return tags
+}
+
+// The tracks of a folder without the ones a filter of the NAS page leaves out
+async function nasFilteredTracks(tracks: NasFileEntry[]): Promise<NasFileEntry[]> {
+  const filters = nasSettings(await getMupiboxConfig())?.tagFilters as NasTagFilter[] | undefined
+  return await applyNasTagFilters(filters, tracks, nasTrackTags)
+}
+
 // The audio files of a NAS folder in the order they are played (the track list, and the next track to load ahead).
 function nasFolderTracks(files: NasFileEntry[]): NasFileEntry[] {
   return files
@@ -7711,7 +7788,9 @@ app.get('/api/nas/tracklist', nasPathWithinSelection, async (req, res) => {
 
   try {
     const files = await nasListFiles(folderPath)
-    const audio = nasFolderTracks(files)
+    const allAudio = nasFolderTracks(files)
+    // (a filter of the NAS page leaves tracks out; a folder of one file with a cue sheet is played as the cue says)
+    const audio = allAudio.length > 1 ? await nasFilteredTracks(allAudio) : allAudio
 
     // One audio file plus a cue sheet: the tracks come from the cue (played by seeking in the file).
     const cues = files.filter((f) => !f.isdir && f.name.toLowerCase().endsWith('.cue'))
@@ -7850,7 +7929,7 @@ async function nasPrefetchNext(filePath: string): Promise<void> {
   const folder = current.split('/').slice(0, -1).join('/') || '/'
   let next: NasFileEntry | undefined
   try {
-    const tracks = nasFolderTracks(await nasListFiles(folder))
+    const tracks = await nasFilteredTracks(nasFolderTracks(await nasListFiles(folder)))
     const index = tracks.findIndex((f) => normalizeNasPath(f.path) === current)
     next = index >= 0 ? tracks[index + 1] : undefined
   } catch {
