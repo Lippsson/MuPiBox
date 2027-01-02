@@ -8007,7 +8007,7 @@ function mountCovers(root, page) {
 /* NAS: login, profiles, the folders the box shows / hides / keeps on the SD card */
 
 // st: /api/nas/state; path: the folder shown (''= top); entries: its subfolders; edits: path -> {show, hide, download}
-const nas = { filterOpen: null, st: null, profiles: [], index: null, dl: null, path: '', tree: new Map(), open: new Set(), autoOpened: false, err: '', edits: new Map(), q: '', hits: null, onlySel: false, loginOpen: false, page: new Map() }
+const nas = { st: null, profiles: [], index: null, dl: null, path: '', tree: new Map(), open: new Set(), autoOpened: false, err: '', edits: new Map(), q: '', hits: null, onlySel: false, loginOpen: false, page: new Map() }
 // (an opened folder shows this many subfolders a page, with a pager: a share with hundreds of albums made the page very
 // long)
 const NAS_PAGE = 20
@@ -8112,9 +8112,9 @@ function nasTop() {
           .join('')}</div>
         <div class="btns"><button class="btn" id="n-pnew">${icon('plus', 18)}Auswahl als Profil speichern</button></div></section>`
       : '',
-    st.loggedIn ? `<section class="card wide" id="n-filters" ${nasFilterOpen() ? '' : 'hidden'}>${nasFilterCard()}</section>` : '',
+    st.loggedIn ? `<section class="card wide" id="n-filters">${nasFilterCard()}</section>` : '',
     st.loggedIn
-      ? `<section class="card wide"><div class="card-head"><h2>Ordner</h2><button class="icon-btn soft" id="n-filter-toggle" aria-pressed="${nasFilterOpen()}" aria-label="Filter">${icon('filter', 18)}</button></div><p class="help">Anzeigen = erscheint auf der Box – antippen und wählen, wo: in Hörspiele, Musik oder Radio & Podcasts (neben SD-Karte und Spotify) oder im NAS-Reiter. Ausblenden = bleibt verborgen (auch alles darunter). Laden = auf die SD-Karte kopieren, damit es auch ohne NAS spielt.</p>
+      ? `<section class="card wide"><div class="card-head"><h2>Ordner</h2></div><p class="help">Anzeigen = erscheint auf der Box – antippen und wählen, wo: in Hörspiele, Musik oder Radio & Podcasts (neben SD-Karte und Spotify) oder im NAS-Reiter. Ausblenden = bleibt verborgen (auch alles darunter). Laden = auf die SD-Karte kopieren, damit es auch ohne NAS spielt.</p>
         <div class="search">${icon('search')}<input class="input" id="n-q" type="search" placeholder="In den angezeigten Ordnern suchen" autocomplete="off" value="${esc(nas.q)}"></div>
         <p class="help" id="n-index" style="margin:0"></p>
         ${sw('n-only', 'Nur die Auswahl zeigen', nas.onlySel)}
@@ -8154,18 +8154,6 @@ const nasFolderParent = (p) => {
 }
 // (a local folder says so in the list of a filter: its name can be the same as a folder of the NAS)
 const nasFolderShown = (p) => (nasFolderIsLocal(p) ? `${tr('SD-Karte')}: ${nasFolderName(p)}` : nasFolderName(p))
-
-// whether the filter section is shown: what the last visit chose, else when there are filters
-function nasFilterOpen() {
-  if (nas.filterOpen === null) {
-    let saved = null
-    try {
-      saved = localStorage.getItem('mupi-nas-filter')
-    } catch {}
-    nas.filterOpen = saved === null ? (nas.st?.tagFilters?.length ?? 0) > 0 : saved === '1'
-  }
-  return nas.filterOpen
-}
 
 function nasFilterCard() {
   const list = nas.st?.tagFilters ?? []
@@ -8751,14 +8739,6 @@ function mountNas(root, page) {
   // filters
   const filterCard = $('#n-filters', root)
   if (filterCard) wireNasFilters(filterCard)
-  $('#n-filter-toggle', root)?.addEventListener('click', (e) => {
-    nas.filterOpen = !nasFilterOpen()
-    try {
-      localStorage.setItem('mupi-nas-filter', nas.filterOpen ? '1' : '0')
-    } catch {}
-    e.currentTarget.setAttribute('aria-pressed', String(nas.filterOpen))
-    $('#n-filters', root).hidden = !nas.filterOpen
-  })
   // folders
   let timer = null
   const q = $('#n-q', root)

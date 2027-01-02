@@ -55,7 +55,7 @@ Mit **Auswahl speichern** übernimmst du die Wahl. **Ausgewählte herunterladen*
 
 ## Filter
 
-Über dem Ordnerbaum steht der Bereich **Filter**. Ein Filter lässt Titel mit einem bestimmten Wert in einem ID3-Tag aus: Sie erscheinen in den gewählten Ordnern nicht mehr in der Playlist und werden nicht abgespielt. Das Symbol mit dem Trichter neben **Ordner** schaltet den Bereich ein und aus.
+Über dem Ordnerbaum steht der Bereich **Filter**. Ein Filter lässt Titel mit einem bestimmten Wert in einem ID3-Tag aus: Sie erscheinen in den gewählten Ordnern nicht mehr in der Playlist und werden nicht abgespielt.
 
 1. **+ Filter** antippen.
 2. Den **ID3-Tag** wählen, zum Beispiel Sprache, Alter oder Genre. Mit **Eigenes Feld …** geht jedes andere Feld, das du in den Dateien setzt (etwa mit Mp3tag).

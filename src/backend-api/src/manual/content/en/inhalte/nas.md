@@ -55,7 +55,7 @@ With **Save selection** you apply the choice. **Download selected** copies the f
 
 ## Filters
 
-Above the folder tree is the **Filter** section. A filter leaves out tracks that have a certain value in an ID3 tag: in the chosen folders they no longer appear in the playlist and are not played. The funnel icon next to **Folders** shows and hides the section.
+Above the folder tree is the **Filter** section. A filter leaves out tracks that have a certain value in an ID3 tag: in the chosen folders they no longer appear in the playlist and are not played.
 
 1. Tap **+ Filter**.
 2. Choose the **ID3 tag**, for example language, age or genre. **Custom field …** takes any other field you set in the files (with Mp3tag, for instance).
