@@ -7808,6 +7808,28 @@ async function nasFilteredTracks(tracks: NasFileEntry[]): Promise<NasFileEntry[]
   return await applyNasTagFilters(filters, tracks, nasTrackTags)
 }
 
+// The titles in the tags of the tracks of a folder, by path: what the player shows in the playlist in place of the file name.
+// Tags come from the cache or are read now (a few at a time); what is not read within `budgetMs` (a NAS that is slow to answer)
+// is left out - the track keeps its file name for now and the reads go on, so the next list has them.
+async function nasTitlesWithin(tracks: NasFileEntry[], budgetMs = 3000): Promise<Map<string, string>> {
+  const titles = new Map<string, string>()
+  let next = 0
+  const worker = async () => {
+    for (;;) {
+      const i = next++
+      if (i >= tracks.length) return
+      const tags = await nasTrackTags(tracks[i]).catch(() => undefined)
+      const title = tags?.TITLE?.[0]?.replace(/\s+/g, ' ').trim()
+      if (title) titles.set(tracks[i].path, title.slice(0, 200))
+    }
+  }
+  const all = Promise.all(Array.from({ length: Math.min(4, tracks.length) }, worker))
+  let timer: NodeJS.Timeout | undefined
+  await Promise.race([all, new Promise<void>((resolve) => (timer = setTimeout(resolve, budgetMs)))])
+  clearTimeout(timer)
+  return new Map(titles)
+}
+
 // The audio files of a NAS folder in the order they are played (the track list, and the next track to load ahead).
 function nasFolderTracks(files: NasFileEntry[]): NasFileEntry[] {
   return files
@@ -7990,7 +8012,9 @@ app.get('/api/nas/tracklist', nasPathWithinSelection, async (req, res) => {
       }
     }
 
-    res.json(audio.map((f, index) => ({ position: index + 1, name: f.name, path: f.path })))
+    // (the title in the file's tag, where there is one: the player shows it in place of the file name)
+    const titles = await nasTitlesWithin(audio)
+    res.json(audio.map((f, index) => ({ position: index + 1, name: f.name, path: f.path, ...(titles.has(f.path) ? { title: titles.get(f.path) } : {}) })))
   } catch (error) {
     console.error(`${new Date().toLocaleString()}: [MuPiBox-Server] Failed to list NAS tracklist for ${folderPath}: ${error}`)
     res.status(502).json([])

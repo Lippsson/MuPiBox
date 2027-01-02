@@ -398,7 +398,7 @@ player.on('metadata', (val) => {
     // instead of trying to parse anything out of mplayer's own metadata.
     const track = currentNasTracks[currentMeta.currentTracknr - 1]
     if (track) {
-      currentMeta.currentTrackname = track.cue ? track.name : track.name.replace(/\.[^./]+$/, '')
+      currentMeta.currentTrackname = nasTrackLabel(track)
     }
     // the file that plays: the display and the web app show its embedded picture (/api/track-cover)
     currentMeta.trackFile = track ? `nas:${track.path}` : undefined
@@ -3754,7 +3754,7 @@ async function playNasList(nasPath, resume = null) {
     // than relying on mplayer's parsed filename/path, which would otherwise
     // show the raw stream-proxy URL as the "now playing" name.
     currentMeta.currentType = 'nas'
-    currentMeta.currentTrackname = tracks[0]?.name?.replace(/\.[^./]+$/, '') || folderName
+    currentMeta.currentTrackname = (tracks[0] && nasTrackLabel(tracks[0])) || folderName
     currentMeta.album = folderName
     currentMeta.path = decodedPath
     currentMeta.trackFile = undefined
@@ -5092,6 +5092,9 @@ const rememberNasTracks = (tracks) => {
 }
 // (a .wma too as it is: mpv plays it through ffmpeg's http reader. The "ffmpeg://" prefix that mplayer needed for it - it took an http
 // URL of a .wma for a Windows Media stream server - is refused by mpv as an entry of a playlist: "Refusing to load potentially unsafe URL")
+// What the playlist and the display call a NAS track: the title in its tag (the list the server makes has it where the tag could be read),
+// else the file name without its ending; a CUE track has its own name
+const nasTrackLabel = (track) => (track.cue ? track.name : track.title || String(track.name).replace(/\.[^./]+$/, ''))
 const nasStreamUrl = (track) => `http://localhost:8200/api/nas/stream?path=${encodeURIComponent(track.path)}`
 
 /** 'local', 'nas', or null: what kind of queue plays now (null - nothing, a CD, a CUE album, TIDAL, Spotify: no queue to edit) */
@@ -5110,7 +5113,7 @@ async function queueEntries() {
   return entries.map((e, i) => {
     const source = Q.describeSource(e.filename, MEDIA_ROOT)
     const nas = nasTrackByPath.get(source.full)
-    return { position: i + 1, id: e.id, file: e.filename, source, name: nas ? String(nas.name).replace(/\.[^./]+$/, '') : Q.nameOfFile(source.full), current: e.current }
+    return { position: i + 1, id: e.id, file: e.filename, source, name: nas ? nasTrackLabel(nas) : Q.nameOfFile(source.full), current: e.current }
   })
 }
 
@@ -5308,7 +5311,7 @@ async function playQueueNas(tracks, label) {
   currentMeta.path = label
   currentMeta.album = label
   currentMeta.totalTracks = tracks.length
-  currentMeta.currentTrackname = String(tracks[0]?.name ?? label).replace(/\.[^./]+$/, '')
+  currentMeta.currentTrackname = tracks[0] ? nasTrackLabel(tracks[0]) : label
   writeplayerstatePlay()
   await player.list.replace(tracks.map(nasStreamUrl))
   player.setVolume(volumeStart)
@@ -5427,7 +5430,7 @@ app.get('/nas/tracklist/:encoded', async (req, res) => {
   try {
     const response = await fetch(`http://localhost:8200/api/nas/tracklist?path=${encodeURIComponent(nasPath)}`)
     const tracks = await response.json()
-    res.json((tracks ?? []).map((track) => ({ position: track.position, name: track.name.replace(/\.[^./]+$/, '') })))
+    res.json((tracks ?? []).map((track) => ({ position: track.position, name: nasTrackLabel(track) })))
   } catch (error) {
     log.debug(`${now()}: [Spotify Control] Error fetching NAS tracklist for ${nasPath}: ${error}`)
     res.status(502).json({ error: 'tracklist not available' })
